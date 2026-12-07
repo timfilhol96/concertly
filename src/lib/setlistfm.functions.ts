@@ -92,15 +92,38 @@ function pickSpotifyGenre(genres: string[] | undefined): string | null {
   return g ? titleCase(g) : null;
 }
 
+// Thrown when Spotify rate-limits the app (429). Callers that treat "no data"
+// as acceptable should catch this; searchArtists lets it propagate so the
+// client can tell "Spotify is busy" apart from "artist not found".
+export class SpotifyRateLimitError extends Error {
+  constructor() {
+    super("Spotify is rate-limiting requests right now. Wait a moment and try again.");
+    this.name = "SpotifyRateLimitError";
+  }
+}
+
 async function spotifyGet(path: string): Promise<unknown | null> {
   try {
     const token = await getSpotifyAppToken();
-    const res = await fetch(`https://api.spotify.com/v1${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`https://api.spotify.com/v1${path}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      });
+      if (res.ok) return await res.json();
+      if (res.status === 429) {
+        const retryAfter = Math.min(Number(res.headers.get("Retry-After")) || 2, 8);
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, retryAfter * 1000));
+          continue;
+        }
+        console.error("[spotify] rate limited (429) after retries", path);
+        throw new SpotifyRateLimitError();
+      }
+      console.error("[spotify] GET failed", path, res.status);
+      return null;
+    }
+  } catch (e) {
+    if (e instanceof SpotifyRateLimitError) throw e;
     return null;
   }
 }
@@ -108,14 +131,19 @@ async function spotifyGet(path: string): Promise<unknown | null> {
 async function getSpotifyArtistById(
   id: string,
 ): Promise<{ image: string | null; genre: string | null } | null> {
-  const json = (await spotifyGet(`/artists/${encodeURIComponent(id)}`)) as
-    | SpotifyArtist
-    | null;
-  if (!json) return null;
-  return {
-    image: pickSpotifyImage(json.images),
-    genre: pickSpotifyGenre(json.genres),
-  };
+  try {
+    const json = (await spotifyGet(`/artists/${encodeURIComponent(id)}`)) as
+      | SpotifyArtist
+      | null;
+    if (!json) return null;
+    return {
+      image: pickSpotifyImage(json.images),
+      genre: pickSpotifyGenre(json.genres),
+    };
+  } catch {
+    // Image/genre are optional enrichments; a rate limit must not fail the lookup.
+    return null;
+  }
 }
 
 // Search Spotify by name and only accept an artist whose name actually matches.
@@ -126,7 +154,7 @@ async function lookupSpotifyArtist(
 ): Promise<{ image: string | null; genre: string | null }> {
   const json = (await spotifyGet(
     `/search?type=artist&limit=10&q=${encodeURIComponent(name)}`,
-  )) as { artists?: { items?: SpotifyArtist[] } } | null;
+  ).catch(() => null)) as { artists?: { items?: SpotifyArtist[] } } | null;
   const items = (json?.artists?.items ?? []).filter((a) => a.name);
   const key = nameKey(name);
   const exact = items.filter((a) => nameKey(a.name!) === key);

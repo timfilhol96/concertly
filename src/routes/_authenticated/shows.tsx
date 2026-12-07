@@ -379,8 +379,13 @@ function Shows() {
     let suggestions: ArtistSuggestion[] = [];
     try {
       suggestions = await fetchSearchArtists({ data: { query: concert.artist } });
-    } catch {
-      suggestions = [];
+    } catch (e) {
+      // A failed search (e.g. Spotify rate limit) is not "artist not found" -
+      // stop the refresh and say what happened instead of prompting to skip.
+      toast.error(`Couldn't search Spotify for ${concert.artist}`, {
+        description: e instanceof Error ? e.message : "Please try again in a moment.",
+      });
+      return "cancel";
     }
     // Exact match (case-insensitive) wins automatically.
     const exact = suggestions.filter((s) => s.name.toLowerCase() === key);
