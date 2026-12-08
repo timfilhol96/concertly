@@ -32,12 +32,13 @@ import {
   longestComebacks,
   loyalArtists,
   milestones,
+  nextMilestone,
   yearByYear,
   yearSummary,
   type YearSummary,
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
-import { groupGenres } from "@/lib/genre-family";
+import { groupGenres, type GenreFamilyItem } from "@/lib/genre-family";
 import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { EmptyTicket } from "@/components/ticket";
 
@@ -303,62 +304,19 @@ function Insights() {
       )}
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-3">
-        <ChartCard title="Genre mix" subtitle={scopeLabel}>
-          {genreFamilies.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No genres logged yet.</p>
-          ) : (
-            <>
-              <ul className="space-y-4">
-                {genreFamilies.map((f, i) => {
-                  const max = genreFamilies[0]?.count || 1;
-                  const color = CHART_COLORS[i % CHART_COLORS.length];
-                  return (
-                    <li key={f.family}>
-                      <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                        <span className="font-semibold">{f.family}</span>
-                        <span className="flex-none font-mono text-xs text-muted-foreground">
-                          {plural(f.count, "show")} ({f.pct}%)
-                        </span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${(f.count / max) * 100}%`,
-                            background: `linear-gradient(90deg, ${color}, color-mix(in oklab, ${color} 60%, var(--pink)))`,
-                          }}
-                        />
-                      </div>
-                      {(f.genres.length > 1 || f.genres[0]?.name !== f.family) && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                          {f.genres.map((g, gi) => (
-                            <span key={g.name}>
-                              {gi > 0 && <span aria-hidden="true"> · </span>}
-                              <button
-                                type="button"
-                                onClick={() => handleGenreClick(g.name)}
-                                disabled={!!friendId}
-                                className="hover:text-foreground hover:underline disabled:pointer-events-none"
-                              >
-                                {g.name}
-                                {g.count > 1 ? ` ${g.count}` : ""}
-                              </button>
-                            </span>
-                          ))}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {!friendId && (
-                <p className="mt-4 text-[11px] text-muted-foreground">
-                  Click a genre to see those shows.
-                </p>
-              )}
-            </>
-          )}
-        </ChartCard>
+        <div className="space-y-12">
+          <ChartCard title="Genre mix" subtitle={scopeLabel}>
+            {genreFamilies.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No genres logged yet.</p>
+            ) : (
+              <GenreStrip
+                families={genreFamilies}
+                onGenre={friendId ? undefined : handleGenreClick}
+              />
+            )}
+          </ChartCard>
+          <ArtistOrigins concerts={attendedOnly(concertsInYear)} scopeLabel={scopeLabel} />
+        </div>
 
         <ChartCard
           className="lg:col-span-2"
@@ -577,8 +535,6 @@ function Insights() {
         </ChartCard>
       </div>
 
-      <ArtistOrigins concerts={attendedOnly(concertsInYear)} scopeLabel={scopeLabel} />
-
       <SpendSection concerts={concerts} />
     </main>
   );
@@ -622,17 +578,10 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
   const known = seenArtists.size - unknown;
 
   return (
-    <div className="mt-12">
+    <div>
       <ChartCard
-        title="Where your artists are from"
-        subtitle={scopeLabel}
-        right={
-          ranked.length ? (
-            <span className="font-mono text-xs text-muted-foreground">
-              {plural(ranked.length, "country", "countries")}
-            </span>
-          ) : undefined
-        }
+        title="Artists from"
+        subtitle={ranked.length ? plural(ranked.length, "country", "countries") : scopeLabel}
       >
         {ranked.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -642,8 +591,8 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
           </p>
         ) : (
           <>
-            <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-              {ranked.slice(0, 12).map((r) => (
+            <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-1">
+              {ranked.slice(0, 6).map((r) => (
                 <li key={r.code} title={r.artists.slice(0, 8).join(", ")}>
                   <div className="mb-1 flex items-center justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -671,12 +620,108 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
             </ul>
             <p className="mt-4 text-[11px] text-muted-foreground">
               Country of origin from MusicBrainz.
+              {ranked.length > 6
+                ? ` Plus ${plural(ranked.length - 6, "more country", "more countries")}.`
+                : ""}
               {pending ? ` Looking up ${plural(pending, "more artist")}…` : ""}
               {!pending && unknown ? ` ${plural(unknown, "artist")} without a country.` : ""}
             </p>
           </>
         )}
       </ChartCard>
+    </div>
+  );
+}
+
+/** Genre mix: one stacked strip of families, with a legend you tap to see the genres inside. */
+function GenreStrip({
+  families,
+  onGenre,
+}: {
+  families: GenreFamilyItem[];
+  onGenre?: (genre: string) => void;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const TOP = 4;
+  const colorOf = (i: number) => CHART_COLORS[i % CHART_COLORS.length];
+  const visible = showAll ? families : families.slice(0, TOP);
+  const toggle = (family: string) => setOpen((o) => (o === family ? null : family));
+  return (
+    <div>
+      <div className="flex h-4 gap-0.5 overflow-hidden rounded-full">
+        {families.map((f, i) => (
+          <button
+            key={f.family}
+            type="button"
+            title={`${f.family} · ${f.pct}%`}
+            aria-label={`${f.family}, ${f.pct}%`}
+            onClick={() => {
+              toggle(f.family);
+              if (families.indexOf(f) >= TOP) setShowAll(true);
+            }}
+            className={cn(
+              "h-full min-w-1.5 transition-opacity",
+              open && open !== f.family && "opacity-35",
+            )}
+            style={{ flexGrow: f.count, background: colorOf(i) }}
+          />
+        ))}
+      </div>
+      <ul className="mt-5 divide-y divide-border/60">
+        {visible.map((f) => {
+          const i = families.indexOf(f);
+          const isOpen = open === f.family;
+          return (
+            <li key={f.family}>
+              <button
+                type="button"
+                onClick={() => toggle(f.family)}
+                aria-expanded={isOpen}
+                className="flex w-full items-center gap-3 py-2 text-left text-sm hover:text-foreground"
+              >
+                <span
+                  className="h-2.5 w-2.5 flex-none rounded-full"
+                  style={{ background: colorOf(i) }}
+                />
+                <span className="flex-1 font-semibold">{f.family}</span>
+                <span className="font-mono text-xs text-muted-foreground">{f.pct}%</span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 flex-none text-muted-foreground transition-transform",
+                    isOpen && "rotate-180",
+                  )}
+                />
+              </button>
+              {isOpen && (
+                <div className="flex flex-wrap gap-1.5 pb-3 pl-5">
+                  {f.genres.map((g) => (
+                    <button
+                      key={g.name}
+                      type="button"
+                      onClick={() => onGenre?.(g.name)}
+                      disabled={!onGenre}
+                      className="rounded-full border border-border/70 px-2.5 py-0.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground disabled:pointer-events-none"
+                    >
+                      {g.name}
+                      <span className="ml-1 font-mono opacity-70">{g.count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {families.length > TOP && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-2 text-xs font-semibold text-brand hover:underline"
+        >
+          {showAll ? "Show fewer" : `+${families.length - TOP} more families`}
+        </button>
+      )}
     </div>
   );
 }
@@ -972,25 +1017,28 @@ function YearSections({
               )}
             </ul>
           )}
-          {(y.newCountries.length > 0 || y.longestGapDays != null) && (
-            <p className="mt-5 border-t border-hairline pt-4 text-xs text-muted-foreground">
+          {(y.newCountries.length > 0 || y.longestGap) && (
+            <div className="mt-6 grid grid-cols-1 gap-3 border-t border-hairline pt-5 sm:grid-cols-2">
               {y.newCountries.length > 0 && (
-                <>
-                  First show in{" "}
-                  <span className="font-semibold text-foreground">{y.newCountries.join(", ")}</span>
-                  .{" "}
-                </>
+                <div className="paper -rotate-1 rounded-sm px-4 pb-3 pt-4">
+                  <p className="font-hand text-lg leading-none opacity-70">First time in</p>
+                  <p className="font-marker mt-1.5 text-xl leading-tight">
+                    {y.newCountries.join(", ")}
+                  </p>
+                </div>
               )}
-              {y.longestGapDays != null && (
-                <>
-                  Longest wait between shows:{" "}
-                  <span className="font-semibold text-foreground">
-                    {plural(y.longestGapDays, "day")}
-                  </span>
-                  .
-                </>
+              {y.longestGap && (
+                <div className="paper rotate-1 rounded-sm px-4 pb-3 pt-4">
+                  <p className="font-hand text-lg leading-none opacity-70">Longest wait</p>
+                  <p className="font-marker mt-1.5 text-2xl leading-none">
+                    {plural(y.longestGap.days, "day")}
+                  </p>
+                  <p className="font-hand mt-1 truncate text-base leading-tight opacity-80">
+                    {y.longestGap.from.artist} → {y.longestGap.to.artist}
+                  </p>
+                </div>
               )}
-            </p>
+            </div>
           )}
         </ChartCard>
       </div>
@@ -1005,57 +1053,78 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
   const comebacks = longestComebacks(concerts);
   const rows = yearByYear(concerts);
   const marks = milestones(concerts);
+  const next = nextMilestone(concerts);
+  // Without repeat artists the left card would sit mostly empty: give the table the row.
+  const hasLoyal = multiYear && (loyal.length > 0 || comebacks.length > 0);
 
   return (
     <div className="mb-12 grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-2">
-      <ChartCard title="The ones you keep coming back to" subtitle="Seen in more than one year">
-        {!multiYear || loyal.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {multiYear
-              ? "No artist has made it into two different years yet."
-              : "This fills in once you have shows from more than one year: seeing the same act twice in a year is rare."}
-          </p>
-        ) : (
-          <ol className="space-y-3">
-            {loyal.map((a, i) => (
-              <li key={a.name} className="flex items-center gap-3">
-                <span className="w-6 text-xs font-bold text-muted-foreground">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <ArtistAvatar url={a.imageUrl} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{a.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {yearOfIso(a.first)} to {yearOfIso(a.last)}
+      {hasLoyal && (
+        <ChartCard title="The ones you keep coming back to" subtitle="Seen in more than one year">
+          {loyal.length > 0 && (
+            <ol className="space-y-3">
+              {loyal.map((a, i) => (
+                <li key={a.name} className="flex items-center gap-3">
+                  <span className="w-6 text-xs font-bold text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                </span>
-                <span className="text-right font-mono text-xs text-muted-foreground">
-                  {plural(a.shows, "show")}
-                  <br />
-                  {plural(a.years, "year")}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {comebacks.length > 0 && (
-          <div className="mt-5 border-t border-hairline pt-4">
-            <p className="mb-2 eyebrow text-muted-foreground">Longest comebacks</p>
-            <ul className="space-y-1.5 text-sm">
-              {comebacks.map((c) => (
-                <li key={c.name} className="flex justify-between gap-3">
-                  <span className="truncate font-medium">{c.name}</span>
-                  <span className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(c.from)} → {formatDate(c.to)} ({Math.round(c.days / 365)} yrs)
+                  <ArtistAvatar url={a.imageUrl} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{a.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {yearOfIso(a.first)} to {yearOfIso(a.last)}
+                    </span>
+                  </span>
+                  <span className="text-right font-mono text-xs text-muted-foreground">
+                    {plural(a.shows, "show")}
+                    <br />
+                    {plural(a.years, "year")}
                   </span>
                 </li>
               ))}
-            </ul>
-          </div>
-        )}
-      </ChartCard>
+            </ol>
+          )}
+          {comebacks.length > 0 && (
+            <div className={cn(loyal.length > 0 && "mt-6 border-t border-hairline pt-5")}>
+              <p className="mb-4 eyebrow text-muted-foreground">Longest comebacks</p>
+              <ul className="space-y-5">
+                {comebacks.map((c) => {
+                  const pct = Math.max(18, (c.days / (comebacks[0]?.days || 1)) * 100);
+                  const yrs = Math.round(c.days / 365);
+                  return (
+                    <li key={c.name} className="flex items-center gap-3">
+                      <ArtistAvatar url={c.imageUrl} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="truncate text-sm font-semibold">{c.name}</span>
+                          <span className="font-hand -rotate-2 whitespace-nowrap text-xl leading-none text-brand">
+                            {yrs} {yrs === 1 ? "year" : "years"} later!
+                          </span>
+                        </div>
+                        {/* The gap as a dashed line between the two nights. */}
+                        <div className="relative mt-2 h-3" style={{ width: `${pct}%` }}>
+                          <span className="absolute left-1.5 right-1.5 top-1/2 border-t-2 border-dashed border-brand/50" />
+                          <span className="absolute left-0 top-0 h-3 w-3 rounded-full bg-muted-foreground" />
+                          <span className="absolute right-0 top-0 h-3 w-3 rounded-full bg-brand shadow-[0_0_10px_var(--brand)]" />
+                        </div>
+                        <p className="mt-1 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                          {formatDate(c.from)} <span aria-hidden="true">→</span> {formatDate(c.to)}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </ChartCard>
+      )}
 
-      <ChartCard title="Year by year" subtitle="How your years compare">
+      <ChartCard
+        className={hasLoyal ? undefined : "lg:col-span-2"}
+        title="Year by year"
+        subtitle="How your years compare"
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -1084,27 +1153,70 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
             </tbody>
           </table>
         </div>
-        {marks.length > 0 && (
-          <div className="mt-5 border-t border-hairline pt-4">
-            <p className="mb-2 eyebrow text-muted-foreground">Milestones</p>
-            <ul className="space-y-1.5 text-sm">
-              {marks.map((m) => (
-                <li key={m.n} className="flex justify-between gap-3">
-                  <span className="truncate">
-                    <span className="font-semibold">
-                      {m.n === 1 ? "First show" : `Show #${m.n}`}
-                    </span>{" "}
-                    · {m.show.artist}
-                  </span>
-                  <span className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(m.show.date)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {!hasLoyal && (
+          <p className="mt-4 text-[11px] text-muted-foreground">
+            {multiYear
+              ? "No artist has made it into two different years yet. Once one does, your comebacks show up here."
+              : "Comebacks fill in once you have shows from more than one year."}
+          </p>
         )}
       </ChartCard>
+
+      {marks.length > 0 && (
+        <section className="lg:col-span-2">
+          <header className="mb-6 flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
+            <h2 className="font-display text-xl font-semibold">Milestones</h2>
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+              Every round number
+            </span>
+          </header>
+          {/* Tickets along a dashed line, oldest first, then the next one to come. */}
+          <div className="relative">
+            <span
+              className="absolute left-0 right-0 top-5 hidden border-t-2 border-dashed border-foreground/15 md:block"
+              aria-hidden="true"
+            />
+            <ol className="relative grid grid-cols-2 gap-4 md:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+              {marks.map((m, i) => (
+                <li key={m.n} className="flex flex-col items-center text-center">
+                  <span
+                    className="hidden h-3 w-3 rounded-full bg-brand ring-4 ring-background md:mt-3.5 md:block"
+                    aria-hidden="true"
+                  />
+                  <Link
+                    to="/show/$id"
+                    params={{ id: m.show.id }}
+                    className="ticket-notched ticket-stock mt-4 block w-full rounded-xl px-4 pb-3 pt-3 transition-transform hover:-translate-y-0.5"
+                    style={{ transform: `rotate(${i % 2 ? 1.5 : -1.5}deg)` }}
+                  >
+                    <span className="font-marker block text-3xl leading-none">
+                      {m.n === 1 ? "1st" : `#${m.n}`}
+                    </span>
+                    <span className="mt-1.5 block truncate text-sm font-semibold">
+                      {m.show.artist}
+                    </span>
+                    <span className="ticket-label block opacity-75">{formatDate(m.show.date)}</span>
+                  </Link>
+                </li>
+              ))}
+              {next && (
+                <li className="flex flex-col items-center text-center">
+                  <span
+                    className="hidden h-3 w-3 rounded-full border-2 border-dashed border-muted-foreground bg-background md:mt-3.5 md:block"
+                    aria-hidden="true"
+                  />
+                  <div className="mt-4 w-full rounded-xl border-2 border-dashed border-hairline px-4 pb-3 pt-3 text-muted-foreground">
+                    <span className="font-marker block text-3xl leading-none">#{next.n}</span>
+                    <span className="font-hand mt-1 block text-lg leading-tight">
+                      {plural(next.toGo, "show")} to go
+                    </span>
+                  </div>
+                </li>
+              )}
+            </ol>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

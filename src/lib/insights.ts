@@ -53,6 +53,8 @@ export type YearSummary = {
   returning: ReturningArtist[];
   busiestMonth: { label: string; count: number } | null;
   longestGapDays: number | null;
+  /** The two shows either side of the longest wait. */
+  longestGap: { days: number; from: Concert; to: Concert } | null;
   songsHeard: number;
 };
 
@@ -109,12 +111,14 @@ export function yearSummary(all: Concert[], year: number): YearSummary {
   const max = Math.max(...perMonth);
   const busiestMonth = max > 0 ? { label: MONTHS[perMonth.indexOf(max)], count: max } : null;
 
-  const dates = shows.map((s) => s.date).sort();
-  let longestGapDays: number | null = null;
-  for (let i = 1; i < dates.length; i++) {
-    const gap = daysBetween(dates[i - 1], dates[i]);
-    if (longestGapDays === null || gap > longestGapDays) longestGapDays = gap;
+  const byDate = [...shows].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  let longestGap: YearSummary["longestGap"] = null;
+  for (let i = 1; i < byDate.length; i++) {
+    const gap = daysBetween(byDate[i - 1].date, byDate[i].date);
+    if (!longestGap || gap > longestGap.days)
+      longestGap = { days: gap, from: byDate[i - 1], to: byDate[i] };
   }
+  const longestGapDays = longestGap?.days ?? null;
 
   return {
     shows: shows.length,
@@ -129,6 +133,7 @@ export function yearSummary(all: Concert[], year: number): YearSummary {
     returning,
     busiestMonth,
     longestGapDays,
+    longestGap,
     songsHeard: inYear.reduce((s, c) => s + (c.songsSeen ?? 0), 0),
   };
 }
@@ -175,18 +180,26 @@ export function loyalArtists(all: Concert[], limit = 8): LoyalArtist[] {
     .slice(0, limit);
 }
 
-export type Comeback = { name: string; from: string; to: string; days: number };
+export type Comeback = {
+  name: string;
+  from: string;
+  to: string;
+  days: number;
+  imageUrl: string | null;
+};
 
 /** The longest wait between two sightings of the same artist. */
 export function longestComebacks(all: Concert[], limit = 3): Comeback[] {
   const list = attendedOnly(all);
   const artistOf = canonicalizer(list, "artist");
   const by = new Map<string, string[]>();
+  const images = new Map<string, string>();
   for (const c of list) {
     const a = artistOf(c.artist);
     if (!a) continue;
     if (!by.has(a)) by.set(a, []);
     by.get(a)!.push(c.date);
+    if (c.artistImageUrl && !images.has(a)) images.set(a, c.artistImageUrl);
   }
   const out: Comeback[] = [];
   for (const [name, dates] of by) {
@@ -194,7 +207,8 @@ export function longestComebacks(all: Concert[], limit = 3): Comeback[] {
     let best: Comeback | null = null;
     for (let i = 1; i < dates.length; i++) {
       const days = daysBetween(dates[i - 1], dates[i]);
-      if (!best || days > best.days) best = { name, from: dates[i - 1], to: dates[i], days };
+      if (!best || days > best.days)
+        best = { name, from: dates[i - 1], to: dates[i], days, imageUrl: images.get(name) ?? null };
     }
     if (best && best.days >= 365) out.push(best);
   }
@@ -237,8 +251,16 @@ export function yearByYear(all: Concert[]): YearRow[] {
 export type Milestone = { n: number; show: Concert };
 
 /** The 1st show and every round-number show after it (10, 25, 50, 100, …). */
+const MILESTONE_MARKS = [1, 10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
+
 export function milestones(all: Concert[]): Milestone[] {
   const shows = uniqueShows(all).sort((a, b) => (a.date < b.date ? -1 : 1));
-  const marks = [1, 10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
-  return marks.filter((n) => n <= shows.length).map((n) => ({ n, show: shows[n - 1] }));
+  return MILESTONE_MARKS.filter((n) => n <= shows.length).map((n) => ({ n, show: shows[n - 1] }));
+}
+
+/** The next round-number show still to come, and how many shows away it is. */
+export function nextMilestone(all: Concert[]): { n: number; toGo: number } | null {
+  const count = uniqueShows(all).length;
+  const n = MILESTONE_MARKS.find((m) => m > count);
+  return n ? { n, toGo: n - count } : null;
 }
