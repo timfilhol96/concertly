@@ -23,6 +23,7 @@ import { CountryFlag } from "@/components/country-flag";
 import type { Concert } from "@/lib/concerts";
 import { ctaClass } from "@/components/cta";
 import { cn, plural } from "@/lib/utils";
+import { nameKey } from "@/lib/music-match";
 import {
   Bar,
   BarChart,
@@ -689,11 +690,18 @@ function Comparison({ people }: { people: Person[] }) {
         new Set(p.concerts.map((c) => c.artist)).size,
         new Set(shows.map((c) => c.country).filter(Boolean)).size,
       ],
-      genres: genreBreakdown(shows).slice(0, 5),
-      artists: rankBy(p.concerts, "artist", 8),
+      genres: genreBreakdown(shows),
+      artists: rankBy(p.concerts, "artist", 5),
       countries: rankBy(shows, "country", 6),
     };
   });
+
+  // A photo per artist, from whoever's diary has one.
+  const artistImages = new Map<string, string>();
+  for (const p of people)
+    for (const c of p.concerts)
+      if (c.artistImageUrl && !artistImages.has(nameKey(c.artist)))
+        artistImages.set(nameKey(c.artist), c.artistImageUrl);
 
   // Shows per year, one bar per person.
   const years = [...new Set(stats.flatMap((p) => showsByYear(p.shows).map((r) => r.year)))].sort();
@@ -793,22 +801,15 @@ function Comparison({ people }: { people: Person[] }) {
       </section>
 
       {/* Genres */}
-      <section
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2",
-          people.length === 3 && "lg:grid-cols-3",
-          people.length === 4 && "lg:grid-cols-4",
-        )}
-      >
-        {stats.map((p) => (
-          <GenrePanel key={p.id} title={p.label} color={p.color} items={p.genres} />
-        ))}
-      </section>
+      <GenreCompare
+        people={stats.map((p) => ({ id: p.id, label: p.label, color: p.color, genres: p.genres }))}
+      />
 
       {/* Top artists & countries */}
       <section className={cn("grid grid-cols-1 gap-4", !many && "md:grid-cols-2")}>
         <RankPanel
           title="Top artists"
+          images={artistImages}
           sides={stats.map((p) => ({ label: p.label, color: p.color, items: p.artists }))}
           shared={sharedArtists}
         />
@@ -862,7 +863,7 @@ function Row({
   );
 }
 
-function Legend({ people }: { people: Person[] }) {
+function Legend({ people }: { people: Array<Pick<Person, "id" | "label" | "color">> }) {
   return (
     <div className="mt-3 flex flex-wrap justify-center gap-4 text-[11px]">
       {people.map((p) => (
@@ -875,43 +876,84 @@ function Legend({ people }: { people: Person[] }) {
   );
 }
 
-function GenrePanel({
-  title,
-  color,
-  items,
+// One list for everyone: each genre once (anyone's top five), with a bar per
+// person in their colour, so shared tastes line up instead of repeating.
+function GenreCompare({
+  people,
 }: {
-  title: string;
-  color: string;
-  items: ReturnType<typeof genreBreakdown>;
+  people: Array<{
+    id: string;
+    label: string;
+    color: string;
+    genres: ReturnType<typeof genreBreakdown>;
+  }>;
 }) {
-  const max = items[0]?.count ?? 1;
+  const pctOf = people.map((p) => new Map(p.genres.map((g) => [g.name, g.pct])));
+  const names = [...new Set(people.flatMap((p) => p.genres.slice(0, 5).map((g) => g.name)))];
+  const rows = names
+    .map((name) => {
+      const pcts = pctOf.map((m) => m.get(name) ?? 0);
+      return {
+        name,
+        pcts,
+        sum: pcts.reduce((x, y) => x + y, 0),
+        everyone: pcts.every((v) => v > 0),
+      };
+    })
+    // Shared genres first, then by combined share; "Unknown" last.
+    .sort(
+      (a, b) =>
+        Number(a.name === "Unknown") - Number(b.name === "Unknown") ||
+        Number(b.everyone) - Number(a.everyone) ||
+        b.sum - a.sum,
+    );
+  const max = Math.max(1, ...rows.flatMap((r) => r.pcts));
   return (
-    <div className="rounded-xl border border-hairline p-5">
-      <h3 className="flex items-center gap-2 font-display text-sm font-semibold">
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-        <span className="truncate">{title}</span>
-      </h3>
-      {items.length === 0 ? (
+    <section className="rounded-xl border border-hairline p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h3 className="font-display text-sm font-semibold">Genres</h3>
+        <div className="[&>div]:mt-0">
+          <Legend people={people} />
+        </div>
+      </div>
+      {rows.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">No genres logged.</p>
       ) : (
-        <ul className="mt-3 space-y-2">
-          {items.map((g) => (
-            <li key={g.name}>
-              <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-                <span className="truncate">{g.name}</span>
-                <span className="font-mono text-muted-foreground">{g.pct}%</span>
+        <ul className="mt-4 space-y-4">
+          {rows.map((r) => (
+            <li key={r.name}>
+              <div className="mb-1.5 flex items-center gap-2 text-sm">
+                <span className="truncate">{r.name}</span>
+                {r.everyone && people.length > 1 && (
+                  <span className="ticket-label flex-none rounded border border-dashed border-brand/50 px-1.5 py-0.5 text-[9px] text-brand">
+                    Shared
+                  </span>
+                )}
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${(g.count / max) * 100}%`, background: color }}
-                />
+              <div className="space-y-1">
+                {people.map((p, i) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center gap-2"
+                    title={`${p.label}: ${r.pcts[i]}%`}
+                  >
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${(r.pcts[i] / max) * 100}%`, background: p.color }}
+                      />
+                    </div>
+                    <span className="w-9 flex-none text-right font-mono text-[11px] text-muted-foreground">
+                      {r.pcts[i] ? `${r.pcts[i]}%` : "–"}
+                    </span>
+                  </div>
+                ))}
               </div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -920,12 +962,15 @@ function RankPanel({
   sides,
   shared,
   flags,
+  images,
 }: {
   title: string;
   sides: Array<{ label: string; color: string; items: { name: string; count: number }[] }>;
   shared: Set<string>;
   /** Show each name's flag in place of its rank. */
   flags?: boolean;
+  /** nameKey(name) -> photo, shown next to the rank. */
+  images?: Map<string, string>;
 }) {
   // With three or more people most names are shared: a mark reads better than a wash of colour.
   const subtle = sides.length > 2;
@@ -973,12 +1018,31 @@ function RankPanel({
                       <span className="flex min-w-0 items-center gap-2">
                         {flags ? (
                           <CountryFlag name={it.name} rank={i + 1} className="w-6 text-xl" />
+                        ) : images ? (
+                          // The photo stands in for the rank, with the number on its corner.
+                          <span className="relative flex-none">
+                            <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-surface-2 text-[10px] font-semibold text-muted-foreground">
+                              {images.get(nameKey(it.name)) ? (
+                                <img
+                                  src={images.get(nameKey(it.name))}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                initials(it.name)
+                              )}
+                            </span>
+                            <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-background px-1 font-mono text-[9px] font-bold text-muted-foreground ring-1 ring-hairline">
+                              {i + 1}
+                            </span>
+                          </span>
                         ) : (
-                          <span className="w-4 text-[11px] font-bold text-muted-foreground">
+                          <span className="w-4 flex-none text-[11px] font-bold text-muted-foreground">
                             {i + 1}
                           </span>
                         )}
-                        <span className="truncate">
+                        <span className={cn(images ? "line-clamp-2 leading-tight" : "truncate")}>
                           {it.name}
                           {isShared && <span style={{ color: side.color }}> ✦</span>}
                         </span>
@@ -996,4 +1060,13 @@ function RankPanel({
       </div>
     </div>
   );
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 }

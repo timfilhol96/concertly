@@ -13,6 +13,14 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Compare, tidied up",
+    items: [
+      "Compare shows one genre list: each genre once, with everyone's bar side by side, and genres you share marked.",
+      "Top artists in Compare are each person's top five, with the artist's photo.",
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "No more plain pop-ups",
     items: [
       "Making a Spotify playlist from a setlist happens on a taped-up sheet of paper, songs in marker, like the setlist itself.",
