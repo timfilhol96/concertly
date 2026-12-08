@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Download, Instagram, Link as LinkIcon, MessageCircle, Palette, Share2 } from "lucide-react";
+import { Check, Download, Instagram, Link as LinkIcon, MessageCircle, Share2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -22,7 +22,8 @@ import {
   type Concert,
 } from "@/lib/concerts";
 import { copyText } from "@/lib/clipboard";
-import { formatDuration, plural } from "@/lib/utils";
+import { cn, formatDuration, plural } from "@/lib/utils";
+import { RatingBadge } from "@/components/rating-badge";
 import { createWrappedShare } from "@/lib/wrapped-share";
 import type { WrappedSharePayload } from "@/lib/wrapped-share-types";
 import { WrappedStatCard, type WrappedCardData } from "@/components/wrapped-card";
@@ -33,7 +34,11 @@ export const Route = createFileRoute("/_authenticated/wrapped")({
   head: () => ({
     meta: [
       { title: "Your Wrapped · Concertly" },
-      { name: "description", content: "Your personal Concertly Wrapped: top artists, venues, genres and hours lived live, in one shareable year-in-review card." },
+      {
+        name: "description",
+        content:
+          "Your personal Concertly Wrapped: top artists, venues, genres and hours lived live, in one shareable year-in-review card.",
+      },
     ],
   }),
   validateSearch: (s: Record<string, unknown>): { year?: number } => {
@@ -44,9 +49,22 @@ export const Route = createFileRoute("/_authenticated/wrapped")({
 });
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
-import { WRAPPED_THEMES, genreColors, type WrappedThemeId } from "@/lib/wrapped-themes";
+import { WRAPPED_THEMES, type WrappedThemeId } from "@/lib/wrapped-themes";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -54,29 +72,18 @@ import { PageSkeleton } from "@/components/page-skeleton";
 const GRADIENTS = WRAPPED_THEMES;
 type GradientId = WrappedThemeId;
 
-
-
-
-
 function showLengthMinutes(c: Concert) {
   const songs = c.setlist?.length ?? c.songsSeen ?? 0;
   return songs * 4; // ~4 min per song
 }
-
-
-
-
-
-
 
 function Wrapped() {
   const { year: yearParam } = Route.useSearch();
   const YEAR = yearParam ?? CURRENT_YEAR;
   const { data: profile } = useProfile();
   const { data: concerts = [], isLoading } = useConcerts();
-  const [gradientId, setGradientId] = useState<GradientId>("noir");
+  const [gradientId, setGradientId] = useState<GradientId>("ticket");
   const gradient = GRADIENTS.find((g) => g.id === gradientId) ?? GRADIENTS[0];
-
 
   const yearConcerts = useMemo(
     () => concerts.filter((c) => new Date(c.date).getFullYear() === YEAR),
@@ -94,8 +101,12 @@ function Wrapped() {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 text-center">
         <p className="eyebrow text-brand">Concertly Wrapped</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">No {YEAR} shows yet.</h1>
-        <p className="mt-3 text-muted-foreground">Log a gig from this year to unlock your Wrapped.</p>
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">
+          No {YEAR} shows yet.
+        </h1>
+        <p className="mt-3 text-muted-foreground">
+          Log a gig from this year to unlock your Wrapped.
+        </p>
         <Link to="/add" className={ctaClass({ size: "lg" }, "mt-6")}>
           Log a show
         </Link>
@@ -118,10 +129,14 @@ function Wrapped() {
   const topVenue = rankBy(yearShows, "venue", 1)[0];
   const topCity = rankBy(yearShows, "city", 1)[0];
 
-  const longestShow = [...yearConcerts].sort((a, b) => showLengthMinutes(b) - showLengthMinutes(a))[0];
+  const longestShow = [...yearConcerts].sort(
+    (a, b) => showLengthMinutes(b) - showLengthMinutes(a),
+  )[0];
   const longestMins = longestShow ? showLengthMinutes(longestShow) : 0;
   const timedShows = yearConcerts.filter((c) => showLengthMinutes(c) > 0);
-  const shortestShow = [...timedShows].sort((a, b) => showLengthMinutes(a) - showLengthMinutes(b))[0];
+  const shortestShow = [...timedShows].sort(
+    (a, b) => showLengthMinutes(a) - showLengthMinutes(b),
+  )[0];
   const shortestMins = shortestShow ? showLengthMinutes(shortestShow) : 0;
 
   const prevYearShows = uniqueShows(
@@ -169,10 +184,10 @@ function Wrapped() {
     topGenres: genres.map((g) => ({ name: g.name, count: g.count, pct: g.pct })),
   };
 
-
   const priorGenres = new Set(priorConcerts.map((c) => c.genre).filter(Boolean));
-  const discoveredGenres = [...new Set(yearConcerts.map((c) => c.genre).filter(Boolean) as string[])]
-    .filter((g) => !priorGenres.has(g));
+  const discoveredGenres = [
+    ...new Set(yearConcerts.map((c) => c.genre).filter(Boolean) as string[]),
+  ].filter((g) => !priorGenres.has(g));
 
   const sortedByDate = [...yearConcerts].sort((a, b) => (a.date < b.date ? -1 : 1));
   const firstShow = sortedByDate[0];
@@ -202,37 +217,15 @@ function Wrapped() {
         <PageTitle
           eyebrow="Concertly Wrapped"
           eyebrowClassName="text-brand"
-          title={<>{YEAR} · {profile?.displayName ?? "You"}</>}
+          title={
+            <>
+              {YEAR} · {profile?.displayName ?? "You"}
+            </>
+          }
         />
-        <div className="hidden flex-wrap items-center gap-2 md:flex">
+        <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold transition hover:bg-muted">
-              <Palette className="h-3.5 w-3.5" /> Theme
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                Gradient
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {GRADIENTS.map((g) => (
-                <DropdownMenuItem
-                  key={g.id}
-                  onClick={() => setGradientId(g.id)}
-                  className="flex items-center gap-2"
-                >
-                  <span
-                    className="h-5 w-5 rounded-full border border-hairline"
-                    style={{ backgroundImage: g.swatch }}
-                  />
-                  <span className="flex-1">{g.label}</span>
-                  {gradientId === g.id && <Check className="h-3.5 w-3.5 text-brand" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold transition hover:bg-muted">
+            <DropdownMenuTrigger className={ctaClass({ size: "sm" })}>
               <Share2 className="h-3.5 w-3.5" /> Share
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -240,7 +233,9 @@ function Wrapped() {
                 Share your Wrapped
               </DropdownMenuLabel>
               <div className="px-2 pb-2 text-[11px] leading-snug text-muted-foreground">
-                Heads up: share links are <span className="font-semibold text-foreground">public</span>. Anyone with the URL can view this recap without signing in.
+                Heads up: share links are{" "}
+                <span className="font-semibold text-foreground">public</span>. Anyone with the URL
+                can view this recap without signing in.
               </div>
               <DropdownMenuSeparator />
               {(() => {
@@ -258,22 +253,43 @@ function Wrapped() {
                   topVenueCount: topVenue?.count,
                   topCity: topCity?.name,
                   topCityCount: topCity?.count,
-                  topGenres: genres.slice(0, 5).map((g) => ({ name: g.name, count: g.count, pct: Math.round(g.pct) })),
+                  topGenres: genres
+                    .slice(0, 5)
+                    .map((g) => ({ name: g.name, count: g.count, pct: Math.round(g.pct) })),
                   discoveredGenres: discoveredGenres?.slice(0, 6),
                   newArtists: newArtists?.slice(0, 8),
                   longestShow: longestShow
-                    ? { artist: longestShow.artist, songs: longestShow.setlist?.length ?? longestShow.songsSeen ?? 0, minutes: longestMins }
+                    ? {
+                        artist: longestShow.artist,
+                        songs: longestShow.setlist?.length ?? longestShow.songsSeen ?? 0,
+                        minutes: longestMins,
+                      }
                     : undefined,
                   firstShow: firstShow
-                    ? { artist: firstShow.artist, date: firstShow.date, venue: firstShow.venue, city: firstShow.city }
+                    ? {
+                        artist: firstShow.artist,
+                        date: firstShow.date,
+                        venue: firstShow.venue,
+                        city: firstShow.city,
+                      }
                     : undefined,
                   lastShow: lastShow
-                    ? { artist: lastShow.artist, date: lastShow.date, venue: lastShow.venue, city: lastShow.city }
+                    ? {
+                        artist: lastShow.artist,
+                        date: lastShow.date,
+                        venue: lastShow.venue,
+                        city: lastShow.city,
+                      }
                     : undefined,
                   avgRating: Number(avgRating.toFixed(2)),
                   totalRated: yearConcerts.length,
                   topRated: topRated
-                    ? { artist: topRated.artist, rating: topRated.rating, venue: topRated.venue, city: topRated.city }
+                    ? {
+                        artist: topRated.artist,
+                        rating: topRated.rating,
+                        venue: topRated.venue,
+                        city: topRated.city,
+                      }
                     : undefined,
                   peakWeekday: WEEKDAYS[peakWeekdayIdx],
                   peakMonth: MONTHS[peakMonthIdx],
@@ -303,8 +319,7 @@ function Wrapped() {
                           if (popup) {
                             popup.opener = null;
                             popup.location.href = wa;
-                          }
-                          else window.location.href = wa;
+                          } else window.location.href = wa;
                         } catch {
                           popup?.close();
                           toast.error("Couldn't create share link");
@@ -324,7 +339,11 @@ function Wrapped() {
                         }
                         const ok = await copyText(`${text} ${shareUrl}`);
                         if (ok) toast.success("Copied, paste into your Instagram story or DM");
-                        else toast.message("Copy this link", { description: shareUrl, duration: 15000 });
+                        else
+                          toast.message("Copy this link", {
+                            description: shareUrl,
+                            duration: 15000,
+                          });
                         window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
                       }}
                     >
@@ -341,7 +360,11 @@ function Wrapped() {
                         }
                         const ok = await copyText(shareUrl);
                         if (ok) toast.success("Link copied to clipboard");
-                        else toast.message("Copy this link", { description: shareUrl, duration: 15000 });
+                        else
+                          toast.message("Copy this link", {
+                            description: shareUrl,
+                            duration: 15000,
+                          });
                       }}
                     >
                       <LinkIcon className="mr-2 h-4 w-4" /> Copy link
@@ -371,7 +394,9 @@ function Wrapped() {
                 highlights: {
                   topVenue: topVenue?.name ?? null,
                   topCity: topCity?.name ?? null,
-                  topRated: topRated ? { artist: topRated.artist, date: topRated.date, rating: topRated.rating } : null,
+                  topRated: topRated
+                    ? { artist: topRated.artist, date: topRated.date, rating: topRated.rating }
+                    : null,
                   longestShowMinutes: longestMins,
                   peakWeekday: WEEKDAYS[peakWeekdayIdx],
                   peakMonth: MONTHS[peakMonthIdx],
@@ -381,7 +406,9 @@ function Wrapped() {
                 },
                 shows: yearConcerts,
               };
-              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+              const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                type: "application/json",
+              });
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
@@ -392,65 +419,81 @@ function Wrapped() {
               URL.revokeObjectURL(url);
               toast.success("Exported your Wrapped");
             }}
-            className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold transition hover:bg-muted"
+            className={ctaClass({ size: "sm", variant: "surface" })}
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>
         </div>
       </div>
 
-
-
       {/* HEADLINE */}
       <WrappedStatCard theme={gradient} data={cardData} />
 
-
-
-      {/* #1s */}
-      <Section title="Your #1s">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          <WrappedCard label="Favorite venue" value={topVenue?.name ?? "-"} sub={topVenue ? plural(topVenue.count, "visit") : ""} tone="brand" />
-          <WrappedCard label="Favorite city" value={topCity?.name ?? "-"} sub={topCity ? plural(topCity.count, "show") : ""} tone="teal" />
-          <WrappedCard
-            label="Longest show"
-            value={longestShow?.artist ?? "-"}
-            sub={longestShow ? `${plural(longestShow.setlist?.length ?? longestShow.songsSeen ?? 0, "song")} · ~${formatDuration(longestMins / 60)}` : ""}
-            tone="pink"
-          />
-        </div>
-      </Section>
+      <div
+        className="mt-4 flex flex-wrap items-center gap-2"
+        role="radiogroup"
+        aria-label="Ticket colour"
+      >
+        <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          Ticket colour
+        </span>
+        {GRADIENTS.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            role="radio"
+            aria-checked={gradientId === g.id}
+            aria-label={g.label}
+            title={g.label}
+            onClick={() => setGradientId(g.id)}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded-full ring-offset-2 ring-offset-background transition",
+              gradientId === g.id ? "ring-2 ring-foreground" : "hover:scale-110",
+            )}
+            style={{
+              background: `oklch(0.83 ${Math.min(Math.max(g.chroma, 0.02), 0.15).toFixed(3)} ${g.hue})`,
+            }}
+          >
+            {gradientId === g.id && <Check className="h-3.5 w-3.5 text-[var(--grad-ink)]" />}
+          </button>
+        ))}
+      </div>
 
       {/* Taste & genre */}
       <Section title="Taste & genre">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-3xl border border-hairline bg-card p-8">
-            <p className="eyebrow text-muted-foreground">Top genres live</p>
+        <div className="grid grid-cols-1 gap-10 pt-4 md:grid-cols-2">
+          <div className="paper -rotate-[0.8deg] rounded-sm px-7 pb-7 pt-8">
+            <p className="font-marker text-xl uppercase leading-none">Top genres live</p>
             {genres.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">Add a genre to your shows to see this.</p>
+              <p className="font-hand mt-4 text-xl">Add a genre to your shows to see this.</p>
             ) : (
-              <ol className="mt-4 space-y-3">
-                {genres.slice(0, 3).map((g, i) => (
-                <li key={g.name} className="flex items-baseline gap-3">
-                    <span className="font-display text-2xl font-semibold text-brand">{i + 1}</span>
-                    <span className="font-display text-xl font-semibold">{g.name}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{plural(g.count, "show")}</span>
+              <ol className="mt-4 space-y-1.5">
+                {genres.slice(0, 5).map((g, i) => (
+                  <li
+                    key={g.name}
+                    className="flex items-baseline gap-3"
+                    style={{ transform: `rotate(${((i * 37) % 7) / 10 - 0.3}deg)` }}
+                  >
+                    <span className="font-marker w-6 text-right text-base opacity-50">
+                      {i + 1}.
+                    </span>
+                    <span className="font-marker text-xl">{g.name}</span>
+                    <span className="font-hand ml-auto text-lg opacity-70">
+                      {plural(g.count, "show")} · {Math.round(g.pct)}%
+                    </span>
                   </li>
                 ))}
               </ol>
             )}
           </div>
-          <div className="rounded-3xl border border-hairline bg-card p-8">
-            <p className="eyebrow text-muted-foreground">Discovered live this year</p>
+          <div className="paper paper-ruled rotate-[0.6deg] rounded-sm py-7 pl-14 pr-7">
+            <p className="font-hand text-2xl font-bold leading-8">New to you, live:</p>
             {discoveredGenres.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">No brand new genres. You know what you like.</p>
+              <p className="font-hand text-xl leading-8">
+                No brand new genres. You know what you like.
+              </p>
             ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {discoveredGenres.map((g) => (
-                  <span key={g} className="rounded-lg border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
-                    {g}
-                  </span>
-                ))}
-              </div>
+              <p className="font-hand text-xl leading-8">{discoveredGenres.join(", ")}</p>
             )}
           </div>
         </div>
@@ -458,71 +501,73 @@ function Wrapped() {
 
       {/* Firsts & milestones */}
       <Section title="Firsts & milestones">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <MilestoneCard label="First show of the year" concert={firstShow} />
-          <MilestoneCard label="Last show of the year" concert={lastShow} />
-        </div>
-        <div className="mt-6 rounded-3xl border border-hairline bg-card p-8">
-          <p className="eyebrow text-muted-foreground">
-            First time seeing: {plural(newArtists.length, "new artist")}
+        <ul className="space-y-2">
+          <MilestoneStub label="First show" concert={firstShow} />
+          {lastShow && lastShow.id !== firstShow?.id && (
+            <MilestoneStub label="Latest show" concert={lastShow} />
+          )}
+        </ul>
+        <div className="paper paper-ruled mt-8 -rotate-[0.4deg] rounded-sm py-7 pl-14 pr-7">
+          <p className="font-hand text-2xl font-bold leading-8">
+            First time seeing {plural(newArtists.length, "artist")}:
           </p>
-          {newArtists.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">All returning favorites this year.</p>
-          ) : (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {newArtists.map((a) => (
-                <span key={a} className="rounded-lg border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
-                  {a}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </Section>
-
-      {/* Crowd & vibe */}
-      <Section title="Crowd & vibe">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <WrappedCard label="Average rating" value={avgRating.toFixed(2)} sub={`out of 10 across ${plural(yearConcerts.length, "show")}`} tone="brand" />
-          {topRated && (
-            <WrappedCard
-              label="Highest rated show"
-              value={topRated.artist}
-              sub={`${topRated.rating}/10 · ${topRated.venue}, ${topRated.city}`}
-              tone="teal"
-            />
-          )}
+          <p className="font-hand text-xl leading-8">
+            {newArtists.length === 0
+              ? "All returning favourites this year."
+              : newArtists.join(", ")}
+          </p>
         </div>
       </Section>
 
       {/* Patterns */}
       <Section title="Patterns & personality">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          <WrappedCard
-            label="Your concert weekday"
-            value={WEEKDAYS[peakWeekdayIdx]}
-            sub={`a ${WEEKDAYS[peakWeekdayIdx]}-night person`}
-            tone="pink"
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Tile
+            accent="var(--grad-sunset)"
+            label="Average rating"
+            value={
+              <span className="inline-flex items-center gap-2">
+                <RatingBadge rating={avgRating} size="lg" />
+              </span>
+            }
+            sub={`across ${plural(yearConcerts.length, "show")}`}
           />
-          <WrappedCard
+          <Tile
+            accent="var(--grad-aurora)"
+            label="Night out"
+            value={WEEKDAYS[peakWeekdayIdx]}
+            sub={`your favourite gig night`}
+          />
+          <Tile
+            accent="var(--grad-neon)"
             label="Peak month"
             value={MONTHS[peakMonthIdx]}
             sub={plural(monthCounts[peakMonthIdx], "show")}
-            tone="brand"
           />
-          <WrappedCard
-            label="Avg shows / active month"
+          <Tile
+            accent="var(--grad-citrus)"
+            label="Per active month"
             value={avgPerMonth.toFixed(1)}
-            sub={`across ${plural(monthsWithShows, "month")}`}
-            tone="teal"
+            sub={`shows, across ${plural(monthsWithShows, "month")}`}
           />
         </div>
       </Section>
 
-      <div className="mt-10 rounded-3xl border border-hairline bg-card p-8 text-center">
-        <h3 className="font-display text-2xl font-semibold">The story keeps writing itself.</h3>
-        <p className="mt-2 text-muted-foreground">Log your next show to keep the streak alive.</p>
-        <Link to="/add" className={ctaClass({ size: "lg" }, "mt-6")}>
+      <div
+        className="ticket-notched ticket-stock mt-14 flex flex-col items-start justify-between gap-5 rounded-3xl px-7 py-8 md:flex-row md:items-center md:px-10"
+        style={{ "--notch-at": "50%" } as React.CSSProperties}
+      >
+        <div>
+          <p className="ticket-label">Admit one · Your next show</p>
+          <h3 className="mt-2 font-display text-3xl font-bold tracking-tight">
+            The story keeps writing itself.
+          </h3>
+          <p className="mt-1 opacity-80">Log your next show to keep the streak alive.</p>
+        </div>
+        <Link
+          to="/add"
+          className="inline-flex h-11 items-center rounded-lg bg-[var(--grad-ink)] px-5 text-sm font-semibold text-white hover:opacity-90"
+        >
           Log a show
         </Link>
       </div>
@@ -532,65 +577,97 @@ function Wrapped() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight md:text-3xl">{title}</h2>
+    <section className="mt-14">
+      <h2 className="mb-5 border-b border-hairline pb-3 font-display text-2xl font-semibold tracking-tight">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-white/15 p-4 backdrop-blur">
-      <p className="eyebrow opacity-80">{label}</p>
-      <p className="mt-1 font-display text-2xl font-semibold md:text-3xl">{value}</p>
-    </div>
-  );
-}
-
-function CompactStat({
+// A stat with a gradient accent bar, like the tiles on Stats.
+function Tile({
+  accent,
   label,
   value,
-  children,
+  sub,
 }: {
+  accent: string;
   label: string;
-  value: string | number;
-  children?: React.ReactNode;
+  value: React.ReactNode;
+  sub?: string;
 }) {
   return (
-    <div className="flex flex-col p-5 md:p-6">
-      <p className="font-display text-3xl font-semibold leading-none md:text-3xl">{value}</p>
-      <p className="mt-1.5 text-xs font-bold uppercase tracking-widest opacity-80">{label}</p>
-      {children && <div className="mt-3">{children}</div>}
-    </div>
-  );
-}
-
-
-
-function MilestoneCard({ label, concert }: { label: string; concert: Concert | undefined }) {
-  if (!concert) return null;
-  return (
-    <div className="rounded-3xl border border-hairline bg-card p-8">
-      <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-3 font-display text-2xl font-semibold">{concert.artist}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {new Date(concert.date).toLocaleDateString("en", { dateStyle: "medium" })} · {concert.venue}, {concert.city}
+    <div className="relative min-w-0 overflow-hidden rounded-xl border border-hairline p-5">
+      <span
+        className="absolute inset-x-0 top-0 h-1"
+        style={{ background: accent }}
+        aria-hidden="true"
+      />
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
       </p>
+      {typeof value === "string" ? (
+        <p
+          className="stat-value mt-2 truncate bg-clip-text font-display text-3xl font-semibold leading-tight text-transparent"
+          style={{ backgroundImage: accent }}
+        >
+          {value}
+        </p>
+      ) : (
+        <div className="mt-2">{value}</div>
+      )}
+      {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
 
-function WrappedCard({
-  label, value, sub, tone, className = "",
-}: { label: string; value: string; sub: string; tone: "brand" | "teal" | "pink"; className?: string }) {
-  const ring = tone === "brand" ? "from-brand/25" : tone === "teal" ? "from-teal/25" : "from-pink/25";
+// A show as a torn stub, like a diary row.
+function MilestoneStub({ label, concert }: { label: string; concert: Concert | undefined }) {
+  if (!concert) return null;
+  const date = new Date(`${concert.date}T00:00:00`)
+    .toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+    .toUpperCase();
   return (
-    <div className={"relative overflow-hidden rounded-3xl border border-hairline bg-card p-8 " + className}>
-      <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-3 font-display text-3xl font-semibold leading-tight md:text-3xl">{value}</p>
-      <p className="mt-2 text-xs text-muted-foreground">{sub}</p>
-      <div className={`pointer-events-none absolute -right-16 -bottom-16 h-48 w-48 rounded-full bg-gradient-to-br ${ring} to-transparent blur-2xl`} />
-    </div>
+    <li className="ticket-torn stub-past rounded-r-xl pl-4 pr-3">
+      <Link
+        to="/show/$id"
+        params={{ id: concert.id }}
+        className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[76px_48px_minmax(0,1fr)_auto] md:gap-4"
+      >
+        <span className="hidden items-center self-stretch border-r-2 border-dashed border-foreground/15 pr-3 font-mono text-xs tracking-wide text-muted-foreground md:flex">
+          {date}
+        </span>
+        {concert.artistImageUrl ? (
+          <img
+            src={concert.artistImageUrl}
+            alt=""
+            loading="lazy"
+            className="h-12 w-12 rounded-lg object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid h-12 w-12 place-items-center rounded-lg bg-surface-3 font-display text-sm font-semibold text-muted-foreground"
+          >
+            {concert.artist.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <span className="min-w-0">
+          <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            {label}
+          </span>
+          <span className="block truncate font-display text-base font-semibold md:text-[17px]">
+            {concert.artist}
+          </span>
+          <span className="block truncate text-[13px] text-muted-foreground">
+            <span className="md:hidden">{date} · </span>
+            {[concert.venue, concert.city].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <RatingBadge rating={concert.rating} />
+      </Link>
+    </li>
   );
 }

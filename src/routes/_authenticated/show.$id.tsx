@@ -43,9 +43,13 @@ import {
   type ConcertMediaItem,
 } from "@/lib/concert-media";
 import { ctaClass } from "@/components/cta";
+import { cn } from "@/lib/utils";
 import { IconTip } from "@/components/icon-tip";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
+import { RatingBadge } from "@/components/rating-badge";
+import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
+import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -72,6 +76,8 @@ function ShowDetail() {
   const { data: detail, isLoading: detailLoading } = useConcertDetail(id);
   const setlist = detail?.setlist ?? [];
   const openerSetlists = detail?.openerSetlists ?? [];
+  const { originOf } = useArtistOrigins(concert ? [concert.artist] : []);
+  const origin = concert ? originOf(concert.artist) : null;
 
   // Merge stored openers with any same-date/same-venue concerts logged as a
   // support act for this artist (these are stored as their own row, so the
@@ -163,110 +169,150 @@ function ShowDetail() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Diary
       </Link>
 
-      <header className="mt-6 grid gap-6 md:grid-cols-[260px_minmax(0,1fr)] md:items-end md:gap-10">
-        {concert.artistImageUrl ? (
-          <img
-            src={concert.artistImageUrl}
-            alt={concert.artist}
-            className="lift aspect-square w-40 rounded-xl object-cover md:w-full"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="grid aspect-square w-40 place-items-center rounded-xl bg-surface-3 font-display text-5xl font-semibold text-muted-foreground md:w-full"
-          >
-            {concert.artist
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((w) => w[0]?.toUpperCase())
-              .join("")}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-            {dateLabel}
-            {!isAttended && (
-              <span className="ml-3 rounded-md border border-hairline px-1.5 py-0.5 text-brand">
-                {concert.status === "upcoming" ? "UPCOMING" : "WISHLIST"}
-              </span>
-            )}
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-[0.95] tracking-tight md:text-6xl">
-            {concert.artist}
-          </h1>
-          <p className="mt-3 text-lg text-muted-foreground">
-            {[concert.tour, place].filter(Boolean).join(" · ")}
-          </p>
+      <header className="mt-6">
+        <div
+          className="ticket-notched md-stub-right ticket-stock flex flex-col overflow-hidden rounded-3xl shadow-[0_30px_60px_-28px_oklch(0_0_0/70%)] md:flex-row"
+          style={
+            {
+              "--notch-at": "calc(100% - 7rem)",
+              "--stub-at": "calc(100% - 15rem)",
+            } as React.CSSProperties
+          }
+        >
+          <div className="min-w-0 flex-1 px-6 pb-6 pt-6 md:px-9 md:pb-8 md:pt-8">
+            <div className="flex items-center justify-between gap-3">
+              <p className="ticket-label">
+                Admit one ·{" "}
+                {isAttended ? "Attended" : concert.status === "upcoming" ? "Upcoming" : "Wishlist"}
+              </p>
+              <p className="ticket-label">№ {ticketSerial(concert.id)}</p>
+            </div>
+            <p className="mt-5 font-mono text-xs tracking-[0.12em]">{dateLabel}</p>
+            <h1 className="mt-2 break-words font-display text-4xl font-bold leading-[0.95] tracking-tight md:text-6xl">
+              {concert.artist}
+            </h1>
+            <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
+              {[concert.tour, place].filter(Boolean).join(" · ")}
+            </p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-hairline py-4 sm:grid-cols-4">
-            <Fact
-              label="Rating"
-              value={
-                isAttended ? (
-                  <>
-                    {concert.rating.toFixed(1)}
-                    <span className="text-sm font-normal text-muted-foreground"> / 10</span>
-                  </>
-                ) : (
-                  "–"
-                )
-              }
-            />
-            <Fact label="Genre" value={concert.genre ?? "–"} />
-            <Fact
-              label="Ticket"
-              value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
-            />
-            <Fact
-              label="Your visit"
-              value={isAttended && attendedBefore > 0 ? `${ordinal(attendedBefore)} time` : "–"}
-            />
-          </dl>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {setlist.length ? (
-              <SpotifyPlaylistButton
-                concertId={concert.id}
-                artist={concert.artist}
-                defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">
+              <Fact
+                label="Rating"
+                value={
+                  isAttended ? (
+                    <span className="inline-flex items-center gap-2">
+                      <RatingBadge rating={concert.rating} size="lg" />
+                      <span className="text-sm font-normal opacity-70">/ 10</span>
+                    </span>
+                  ) : (
+                    "–"
+                  )
+                }
               />
-            ) : null}
-            <Link
-              to="/add"
-              search={{ id: concert.id }}
-              className={ctaClass({ variant: "surface" })}
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
-            </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="More actions"
-                className="grid h-9 w-9 place-items-center rounded-lg border border-hairline text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => setConfirmDelete(true)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" /> Delete show
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <Fact label="Genre" value={concert.genre ?? "–"} />
+              <Fact
+                label="Artist from"
+                value={
+                  origin ? (
+                    <span title={countryName(origin)}>
+                      <span aria-hidden="true">{flagEmoji(origin)}</span>{" "}
+                      {countryName(origin, true)}
+                    </span>
+                  ) : (
+                    "–"
+                  )
+                }
+              />
+              <Fact
+                label="Price"
+                value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
+              />
+              <Fact
+                label="Seen them"
+                value={
+                  isAttended && attendedBefore > 0
+                    ? attendedBefore === 1
+                      ? "First time"
+                      : `${ordinal(attendedBefore)} time`
+                    : "–"
+                }
+              />
+            </dl>
           </div>
+
+          <Perforation className="mx-5 md:hidden" />
+          <Perforation vertical className="my-5 hidden md:block" />
+
+          <div className="flex items-center gap-4 px-6 py-5 md:w-60 md:flex-none md:flex-col md:justify-between md:px-7 md:py-8">
+            {concert.artistImageUrl ? (
+              <img
+                src={concert.artistImageUrl}
+                alt={concert.artist}
+                className="aspect-square w-16 flex-none rounded-xl object-cover ring-2 ring-current/80 md:w-full"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="grid aspect-square w-16 flex-none place-items-center rounded-xl border-2 border-current/80 font-display text-xl font-bold md:w-full md:text-5xl"
+              >
+                {concert.artist
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => w[0]?.toUpperCase())
+                  .join("")}
+              </div>
+            )}
+            <Barcode className="h-10 min-w-0 flex-1 md:h-12 md:w-full md:flex-none" />
+            <p className="ticket-label flex-none md:text-center">
+              {d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+              <br className="hidden md:block" />
+              <span className="md:hidden"> </span>
+              {d.getFullYear()}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Link to="/add" search={{ id: concert.id }} className={ctaClass({ variant: "surface" })}>
+            <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="More actions"
+              className="grid h-9 w-9 place-items-center rounded-lg border border-hairline text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() => setConfirmDelete(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" /> Delete show
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="space-y-12">
           <section>
-            <div className="flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
-              <h2 className="font-display text-2xl font-semibold">Setlist</h2>
-              {setlist.length ? (
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  {setlist.length} songs · from setlist.fm
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="font-display text-2xl font-semibold">Setlist</h2>
+                {setlist.length ? (
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {setlist.length} songs · from setlist.fm
+                  </span>
+                ) : null}
+              </div>
+              {setlist.length && !detailLoading ? (
+                <SpotifyPlaylistButton
+                  concertId={concert.id}
+                  artist={concert.artist}
+                  defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+                />
               ) : null}
             </div>
             {detailLoading ? (
@@ -276,19 +322,26 @@ function ShowDetail() {
                 ))}
               </div>
             ) : setlist.length ? (
-              <ol className="md:columns-2 md:gap-10">
-                {setlist.map((song, i) => (
-                  <li
-                    key={`${song}-${i}`}
-                    className="flex break-inside-avoid items-baseline gap-4 border-b border-hairline py-2.5"
-                  >
-                    <span className="w-6 flex-none font-mono text-xs text-muted-foreground">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="min-w-0 truncate text-[15px]">{song}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="paper mt-8 -rotate-[0.6deg] rounded-sm px-7 pb-8 pt-9 md:px-10">
+                <p className="font-marker text-2xl uppercase leading-none">{concert.artist}</p>
+                <p className="font-hand mt-1 text-lg opacity-70">
+                  {[concert.city, d.getFullYear()].filter(Boolean).join(" · ")}
+                </p>
+                <ol className="mt-5 md:columns-2 md:gap-10">
+                  {setlist.map((song, i) => (
+                    <li
+                      key={`${song}-${i}`}
+                      className="font-marker flex break-inside-avoid items-baseline gap-3 py-1 text-[19px] leading-snug"
+                      style={{ transform: `rotate(${((i * 37) % 7) / 10 - 0.3}deg)` }}
+                    >
+                      <span className="w-7 flex-none text-right text-base opacity-50">
+                        {i + 1}.
+                      </span>
+                      <span className="min-w-0 break-words">{song}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
                 {isAttended
@@ -335,9 +388,11 @@ function ShowDetail() {
           {concert.notes && (
             <section>
               <Eyebrow>Your notes</Eyebrow>
-              <p className="mt-3 max-w-prose whitespace-pre-wrap text-[17px] leading-relaxed">
-                {concert.notes}
-              </p>
+              <div className="paper paper-ruled mt-6 max-w-prose rotate-[0.5deg] rounded-sm py-[1.1rem] pl-14 pr-6">
+                <p className="font-hand whitespace-pre-wrap text-2xl leading-[2rem]">
+                  {concert.notes}
+                </p>
+              </div>
             </section>
           )}
 
@@ -413,9 +468,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="ticket-label opacity-75">{label}</dt>
       <dd className="mt-1 truncate font-display text-lg font-semibold">{value}</dd>
     </div>
   );
@@ -461,8 +514,8 @@ function FriendRow({ friend }: { friend: FriendProfile }) {
   return (
     <li>
       <Link
-        to="/friend/$id"
-        params={{ id: friend.userId }}
+        to="/diary"
+        search={{ friendId: friend.userId }}
         className="flex items-center gap-2.5 rounded-xl -mx-1 px-1 py-1 hover:bg-surface-2"
       >
         <div className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-bold">
@@ -554,9 +607,9 @@ function SpotifyPlaylistButton({
       <Link
         to="/profile"
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-hairline px-4 text-sm font-semibold text-muted-foreground hover:bg-surface-2"
-        title="Connect Spotify on your profile"
+        title="Connect Spotify on your profile first"
       >
-        <ListMusic className="h-3.5 w-3.5" /> Connect Spotify
+        <ListMusic className="h-3.5 w-3.5" /> Add playlist to Spotify
       </Link>
     );
   }
@@ -576,7 +629,7 @@ function SpotifyPlaylistButton({
         }}
         className="inline-flex h-9 items-center gap-2 rounded-lg bg-spotify px-4 text-sm font-semibold text-black hover:opacity-90"
       >
-        <ListMusic className="h-4 w-4" /> Save setlist to Spotify
+        <ListMusic className="h-4 w-4" /> Add playlist to Spotify
       </button>
 
       {open && (
@@ -899,9 +952,15 @@ function MediaSection({ concertId }: { concertId: string }) {
           No photos or videos yet. Add memories from the show.
         </p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {media.map((m) => (
-            <MediaThumb key={m.path} item={m} concertId={concertId} onOpen={() => setLightbox(m)} />
+        <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 px-1 sm:grid-cols-3">
+          {media.map((m, i) => (
+            <MediaThumb
+              key={m.path}
+              item={m}
+              index={i}
+              concertId={concertId}
+              onOpen={() => setLightbox(m)}
+            />
           ))}
         </div>
       )}
@@ -911,12 +970,23 @@ function MediaSection({ concertId }: { concertId: string }) {
   );
 }
 
+// Pin colours and tilts, cycled so neighbouring polaroids differ.
+const PIN_COLORS = [
+  "oklch(0.62 0.21 25)",
+  "oklch(0.7 0.16 150)",
+  "oklch(0.62 0.18 260)",
+  "oklch(0.8 0.15 80)",
+];
+const TILTS = [-2.5, 1.8, -1.2, 2.6, -1.9, 1.1];
+
 function MediaThumb({
   item,
+  index,
   concertId,
   onOpen,
 }: {
   item: ConcertMediaItem;
+  index: number;
   concertId: string;
   onOpen: () => void;
 }) {
@@ -935,8 +1005,21 @@ function MediaThumb({
   }
 
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-xl border border-hairline bg-surface-2">
-      <button type="button" onClick={onOpen} className="block h-full w-full">
+    <div
+      className={cn("polaroid group", index % 3 === 1 ? "polaroid-tape" : "polaroid-pin")}
+      style={
+        {
+          transform: `rotate(${TILTS[index % TILTS.length]}deg)`,
+          "--pin": PIN_COLORS[index % PIN_COLORS.length],
+        } as React.CSSProperties
+      }
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={item.kind === "image" ? "Open photo" : "Play video"}
+        className="relative block aspect-square w-full overflow-hidden bg-[#e9e3d4]"
+      >
         {url ? (
           item.kind === "image" ? (
             <img src={url} alt="" className="h-full w-full object-cover" />
@@ -955,9 +1038,12 @@ function MediaThumb({
             </>
           )
         ) : (
-          <div className="h-full w-full animate-pulse bg-surface-2" />
+          <div className="h-full w-full animate-pulse bg-[#e9e3d4]" />
         )}
       </button>
+      <p className="font-hand truncate px-1 pb-2 pt-1.5 text-center text-lg leading-none opacity-80">
+        {item.kind === "image" ? `#${index + 1}` : `▶ video #${index + 1}`}
+      </p>
       <IconTip label="Delete">
         <button
           type="button"
@@ -966,7 +1052,7 @@ function MediaThumb({
             setConfirmDelete(true);
           }}
           aria-label="Delete file"
-          className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive group-hover:opacity-100"
+          className="absolute right-3 top-3 z-[2] grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive focus-visible:opacity-100 group-hover:opacity-100"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>

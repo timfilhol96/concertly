@@ -1,7 +1,18 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal, Music, Pencil, RefreshCw, Search, Trash2, Users, X } from "lucide-react";
+import {
+  BarChart3,
+  MoreHorizontal,
+  Music,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,6 +48,8 @@ import { lookupSetlist } from "@/lib/setlistfm.functions";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
+import { RatingBadge } from "@/components/rating-badge";
+import { EmptyTicket } from "@/components/ticket";
 
 type Search = {
   month?: string;
@@ -381,11 +394,10 @@ function Shows() {
     <main className="mx-auto max-w-[1180px] px-4 py-10 md:px-6 md:py-12">
       {friendProfile && (
         <Link
-          to="/friend/$id"
-          params={{ id: friendId! }}
+          to="/friends"
           className="mb-4 inline-block text-xs font-semibold text-muted-foreground hover:text-foreground"
         >
-          ← Back to {firstName}
+          ← Friends
         </Link>
       )}
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
@@ -424,6 +436,34 @@ function Shows() {
               <SelectItem value="rating">Top rated</SelectItem>
             </SelectContent>
           </Select>
+          {friendProfile && (
+            <>
+              <Link
+                to="/stats"
+                search={{ friendId: friendId! }}
+                aria-label="Their stats"
+                className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-semibold hover:bg-surface-2"
+              >
+                <BarChart3 className="h-4 w-4 text-brand" />
+                <span className="hidden sm:inline">Stats</span>
+              </Link>
+              <Link
+                to="/friends"
+                search={{ compare: friendId! }}
+                aria-label="Compare with you"
+                className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-semibold hover:bg-surface-2"
+              >
+                <Users className="h-4 w-4 text-teal" />
+                <span className="hidden sm:inline">Compare</span>
+              </Link>
+            </>
+          )}
+          {!readOnly && (
+            <Link to="/add" className={ctaClass({}, "hidden flex-none md:inline-flex")}>
+              <Plus className="h-3.5 w-3.5" />
+              Log a show
+            </Link>
+          )}
           {!readOnly && (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -522,23 +562,30 @@ function Shows() {
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-hairline px-6 py-16 text-center">
-          <p className="font-display text-xl font-semibold">
-            {concerts.length === 0 ? "Your diary is empty" : "Nothing matches"}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {concerts.length === 0
+        <EmptyTicket
+          className="my-8"
+          title={
+            concerts.length === 0
+              ? readOnly
+                ? "No tickets yet"
+                : "Your first show goes here"
+              : "No ticket matches"
+          }
+          body={
+            concerts.length === 0
               ? readOnly
                 ? "No shows logged yet."
-                : "Log the last show you went to and it starts here."
-              : "Try another search or clear the filter."}
-          </p>
-          {concerts.length === 0 && !readOnly && (
-            <Link to="/add" className={ctaClass({}, "mt-5")}>
-              Log a show
-            </Link>
-          )}
-        </div>
+                : "Log the last show you went to and your diary starts with its ticket."
+              : "Try another search or clear the filter."
+          }
+          action={
+            concerts.length === 0 && !readOnly ? (
+              <Link to="/add" className={ctaClass()}>
+                <Plus className="h-4 w-4" /> Log a show
+              </Link>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="space-y-12">
           {groups.map((g) => (
@@ -551,7 +598,7 @@ function Shows() {
                   </span>
                 </div>
               )}
-              <ul>
+              <ul className="mt-3 space-y-2">
                 {g.shows.map((c) => (
                   <DiaryRow
                     key={c.id}
@@ -743,7 +790,7 @@ function ComingUp({
 }) {
   return (
     <section className="mb-12" aria-label="Coming up">
-      <h2 className="eyebrow mb-3 text-muted-foreground">Coming up</h2>
+      <h2 className="eyebrow mb-3 text-muted-foreground">Coming up · tickets in hand</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c) => {
           const d = new Date(`${c.date}T00:00:00`);
@@ -751,18 +798,20 @@ function ComingUp({
           return (
             <div
               key={c.id}
-              className="flex overflow-hidden rounded-xl border border-hairline bg-card transition-colors hover:bg-surface-2"
+              className={cn(
+                "ticket-notched-x flex overflow-hidden rounded-xl",
+                c.status === "wishlist"
+                  ? "border-2 border-dashed border-brand/50 bg-brand/5"
+                  : "ticket-stock",
+              )}
+              style={{ "--notch-at": "72px", "--notch": "8px" } as React.CSSProperties}
             >
-              <div className="flex w-[72px] flex-none flex-col items-center justify-center gap-0.5 border-r border-dashed border-foreground/15 py-3">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="flex w-[72px] flex-none flex-col items-center justify-center gap-0.5 border-r-2 border-dashed border-current/40 py-3">
+                <span className="ticket-label opacity-75">
                   {d.toLocaleString("en", { month: "short" })}
                 </span>
-                <span className="font-display text-2xl font-semibold leading-none">
-                  {d.getDate()}
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {d.getFullYear()}
-                </span>
+                <span className="font-display text-2xl font-bold leading-none">{d.getDate()}</span>
+                <span className="font-mono text-[10px] opacity-75">{d.getFullYear()}</span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3">
                 <Link
@@ -772,23 +821,16 @@ function ComingUp({
                 >
                   {c.artist}
                 </Link>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-xs opacity-75">
                   {[c.venue, c.city].filter(Boolean).join(" · ")}
                 </span>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "font-mono text-[11px] uppercase tracking-wider",
-                      c.status === "wishlist" ? "text-muted-foreground" : "text-brand",
-                    )}
-                  >
-                    {whenLabel(c)}
-                  </span>
+                  <span className="ticket-label font-bold">{whenLabel(c)}</span>
                   {(past || c.status === "upcoming") && (
                     <button
                       type="button"
                       onClick={() => onMarkAttended(c)}
-                      className="text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                      className="text-[11px] font-semibold underline-offset-2 opacity-75 hover:underline hover:opacity-100"
                     >
                       {past ? "Mark attended" : "Went already?"}
                     </button>
@@ -842,7 +884,7 @@ function DiaryRow({
     .toUpperCase();
   const body = (
     <>
-      <span className="hidden font-mono text-xs tracking-wide text-muted-foreground md:block">
+      <span className="hidden items-center self-stretch border-r-2 border-dashed border-foreground/15 pr-3 font-mono text-xs tracking-wide text-muted-foreground md:flex">
         {date}
       </span>
       {c.artistImageUrl ? (
@@ -890,8 +932,8 @@ function DiaryRow({
             </>
           ) : null}
         </span>
-        <span className="min-w-[2.25rem] text-right font-display text-base font-semibold text-foreground">
-          {c.rating ? c.rating.toFixed(1) : "–"}
+        <span className="flex min-w-[3rem] justify-end">
+          <RatingBadge rating={c.rating} />
         </span>
       </span>
     </>
@@ -899,7 +941,7 @@ function DiaryRow({
   const grid =
     "grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[76px_48px_minmax(0,1fr)_minmax(0,0.8fr)_7rem] md:gap-4";
   return (
-    <li className="group flex items-center gap-1 border-b border-hairline">
+    <li className="ticket-torn stub-past group flex items-center gap-1 rounded-r-xl pl-4 pr-2">
       {readOnly ? (
         <div className={grid}>{body}</div>
       ) : (

@@ -1,14 +1,26 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { BarChart3, Check, MoreHorizontal, UserPlus, UserX } from "lucide-react";
+import { BarChart3, Check, MoreHorizontal, Plus, UserPlus, UserX, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { EmptyTicket } from "@/components/ticket";
+import { CountryFlag } from "@/components/country-flag";
+import type { Concert } from "@/lib/concerts";
 import { ctaClass } from "@/components/cta";
 import { cn, plural } from "@/lib/utils";
 import {
@@ -33,7 +45,7 @@ import {
 } from "@/lib/concerts";
 import {
   coAttendanceKey,
-  useFriendConcerts,
+  useFriendsConcerts,
   useFriendsCoAttendance,
   useFriendships,
   useRemoveFriend,
@@ -42,6 +54,7 @@ import {
   type FriendProfile,
 } from "@/lib/friends";
 import { PageTitle } from "@/components/page-title";
+import { RatingBadge } from "@/components/rating-badge";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export const Route = createFileRoute("/_authenticated/friends")({
@@ -54,6 +67,10 @@ export const Route = createFileRoute("/_authenticated/friends")({
           "Add friends by username on Concertly and compare live music stats: shows, artists, venues and shared nights.",
       },
     ],
+  }),
+  // ?compare=<id> opens Compare with that friend picked (from a friend's diary).
+  validateSearch: (s: Record<string, unknown>): { compare?: string } => ({
+    compare: typeof s.compare === "string" && s.compare ? s.compare : undefined,
   }),
   component: FriendsPage,
 });
@@ -68,7 +85,18 @@ function FriendsPage() {
   const removeFriend = useRemoveFriend();
 
   const [usernameInput, setUsernameInput] = useState("");
-  const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
+  // null until the person picks: then Compare starts with your most-shared friend.
+  const { compare } = Route.useSearch();
+  const [compareIds, setCompareIds] = useState<string[] | null>(compare ? [compare] : null);
+  useEffect(() => {
+    if (!compare) return;
+    setCompareIds([compare]);
+    const t = setTimeout(
+      () => document.getElementById("compare")?.scrollIntoView({ behavior: "smooth" }),
+      300,
+    );
+    return () => clearTimeout(t);
+  }, [compare]);
   const [showAllTogether, setShowAllTogether] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<{
     friendshipId: string;
@@ -101,9 +129,14 @@ function FriendsPage() {
     [...togetherCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ??
     friends[0]?.otherUserId ??
     null;
-  const compareId = selectedFriendId ?? defaultFriendId;
-  const selectedFriend = compareId ? profiles[compareId] : null;
-  const { data: friendConcerts = [] } = useFriendConcerts(compareId);
+  const compareSel = (compareIds ?? (defaultFriendId ? [defaultFriendId] : [])).filter(
+    (id) => profiles[id],
+  );
+  const friendConcertsById = useFriendsConcerts(compareSel);
+  const addToCompare = (id: string) =>
+    setCompareIds([...compareSel.filter((x) => x !== id), id].slice(-MAX_COMPARE));
+  const toggleCompare = (id: string) =>
+    compareSel.includes(id) ? setCompareIds(compareSel.filter((x) => x !== id)) : addToCompare(id);
 
   async function onSend() {
     try {
@@ -224,54 +257,65 @@ function FriendsPage() {
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-hairline">
-                {shownTogether.map(({ concert: c, friends: fs }) => (
-                  <li key={c.id}>
-                    <Link
-                      to="/show/$id"
-                      params={{ id: c.id }}
-                      className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-4 py-3 transition-colors hover:bg-surface-2/50 md:grid-cols-[96px_48px_minmax(0,1fr)_auto]"
-                    >
-                      <span className="hidden font-mono text-xs tracking-wide text-muted-foreground md:block">
-                        {new Date(`${c.date}T00:00:00`)
-                          .toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })
-                          .toUpperCase()}
-                      </span>
-                      {c.artistImageUrl ? (
-                        <img
-                          src={c.artistImageUrl}
-                          alt=""
-                          loading="lazy"
-                          className="h-12 w-12 rounded-lg object-cover"
-                        />
-                      ) : (
-                        <span className="h-12 w-12 rounded-lg bg-surface-3" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate font-display text-base font-semibold">
-                          {c.artist}
+              <ul className="space-y-2">
+                {shownTogether.map(({ concert: c, friends: fs }) => {
+                  const date = new Date(`${c.date}T00:00:00`)
+                    .toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })
+                    .toUpperCase();
+                  return (
+                    <li key={c.id} className="ticket-torn stub-past rounded-r-xl pl-4 pr-3">
+                      <Link
+                        to="/show/$id"
+                        params={{ id: c.id }}
+                        className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-3 md:grid-cols-[96px_48px_minmax(0,1fr)_auto_auto] md:gap-4"
+                      >
+                        <span className="hidden items-center self-stretch border-r-2 border-dashed border-foreground/15 pr-3 font-mono text-xs tracking-wide text-muted-foreground md:flex">
+                          {date}
                         </span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
-                          <span className="md:hidden">{c.date.slice(0, 4)} · </span>
-                          {[c.venue, c.city].filter(Boolean).join(" · ")}
+                        {c.artistImageUrl ? (
+                          <img
+                            src={c.artistImageUrl}
+                            alt=""
+                            loading="lazy"
+                            className="h-12 w-12 flex-none rounded-lg object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="grid h-12 w-12 flex-none place-items-center rounded-lg bg-surface-3 font-display text-sm font-semibold text-muted-foreground"
+                          >
+                            {c.artist.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="min-w-0">
+                          <span className="block truncate font-display text-base font-semibold md:text-[17px]">
+                            {c.artist}
+                          </span>
+                          <span className="block truncate text-[13px] text-muted-foreground">
+                            <span className="md:hidden">{date} · </span>
+                            {[c.venue, c.city].filter(Boolean).join(" · ")}
+                          </span>
+                          <span className="mt-1 flex items-center gap-1.5 md:hidden">
+                            <FriendStack friends={fs} />
+                          </span>
                         </span>
-                        <span className="mt-1 flex items-center gap-1.5 md:hidden">
+                        <span className="hidden items-center gap-2 md:flex">
                           <FriendStack friends={fs} />
+                          <span className="max-w-[160px] truncate text-[13px] text-muted-foreground">
+                            {fs.map((f) => f.displayName.split(" ")[0]).join(", ")}
+                          </span>
                         </span>
-                      </span>
-                      <span className="hidden items-center gap-2 md:flex">
-                        <FriendStack friends={fs} />
-                        <span className="max-w-[180px] truncate text-[13px] text-muted-foreground">
-                          {fs.map((f) => f.displayName.split(" ")[0]).join(", ")}
+                        <span className="flex min-w-[3rem] justify-end">
+                          <RatingBadge rating={c.rating} />
                         </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
               {together.length > 8 && (
                 <button
@@ -304,8 +348,8 @@ function FriendsPage() {
                   return (
                     <li key={f.id} className="flex items-center gap-2 py-2.5">
                       <Link
-                        to="/friend/$id"
-                        params={{ id: f.otherUserId }}
+                        to="/diary"
+                        search={{ friendId: f.otherUserId }}
                         className="min-w-0 flex-1"
                         title={`Open ${p?.displayName ?? "friend"}'s diary`}
                       >
@@ -322,7 +366,14 @@ function FriendsPage() {
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => setSelectedFriendId(f.otherUserId)}>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              addToCompare(f.otherUserId);
+                              document
+                                .getElementById("compare")
+                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                          >
                             <BarChart3 className="h-4 w-4" /> Compare
                           </DropdownMenuItem>
                           <DropdownMenuItem
@@ -378,38 +429,44 @@ function FriendsPage() {
         </aside>
       </div>
 
-      {selectedFriend && (
-        <section className="mt-16">
+      {friends.length > 0 && (
+        <section id="compare" className="mt-16 scroll-mt-20">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-semibold">Compare</h2>
-            {friends.length > 1 && (
-              <div className="-mx-6 overflow-x-auto px-6 md:mx-0 md:px-0">
-                <div className="inline-flex rounded-lg border border-hairline p-0.5 text-[13px] font-semibold">
-                  {sortedFriends.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setSelectedFriendId(f.otherUserId)}
-                      className={cn(
-                        "whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
-                        compareId === f.otherUserId
-                          ? "bg-surface-3 text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {profiles[f.otherUserId]?.displayName.split(" ")[0] ?? "Friend"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <ComparePicker
+              friends={sortedFriends.map((f) => ({
+                id: f.otherUserId,
+                profile: profiles[f.otherUserId],
+                together: togetherCount.get(f.otherUserId) ?? 0,
+              }))}
+              selected={compareSel}
+              onToggle={toggleCompare}
+              onClear={() => setCompareIds([])}
+            />
           </div>
-          <Comparison
-            meName={profile?.displayName ?? "You"}
-            friend={selectedFriend}
-            myConcerts={myConcerts}
-            friendConcerts={friendConcerts}
-          />
+          {compareSel.length === 0 ? (
+            <EmptyTicket
+              title="Just you for now"
+              body={`Pick up to ${MAX_COMPARE} friends above to compare your shows, genres and top artists.`}
+            />
+          ) : (
+            <Comparison
+              people={[
+                {
+                  id: "me",
+                  label: profile?.displayName ?? "You",
+                  color: PERSON_COLORS[0],
+                  concerts: myConcerts,
+                },
+                ...compareSel.map((id, i) => ({
+                  id,
+                  label: profiles[id]?.displayName ?? "Friend",
+                  color: PERSON_COLORS[(i + 1) % PERSON_COLORS.length],
+                  concerts: friendConcertsById[id] ?? [],
+                })),
+              ]}
+            />
+          )}
         </section>
       )}
 
@@ -424,7 +481,7 @@ function FriendsPage() {
           if (!removeTarget) return;
           try {
             await removeFriend.mutateAsync(removeTarget.friendshipId);
-            if (selectedFriendId === removeTarget.otherUserId) setSelectedFriendId(null);
+            setCompareIds(compareSel.filter((id) => id !== removeTarget.otherUserId));
             setRemoveTarget(null);
           } catch (err) {
             toast.error(err instanceof Error ? err.message : "Couldn't remove friend");
@@ -504,98 +561,189 @@ function ProfileLabel({ p }: { p: FriendProfile | undefined }) {
 
 // ---------- Comparison ----------
 
-function Comparison({
-  meName,
-  friend,
-  myConcerts,
-  friendConcerts,
+/** At most this many friends side by side: past that, Compare stops being readable. */
+const MAX_COMPARE = 3;
+const PERSON_COLORS = [
+  "var(--brand)",
+  "var(--teal)",
+  "var(--pink)",
+  "oklch(0.74 0.13 290)",
+] as const;
+
+type Person = { id: string; label: string; color: string; concerts: Concert[] };
+
+function ComparePicker({
+  friends,
+  selected,
+  onToggle,
+  onClear,
 }: {
-  meName: string;
-  friend: FriendProfile;
-  myConcerts: import("@/lib/concerts").Concert[];
-  friendConcerts: import("@/lib/concerts").Concert[];
+  friends: Array<{ id: string; profile: FriendProfile | undefined; together: number }>;
+  selected: string[];
+  onToggle: (id: string) => void;
+  onClear: () => void;
 }) {
-  const mine = useMemo(() => uniqueShows(myConcerts), [myConcerts]);
-  const theirs = useMemo(() => uniqueShows(friendConcerts), [friendConcerts]);
+  const full = selected.length >= MAX_COMPARE;
+  const nameOf = (id: string) => friends.find((f) => f.id === id)?.profile?.displayName ?? "Friend";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 text-[13px] font-semibold">
+        <span className="h-2 w-2 rounded-full" style={{ background: PERSON_COLORS[0] }} />
+        You
+      </span>
+      {selected.map((id, i) => (
+        <span
+          key={id}
+          className="inline-flex items-center gap-1.5 rounded-full border border-hairline py-1 pl-3 pr-1.5 text-[13px] font-semibold"
+        >
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ background: PERSON_COLORS[(i + 1) % PERSON_COLORS.length] }}
+          />
+          {nameOf(id).split(" ")[0]}
+          <button
+            type="button"
+            onClick={() => onToggle(id)}
+            aria-label={`Stop comparing with ${nameOf(id)}`}
+            className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-surface-3 hover:text-foreground"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </span>
+      ))}
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand/60 px-3 py-1 text-[13px] font-semibold text-brand hover:bg-brand/10"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {selected.length ? "Friends" : "Add friends"}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-64 p-0">
+          <Command>
+            {friends.length > 6 && <CommandInput placeholder="Search friends…" />}
+            <CommandList>
+              <CommandEmpty>No friend by that name.</CommandEmpty>
+              <CommandGroup
+                heading={full ? `Up to ${MAX_COMPARE} at once` : `Pick up to ${MAX_COMPARE}`}
+              >
+                {friends.map((f) => {
+                  const on = selected.includes(f.id);
+                  return (
+                    <CommandItem
+                      key={f.id}
+                      value={`${f.profile?.displayName ?? ""} ${f.profile?.username ?? ""}`}
+                      disabled={!on && full}
+                      onSelect={() => onToggle(f.id)}
+                      className="gap-2"
+                    >
+                      <span
+                        className={cn(
+                          "grid h-4 w-4 flex-none place-items-center rounded border",
+                          on ? "border-brand bg-brand text-brand-foreground" : "border-hairline",
+                        )}
+                      >
+                        {on && <Check className="h-3 w-3" />}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {f.profile?.displayName ?? "Friend"}
+                      </span>
+                      {f.together > 0 && (
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {plural(f.together, "show")} together
+                        </span>
+                      )}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="w-full border-t border-hairline px-3 py-2 text-left text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Clear: just me
+            </button>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
 
-  const meLabel = meName;
-  const friendLabel = friend.displayName;
+const TOTAL_LABELS = ["Shows attended", "Unique artists", "Countries"] as const;
 
-  // Totals
-  const totals = [
-    { label: "Shows attended", me: mine.length, them: theirs.length },
-    {
-      label: "Unique artists",
-      me: new Set(myConcerts.map((c) => c.artist)).size,
-      them: new Set(friendConcerts.map((c) => c.artist)).size,
-    },
-    {
-      label: "Countries",
-      me: new Set(mine.map((c) => c.country).filter(Boolean)).size,
-      them: new Set(theirs.map((c) => c.country).filter(Boolean)).size,
-    },
-  ];
+function Comparison({ people }: { people: Person[] }) {
+  const stats = people.map((p) => {
+    const shows = uniqueShows(p.concerts);
+    return {
+      ...p,
+      shows,
+      totals: [
+        shows.length,
+        new Set(p.concerts.map((c) => c.artist)).size,
+        new Set(shows.map((c) => c.country).filter(Boolean)).size,
+      ],
+      genres: genreBreakdown(shows).slice(0, 5),
+      artists: rankBy(p.concerts, "artist", 8),
+      countries: rankBy(shows, "country", 6),
+    };
+  });
 
-  // Shows per year, overlaid
-  const yearData = useMemo(() => {
-    const a = new Map(showsByYear(mine).map((r) => [r.year, r.count]));
-    const b = new Map(showsByYear(theirs).map((r) => [r.year, r.count]));
-    const allYears = [...new Set([...a.keys(), ...b.keys()])].sort();
-    return allYears.map((y) => ({ year: y, me: a.get(y) ?? 0, them: b.get(y) ?? 0 }));
-  }, [mine, theirs]);
+  // Shows per year, one bar per person.
+  const years = [...new Set(stats.flatMap((p) => showsByYear(p.shows).map((r) => r.year)))].sort();
+  const yearData = years.map((year) => {
+    const row: Record<string, number | string> = { year };
+    for (const p of stats)
+      row[p.id] = showsByYear(p.shows).find((r) => r.year === year)?.count ?? 0;
+    return row;
+  });
 
-  // Genres
-  const myGenres = useMemo(() => genreBreakdown(mine).slice(0, 6), [mine]);
-  const theirGenres = useMemo(() => genreBreakdown(theirs).slice(0, 6), [theirs]);
-
-  // Top artists & countries with overlap
-  const myArtists = useMemo(() => rankBy(myConcerts, "artist", 8), [myConcerts]);
-  const theirArtists = useMemo(() => rankBy(friendConcerts, "artist", 8), [friendConcerts]);
-  const sharedArtists = useMemo(() => {
-    const s = new Set(theirArtists.map((a) => a.name));
-    return new Set(myArtists.filter((a) => s.has(a.name)).map((a) => a.name));
-  }, [myArtists, theirArtists]);
-
-  const myCountries = useMemo(() => rankBy(mine, "country", 6), [mine]);
-  const theirCountries = useMemo(() => rankBy(theirs, "country", 6), [theirs]);
-  const sharedCountries = useMemo(() => {
-    const s = new Set(theirCountries.map((c) => c.name));
-    return new Set(myCountries.filter((c) => s.has(c.name)).map((c) => c.name));
-  }, [myCountries, theirCountries]);
+  // Names in at least two people's top lists.
+  const sharedOf = (lists: Array<Array<{ name: string }>>) => {
+    const seen = new Map<string, number>();
+    for (const l of lists) for (const it of l) seen.set(it.name, (seen.get(it.name) ?? 0) + 1);
+    return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
+  };
+  const sharedArtists = sharedOf(stats.map((p) => p.artists));
+  const sharedCountries = sharedOf(stats.map((p) => p.countries));
+  const many = people.length > 2;
 
   return (
     <div className="space-y-6">
       {/* Totals */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {totals.map((t) => {
-          const max = Math.max(t.me, t.them, 1);
-          const meWins = t.me > t.them;
-          const themWins = t.them > t.me;
+        {TOTAL_LABELS.map((label, ti) => {
+          const values = stats.map((p) => p.totals[ti] ?? 0);
+          const max = Math.max(...values, 1);
+          const top = Math.max(...values);
+          const winner = values.filter((v) => v === top).length === 1 ? top : -1;
           return (
-            <div key={t.label} className="rounded-xl border border-hairline p-4">
-              <p className="eyebrow text-muted-foreground">{t.label}</p>
+            <div key={label} className="rounded-xl border border-hairline p-4">
+              <p className="eyebrow text-muted-foreground">{label}</p>
               <div className="mt-3 space-y-2">
-                <Row
-                  label={meLabel}
-                  value={t.me}
-                  pct={(t.me / max) * 100}
-                  color="bg-brand"
-                  highlight={meWins}
-                />
-                <Row
-                  label={friendLabel}
-                  value={t.them}
-                  pct={(t.them / max) * 100}
-                  color="bg-teal"
-                  highlight={themWins}
-                />
+                {stats.map((p, pi) => (
+                  <Row
+                    key={p.id}
+                    label={p.label}
+                    value={values[pi] ?? 0}
+                    pct={((values[pi] ?? 0) / max) * 100}
+                    color={p.color}
+                    highlight={values[pi] === winner}
+                  />
+                ))}
               </div>
             </div>
           );
         })}
       </section>
 
-      {/* Shows per year overlay */}
+      {/* Shows per year */}
       <section className="rounded-xl border border-hairline p-6">
         <h3 className="font-display text-lg font-semibold">Shows per year</h3>
         {yearData.length === 0 ? (
@@ -628,40 +776,53 @@ function Comparison({
                     fontSize: 12,
                   }}
                 />
-                <Bar dataKey="me" name={meLabel} fill="var(--brand)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="them" name={friendLabel} fill="var(--teal)" radius={[4, 4, 0, 0]} />
+                {stats.map((p) => (
+                  <Bar
+                    key={p.id}
+                    dataKey={p.id}
+                    name={p.label}
+                    fill={p.color}
+                    radius={[4, 4, 0, 0]}
+                  />
+                ))}
               </BarChart>
             </ResponsiveContainer>
-            <Legend />
+            <Legend people={people} />
           </>
         )}
       </section>
 
       {/* Genres */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <GenrePanel title={meLabel} accent="bg-brand" items={myGenres} />
-        <GenrePanel title={friendLabel} accent="bg-teal" items={theirGenres} />
+      <section
+        className={cn(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          people.length === 3 && "lg:grid-cols-3",
+          people.length === 4 && "lg:grid-cols-4",
+        )}
+      >
+        {stats.map((p) => (
+          <GenrePanel key={p.id} title={p.label} color={p.color} items={p.genres} />
+        ))}
       </section>
 
       {/* Top artists & countries */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className={cn("grid grid-cols-1 gap-4", !many && "md:grid-cols-2")}>
         <RankPanel
           title="Top artists"
-          a={{ label: meLabel, items: myArtists, color: "from-brand" }}
-          b={{ label: friendLabel, items: theirArtists, color: "from-teal" }}
+          sides={stats.map((p) => ({ label: p.label, color: p.color, items: p.artists }))}
           shared={sharedArtists}
         />
         <RankPanel
           title="Top countries"
-          a={{ label: meLabel, items: myCountries, color: "from-brand" }}
-          b={{ label: friendLabel, items: theirCountries, color: "from-teal" }}
+          flags
+          sides={stats.map((p) => ({ label: p.label, color: p.color, items: p.countries }))}
           shared={sharedCountries}
         />
       </section>
 
-      {sharedArtists.size > 0 && (
+      {(sharedArtists.size > 0 || sharedCountries.size > 0) && (
         <p className="text-center text-[11px] text-muted-foreground">
-          ✦ Highlighted entries appear in both top lists
+          ✦ Highlighted entries appear in more than one top list
         </p>
       )}
     </div>
@@ -695,52 +856,55 @@ function Row({
         <span className="font-mono font-semibold">{value}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
   );
 }
 
-function Legend() {
+function Legend({ people }: { people: Person[] }) {
   return (
-    <div className="mt-3 flex justify-center gap-4 text-[11px]">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-3 rounded-sm bg-brand" /> You
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-3 rounded-sm bg-teal" /> Friend
-      </span>
+    <div className="mt-3 flex flex-wrap justify-center gap-4 text-[11px]">
+      {people.map((p) => (
+        <span key={p.id} className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3 rounded-sm" style={{ background: p.color }} />
+          {p.label.split(" ")[0]}
+        </span>
+      ))}
     </div>
   );
 }
 
 function GenrePanel({
   title,
-  accent,
+  color,
   items,
 }: {
   title: string;
-  accent: string;
+  color: string;
   items: ReturnType<typeof genreBreakdown>;
 }) {
   const max = items[0]?.count ?? 1;
   return (
     <div className="rounded-xl border border-hairline p-5">
-      <h3 className="font-display text-sm font-semibold">{title}</h3>
+      <h3 className="flex items-center gap-2 font-display text-sm font-semibold">
+        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+        <span className="truncate">{title}</span>
+      </h3>
       {items.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">No genres logged.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {items.map((g) => (
             <li key={g.name}>
-              <div className="mb-1 flex items-center justify-between text-[11px]">
+              <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
                 <span className="truncate">{g.name}</span>
                 <span className="font-mono text-muted-foreground">{g.pct}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className={`h-full rounded-full ${accent}`}
-                  style={{ width: `${(g.count / max) * 100}%` }}
+                  className="h-full rounded-full"
+                  style={{ width: `${(g.count / max) * 100}%`, background: color }}
                 />
               </div>
             </li>
@@ -753,22 +917,37 @@ function GenrePanel({
 
 function RankPanel({
   title,
-  a,
-  b,
+  sides,
   shared,
+  flags,
 }: {
   title: string;
-  a: { label: string; items: { name: string; count: number }[]; color: string };
-  b: { label: string; items: { name: string; count: number }[]; color: string };
+  sides: Array<{ label: string; color: string; items: { name: string; count: number }[] }>;
   shared: Set<string>;
+  /** Show each name's flag in place of its rank. */
+  flags?: boolean;
 }) {
+  // With three or more people most names are shared: a mark reads better than a wash of colour.
+  const subtle = sides.length > 2;
   return (
     <div className="rounded-xl border border-hairline p-5">
       <h3 className="font-display text-sm font-semibold">{title}</h3>
-      <div className="mt-3 grid grid-cols-2 gap-4">
-        {[a, b].map((side, idx) => (
-          <div key={idx}>
-            <p className="mb-2 eyebrow text-muted-foreground">{side.label}</p>
+      <div
+        className={cn(
+          "mt-3 grid grid-cols-2 gap-4",
+          sides.length === 3 && "md:grid-cols-3",
+          sides.length === 4 && "md:grid-cols-4",
+        )}
+      >
+        {sides.map((side, idx) => (
+          <div key={idx} className="min-w-0">
+            <p className="mb-2 flex items-center gap-1.5 eyebrow text-muted-foreground">
+              <span
+                className="h-1.5 w-1.5 flex-none rounded-full"
+                style={{ background: side.color }}
+              />
+              <span className="truncate">{side.label}</span>
+            </p>
             {side.items.length === 0 ? (
               <p className="text-xs text-muted-foreground">-</p>
             ) : (
@@ -778,22 +957,30 @@ function RankPanel({
                   return (
                     <li
                       key={it.name}
-                      className={
-                        "flex items-center justify-between gap-2 rounded-xl px-2 py-1 text-xs " +
-                        (isShared
-                          ? "bg-gradient-to-r " +
-                            side.color +
-                            "/20 to-transparent ring-1 ring-inset ring-hairline"
-                          : "")
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-xl px-2 py-1 text-xs",
+                        isShared && subtle && "font-semibold",
+                        isShared && !subtle && "ring-1 ring-inset ring-hairline",
+                      )}
+                      style={
+                        isShared && !subtle
+                          ? {
+                              background: `linear-gradient(90deg, color-mix(in oklab, ${side.color} 22%, transparent), transparent)`,
+                            }
+                          : undefined
                       }
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="w-4 text-[11px] font-bold text-muted-foreground">
-                          {i + 1}
-                        </span>
+                        {flags ? (
+                          <CountryFlag name={it.name} rank={i + 1} className="w-6 text-xl" />
+                        ) : (
+                          <span className="w-4 text-[11px] font-bold text-muted-foreground">
+                            {i + 1}
+                          </span>
+                        )}
                         <span className="truncate">
                           {it.name}
-                          {isShared && " ✦"}
+                          {isShared && <span style={{ color: side.color }}> ✦</span>}
                         </span>
                       </span>
                       <span className="font-mono text-[11px] text-muted-foreground">

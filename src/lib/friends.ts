@@ -1,6 +1,6 @@
 // Friends data layer - usernames, friend requests, and friend concert reads.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUser } from "@/lib/current-user";
 import type { Concert } from "@/lib/concerts";
@@ -55,10 +55,7 @@ export function useUpdateUsername() {
       }
       const user = await getCurrentUser();
       if (!user) throw new Error("Not signed in");
-      const { error } = await supabase
-        .from("profiles")
-        .update({ username: u })
-        .eq("id", user.id);
+      const { error } = await supabase.from("profiles").update({ username: u }).eq("id", user.id);
       if (error) {
         if (error.code === "23505") throw new Error("That username is taken");
         throw error;
@@ -106,11 +103,7 @@ export function useFriendships() {
           createdAt: r.created_at,
           otherUserId: other,
           direction:
-            r.status === "accepted"
-              ? "mutual"
-              : r.requester_id === me
-                ? "outgoing"
-                : "incoming",
+            r.status === "accepted" ? "mutual" : r.requester_id === me ? "outgoing" : "incoming",
         };
         if (f.status === "accepted") friends.push(f);
         else if (f.direction === "incoming") incoming.push(f);
@@ -186,13 +179,7 @@ export function useSendFriendRequest() {
 export function useRespondToRequest() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      action,
-    }: {
-      id: string;
-      action: "accept" | "reject";
-    }) => {
+    mutationFn: async ({ id, action }: { id: string; action: "accept" | "reject" }) => {
       if (action === "accept") {
         const { error } = await supabase
           .from("friendships")
@@ -223,14 +210,21 @@ export function useRemoveFriend() {
 }
 
 // Friends who attended the same physical show (same date + venue + city, case-insensitive).
-export function useFriendsAtShow(args: {
-  date: string;
-  venue: string;
-  city: string;
-} | null) {
+export function useFriendsAtShow(
+  args: {
+    date: string;
+    venue: string;
+    city: string;
+  } | null,
+) {
   return useQuery({
     enabled: !!args,
-    queryKey: ["friends-at-show", args?.date, args?.venue?.toLowerCase(), args?.city?.toLowerCase()],
+    queryKey: [
+      "friends-at-show",
+      args?.date,
+      args?.venue?.toLowerCase(),
+      args?.city?.toLowerCase(),
+    ],
     queryFn: async (): Promise<FriendProfile[]> => {
       if (!args) return [];
       const user = await getCurrentUser();
@@ -297,40 +291,58 @@ export function useFriendConcerts(friendUserId: string | null) {
   return useQuery({
     enabled: !!friendUserId,
     queryKey: ["friend-concerts", friendUserId],
-    queryFn: async (): Promise<Concert[]> => {
-      if (!friendUserId) return [];
-      const { data, error } = await supabase
-        .from("concerts")
-        .select(
-          "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, songs_seen, artist_image_url, media_paths",
-        )
-        .eq("user_id", friendUserId)
-        .order("date", { ascending: false });
-      if (error) throw error;
-      return (data as ConcertRow[]).map((r) => ({
-        id: r.id,
-        artist: r.artist,
-        tour: r.tour,
-        openers: r.openers,
-        date: r.date,
-        venue: r.venue,
-        city: r.city,
-        country: r.country,
-        rating: Number(r.rating),
-        genre: r.genre,
-        notes: r.notes,
-        ticketPrice: r.ticket_price == null ? null : Number(r.ticket_price),
-        songsSeen: r.songs_seen,
-        setlist: null,
-        artistImageUrl: r.artist_image_url,
-        openerSetlists: null,
-        status: "attended" as const,
-        latitude: null,
-        longitude: null,
-        mediaPaths: r.media_paths ?? [],
-      }));
+    queryFn: () => (friendUserId ? fetchFriendConcerts(friendUserId) : Promise.resolve([])),
+  });
+}
+
+/** Several friends' shows at once (Compare), keyed by user id. */
+export function useFriendsConcerts(friendUserIds: string[]) {
+  return useQueries({
+    queries: friendUserIds.map((id) => ({
+      queryKey: ["friend-concerts", id],
+      queryFn: () => fetchFriendConcerts(id),
+    })),
+    combine: (results) => {
+      const byId: Record<string, Concert[]> = {};
+      friendUserIds.forEach((id, i) => {
+        byId[id] = results[i]?.data ?? [];
+      });
+      return byId;
     },
   });
+}
+
+async function fetchFriendConcerts(friendUserId: string): Promise<Concert[]> {
+  const { data, error } = await supabase
+    .from("concerts")
+    .select(
+      "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, songs_seen, artist_image_url, media_paths",
+    )
+    .eq("user_id", friendUserId)
+    .order("date", { ascending: false });
+  if (error) throw error;
+  return (data as ConcertRow[]).map((r) => ({
+    id: r.id,
+    artist: r.artist,
+    tour: r.tour,
+    openers: r.openers,
+    date: r.date,
+    venue: r.venue,
+    city: r.city,
+    country: r.country,
+    rating: Number(r.rating),
+    genre: r.genre,
+    notes: r.notes,
+    ticketPrice: r.ticket_price == null ? null : Number(r.ticket_price),
+    songsSeen: r.songs_seen,
+    setlist: null,
+    artistImageUrl: r.artist_image_url,
+    openerSetlists: null,
+    status: "attended" as const,
+    latitude: null,
+    longitude: null,
+    mediaPaths: r.media_paths ?? [],
+  }));
 }
 
 // Aggregated co-attendance: which accepted friends attended which physical

@@ -1,0 +1,92 @@
+// What's new: shown on /changelog, newest first. Add an entry in the same
+// commit as any change people will notice, written for them (what they can
+// do now, not how it was built). The account menu shows "New" until the
+// latest entry has been seen in this browser.
+
+export type Release = {
+  /** "2026-12-08": the day it went live. */
+  date: string;
+  title: string;
+  items: string[];
+};
+
+export const CHANGELOG: Release[] = [
+  {
+    date: "2026-12-08",
+    title: "Where your artists are from",
+    items: [
+      "Each show's ticket says where the artist is from, and Stats shows which countries your artists come from.",
+      "Photos and videos on a show are pinned and taped up like polaroids.",
+      "Add a show's setlist to Spotify as a playlist, right from the setlist.",
+      "Shared shows on the Friends page are ticket stubs, like your diary.",
+      "Compare on the Friends page lets you pick up to three friends at once, or none at all.",
+      "Tapping a friend opens their diary, with their stats and Compare one tap away.",
+      "Top countries show big flags, and Spend shows your total as a ticket, this year by month, your priciest night and every ticket on one line.",
+      "Stats highlight cards show your genre mix, your busiest month and your streak at a glance.",
+      "Spend by year marks a few cheeky milestones, from \"Was that rent?\" to \"Could've bought a guitar\".",
+      "Genre mix on Stats is one colour strip of genre families: tap a family to see the genres inside.",
+      "Comebacks, milestones and the longest wait between shows on Stats are now drawn as timelines and tickets.",
+      "Your Wrapped card is filled in by hand, with snapshots of your three best nights, and the Wrapped page now matches the rest of the app.",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Concertly looks like a ticket",
+    items: [
+      "A new look: deep plum, warm white and ticket amber, with a new logo, a ticket stub with a sound wave punched through it.",
+      "Each show page is now a ticket, with the setlist and your notes handwritten on paper.",
+      "Your diary shows past shows as torn stubs and upcoming ones as whole tickets.",
+      "Your Wrapped card is a ticket stub for the year.",
+      "What's new and Privacy & data are in the account menu.",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Colourful stats and ratings",
+    items: [
+      "Stats open with highlight cards: your best show, the artist you saw most, your busiest month and your streak.",
+      "Ratings are coloured by score everywhere, from red for a poor night to green for the best.",
+      "Log a show now sits on the diary page, next to search.",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Friends, together",
+    items: [
+      "A Together list on each friend's page shows the gigs you both went to.",
+      "Stats has a year switcher, and the log flow is three steps: artist, gig, your take.",
+    ],
+  },
+];
+
+const LATEST_CHANGE = CHANGELOG[0]?.date ?? "";
+const SEEN_KEY = "concertly-changes-seen";
+const SEEN_EVENT = "concertly-changes-seen";
+
+export function changesSeen(): boolean {
+  try {
+    return (localStorage.getItem(SEEN_KEY) ?? "") >= LATEST_CHANGE;
+  } catch {
+    // Storage blocked: don't nag about something we can't remember.
+    return true;
+  }
+}
+
+export function markChangesSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, LATEST_CHANGE);
+  } catch {
+    // Storage blocked: nothing to remember.
+  }
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
+
+export function onChangesSeen(cb: () => void): () => void {
+  const storage = (e: StorageEvent) => e.key === SEEN_KEY && cb();
+  window.addEventListener(SEEN_EVENT, cb);
+  window.addEventListener("storage", storage);
+  return () => {
+    window.removeEventListener(SEEN_EVENT, cb);
+    window.removeEventListener("storage", storage);
+  };
+}

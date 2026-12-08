@@ -1,15 +1,19 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   BarChart3,
+  BookOpen,
   LayoutDashboard,
   ListMusic,
   LogOut,
   Moon,
   MoreHorizontal,
   Plus,
+  Shield,
   Sparkles,
   Sun,
   SunMoon,
+  Ticket,
   User,
   Users,
 } from "lucide-react";
@@ -24,9 +28,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { ctaClass } from "@/components/cta";
 import { Wordmark } from "@/components/logo";
 import { useColorScheme, type ColorScheme } from "@/lib/theme";
+import { changesSeen, onChangesSeen } from "@/lib/changelog";
+
+/** Whether What's new has an entry this browser hasn't seen. Read after mount. */
+function useUnseenChanges() {
+  const [unseen, setUnseen] = useState(false);
+  useEffect(() => {
+    setUnseen(!changesSeen());
+    return onChangesSeen(() => setUnseen(false));
+  }, []);
+  return unseen;
+}
 
 const NEXT_SCHEME: Record<ColorScheme, ColorScheme> = {
   dark: "light",
@@ -66,8 +80,13 @@ function isActive(pathname: string, match: readonly string[]) {
 
 export function AppNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A friend's diary or stats (?friendId=…) belongs under Friends.
+  const friendView = useRouterState({
+    select: (s) => !!(s.location.search as { friendId?: string }).friendId,
+  });
   const { data: profile } = useProfile();
   const avatarUrl = useAvatarUrl(profile?.avatarPath);
+  const unseen = useUnseenChanges();
   const nav = useNavigate();
   const qc = useQueryClient();
 
@@ -95,7 +114,7 @@ export function AppNav() {
           </Link>
           <div className="hidden items-center gap-6 md:flex">
             {NAV.map((n) => {
-              const active = isActive(pathname, n.match);
+              const active = friendView ? n.to === "/friends" : isActive(pathname, n.match);
               return (
                 <Link
                   key={n.to}
@@ -115,35 +134,68 @@ export function AppNav() {
         </div>
         <div className="flex items-center gap-2">
           <SchemeToggle />
-          <Link to="/add" className={ctaClass({ size: "sm" }, "hidden md:inline-flex")}>
-            <Plus className="h-3.5 w-3.5" />
-            Log a show
-          </Link>
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-semibold outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Account menu"
+              className="relative ml-1 h-8 w-8 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={unseen ? "Account menu, something new" : "Account menu"}
             >
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                initials
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-semibold transition-colors hover:border-foreground/30">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  initials
+                )}
+              </span>
+              {unseen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-background"
+                />
               )}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-xl p-0">
+            <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-xl p-0">
               <DropdownMenuLabel className="border-b border-hairline px-4 py-3 font-normal">
                 <p className="truncate text-sm font-semibold">{profile?.displayName}</p>
-                <p className="truncate text-xs text-muted-foreground">{profile?.email}</p>
+                <p className="truncate font-mono text-xs text-muted-foreground">
+                  {profile?.username ? `@${profile.username}` : profile?.email}
+                </p>
               </DropdownMenuLabel>
               <div className="p-1.5">
                 <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
-                  <Link to="/wrapped">
-                    <Sparkles className="h-3.5 w-3.5" /> Your year (Wrapped)
+                  <Link to="/diary">
+                    <BookOpen className="h-3.5 w-3.5" /> My diary
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
+                  <Link to="/friends">
+                    <Users className="h-3.5 w-3.5" /> Friends
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
+                  <Link to="/wrapped">
+                    <Ticket className="h-3.5 w-3.5" /> Your year (Wrapped)
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
+                  <Link to="/changelog">
+                    <Sparkles className="h-3.5 w-3.5" /> What's new
+                    {unseen && (
+                      <span className="ml-auto rounded-full bg-brand px-1.5 py-px text-[10px] font-semibold text-brand-foreground">
+                        New
+                      </span>
+                    )}
+                  </Link>
+                </DropdownMenuItem>
+              </div>
+              <div className="border-t border-hairline p-1.5">
+                <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
                   <Link to="/profile">
-                    <User className="h-3.5 w-3.5" /> View profile
+                    <User className="h-3.5 w-3.5" /> Profile & settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
+                  <Link to="/privacy" hash="your-data">
+                    <Shield className="h-3.5 w-3.5" /> Privacy & data
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={signOut} className="rounded-lg px-3 py-2">
@@ -160,9 +212,13 @@ export function AppNav() {
 
 export function MobileTabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A friend's diary or stats (?friendId=…) belongs under Friends.
+  const friendView = useRouterState({
+    select: (s) => !!(s.location.search as { friendId?: string }).friendId,
+  });
 
   const tab = (n: (typeof NAV)[number]) => {
-    const active = isActive(pathname, n.match);
+    const active = friendView ? n.to === "/friends" : isActive(pathname, n.match);
     return (
       <Link
         key={n.to}

@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Concertly design system - dark-first and sober.
- * Graphite surfaces, off-white text, one dusty violet accent.
+ * Concertly design system - dark-first, coloured like a ticket stub.
+ * Deep plum surfaces, warm off-white text, one amber accent.
  *
  * Corner radius scale (kept small and close together, like Spinsight):
  *   rounded-3xl  page-level panels (18px)
@@ -69,97 +69,110 @@
 :root {
   --radius: 0.75rem;
 
-  /* House lights down: graphite and ticket-stock off-white, one dusty violet
-     accent. Sober like Spinsight's walnut room; colour comes from the artists'
-     photos, not the chrome. Dark is the default. */
-  --background: oklch(0.165 0.004 285);
-  --foreground: oklch(0.94 0.006 85);
+  /* Ticket stub: a deep plum house, amber ticket stock and ink. The amber is
+     the one accent (buttons, links, highlights); rose, mint and lilac are the
+     other inks from the ticket, for charts. Dark is the default. */
+  --background: oklch(0.165 0.04 305);
+  --foreground: oklch(0.96 0.014 80);
 
-  --surface: oklch(0.19 0.004 285);
-  --surface-2: oklch(0.225 0.005 285);
-  --surface-3: oklch(0.26 0.006 285);
-  --hairline: oklch(1 0 0 / 8%);
+  --surface: oklch(0.195 0.045 305);
+  --surface-2: oklch(0.235 0.05 305);
+  --surface-3: oklch(0.28 0.055 305);
+  --hairline: oklch(0.96 0.014 80 / 9%);
 
-  --card: oklch(0.195 0.004 285);
-  --card-foreground: oklch(0.94 0.006 85);
-  --popover: oklch(0.21 0.005 285);
-  --popover-foreground: oklch(0.94 0.006 85);
+  --card: oklch(0.2 0.045 305);
+  --card-foreground: oklch(0.96 0.014 80);
+  --popover: oklch(0.215 0.048 305);
+  --popover-foreground: oklch(0.96 0.014 80);
 
-  --brand: oklch(0.74 0.075 300);          /* dusty violet, the one accent */
-  --brand-foreground: oklch(0.17 0.01 290);
-  --teal: oklch(0.72 0.045 195);           /* muted sage-teal, second series */
-  --pink: oklch(0.7 0.075 25);             /* faded rose, warnings */
+  --brand: oklch(0.82 0.15 72);            /* ticket amber, the one accent */
+  --brand-foreground: oklch(0.18 0.035 320); /* ticket ink */
+  --teal: oklch(0.84 0.1 175);             /* mint */
+  --pink: oklch(0.76 0.15 5);              /* rose, warnings */
 
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
-  --secondary: oklch(0.24 0.005 285);
-  --secondary-foreground: oklch(0.94 0.006 85);
-  --muted: oklch(0.24 0.005 285);
-  --muted-foreground: oklch(0.68 0.01 85);
-  --accent: oklch(0.26 0.006 285);
-  --accent-foreground: oklch(0.94 0.006 85);
-  --destructive: oklch(0.64 0.14 25);
+  --secondary: oklch(0.25 0.05 305);
+  --secondary-foreground: oklch(0.96 0.014 80);
+  --muted: oklch(0.25 0.05 305);
+  --muted-foreground: oklch(0.74 0.03 300);
+  --accent: oklch(0.28 0.055 305);
+  --accent-foreground: oklch(0.96 0.014 80);
+  --destructive: oklch(0.66 0.18 20);
   --destructive-foreground: oklch(0.98 0.005 85);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
+  --border: oklch(0.96 0.014 80 / 9%);
+  --input: oklch(0.96 0.014 80 / 14%);
   --ring: var(--brand);
 
-  /* Muted, evenly weighted series: violet, sage, sand, slate, rose, moss. */
-  --chart-1: oklch(0.74 0.075 300);
-  --chart-2: oklch(0.72 0.045 195);
-  --chart-3: oklch(0.8 0.06 80);
-  --chart-4: oklch(0.68 0.05 250);
-  --chart-5: oklch(0.7 0.075 25);
-  --chart-6: oklch(0.72 0.05 140);
+  /* The ticket's inks: amber, rose, mint, lilac, coral, lime. */
+  --chart-1: oklch(0.82 0.15 72);
+  --chart-2: oklch(0.76 0.15 5);
+  --chart-3: oklch(0.84 0.1 175);
+  --chart-4: oklch(0.78 0.11 300);
+  --chart-5: oklch(0.72 0.17 40);
+  --chart-6: oklch(0.86 0.15 125);
 
   /* Spotify's brand green, required by their branding guidelines for Spotify actions */
   --spotify: #1db954;
 
   /* A faint wash of the accent behind every page and the grain over it (see body). */
+  /* Ratings and highlights: vivid colour where the data deserves attention. */
+  --rating-l: 0.78;
+  --rating-c: 0.15;
+  --grad-sunset: linear-gradient(135deg, oklch(0.78 0.16 55), oklch(0.68 0.2 15) 55%, oklch(0.6 0.2 340));
+  --grad-aurora: linear-gradient(135deg, oklch(0.8 0.13 175), oklch(0.68 0.14 230) 55%, oklch(0.6 0.17 285));
+  --grad-neon: linear-gradient(135deg, oklch(0.74 0.17 320), oklch(0.62 0.2 295) 55%, oklch(0.55 0.18 265));
+  --grad-citrus: linear-gradient(135deg, oklch(0.9 0.15 110), oklch(0.82 0.16 75) 55%, oklch(0.72 0.17 45));
+  --grad-ink: oklch(0.18 0.035 320);
+
   --stage-1: var(--brand);
-  --stage-2: var(--brand);
-  --stage-strength: 7%;
+  --stage-2: oklch(0.6 0.2 305);
+  --stage-strength: 9%;
   --grain-opacity: 0.14;
   --lift: 0 1px 0 oklch(1 0 0 / 4%) inset, 0 14px 32px -18px oklch(0 0 0 / 80%);
 }
 
 /* Matinée: ticket stock by daylight. */
 :root.light {
-  --background: oklch(0.968 0.005 85);
-  --foreground: oklch(0.22 0.008 285);
+  /* Ticket stock by daylight: warm paper, plum ink, burnt amber. */
+  --background: oklch(0.975 0.012 80);
+  --foreground: oklch(0.2 0.04 315);
 
-  --surface: oklch(0.948 0.006 85);
-  --surface-2: oklch(0.925 0.007 85);
-  --surface-3: oklch(0.9 0.008 85);
-  --hairline: oklch(0.22 0.008 285 / 11%);
+  --surface: oklch(0.955 0.016 80);
+  --surface-2: oklch(0.93 0.02 78);
+  --surface-3: oklch(0.9 0.024 76);
+  --hairline: oklch(0.2 0.04 315 / 11%);
 
-  --card: oklch(0.99 0.003 85);
-  --card-foreground: oklch(0.22 0.008 285);
-  --popover: oklch(0.99 0.003 85);
-  --popover-foreground: oklch(0.22 0.008 285);
+  --card: oklch(0.99 0.006 80);
+  --card-foreground: oklch(0.2 0.04 315);
+  --popover: oklch(0.99 0.006 80);
+  --popover-foreground: oklch(0.2 0.04 315);
 
-  --brand: oklch(0.47 0.1 300);
-  --brand-foreground: oklch(0.985 0.004 85);
-  --teal: oklch(0.5 0.05 195);
-  --pink: oklch(0.52 0.1 25);
+  --brand: oklch(0.78 0.16 68);
+  --brand-foreground: oklch(0.18 0.035 320);
+  --teal: oklch(0.5 0.09 180);
+  --pink: oklch(0.55 0.17 10);
 
-  --secondary: oklch(0.925 0.007 85);
-  --secondary-foreground: oklch(0.22 0.008 285);
-  --muted: oklch(0.925 0.007 85);
-  --muted-foreground: oklch(0.48 0.01 285);
-  --accent: oklch(0.9 0.008 85);
-  --accent-foreground: oklch(0.22 0.008 285);
-  --destructive: oklch(0.52 0.16 25);
+  --secondary: oklch(0.93 0.02 78);
+  --secondary-foreground: oklch(0.2 0.04 315);
+  --muted: oklch(0.93 0.02 78);
+  --muted-foreground: oklch(0.47 0.04 310);
+  --accent: oklch(0.91 0.025 76);
+  --accent-foreground: oklch(0.2 0.04 315);
+  --destructive: oklch(0.52 0.18 20);
   --destructive-foreground: oklch(0.985 0.004 85);
-  --border: oklch(0.22 0.008 285 / 11%);
-  --input: oklch(0.22 0.008 285 / 16%);
+  --border: oklch(0.2 0.04 315 / 11%);
+  --input: oklch(0.2 0.04 315 / 16%);
 
-  --chart-1: oklch(0.47 0.1 300);
-  --chart-2: oklch(0.5 0.05 195);
-  --chart-3: oklch(0.62 0.08 75);
-  --chart-4: oklch(0.5 0.06 250);
-  --chart-5: oklch(0.52 0.1 25);
-  --chart-6: oklch(0.52 0.06 140);
+  --chart-1: oklch(0.7 0.16 62);
+  --chart-2: oklch(0.6 0.18 5);
+  --chart-3: oklch(0.58 0.1 175);
+  --chart-4: oklch(0.52 0.13 300);
+  --chart-5: oklch(0.62 0.18 40);
+  --chart-6: oklch(0.62 0.15 130);
+
+  --rating-l: 0.66;
+  --rating-c: 0.16;
 
   --stage-strength: 5%;
   --grain-opacity: 0.22;
@@ -235,7 +248,10 @@
 
 /* Kept for existing markup: now a plain accent, no rainbow. */
 @utility gradient-text {
-  color: var(--brand);
+  background-image: linear-gradient(100deg, var(--brand), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @utility glow-brand {
@@ -273,9 +289,228 @@ body::before {
 /* Panels stay flat: a hairline border on the card colour, like Spinsight.
    Depth (the lift utility) is kept for artwork. */
 
+/* A slow, faint sheen that crosses an element now and then (the Wrapped
+   ticket on Stats): enough to catch the eye, never enough to distract. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 16%) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: sheen 8s ease-in-out 2s infinite;
+}
+@keyframes sheen {
+  0%, 80% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-reveal,
   .animate-count {
     animation: none;
   }
+  .sheen::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* The rating slider: the heat scale as its track, a plain round thumb. */
+.rating-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+.rating-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--foreground);
+  border: 3px solid var(--background);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 35%);
+}
+.rating-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--foreground);
+  border: 3px solid var(--background);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 35%);
+}
+.rating-range:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent);
+}
+
+/* Gradient numbers need more depth on the light, paper-coloured theme. */
+:root.light .stat-value {
+  filter: brightness(0.72) saturate(1.25);
+}
+
+/* Amber is too pale to read as text on daylight paper: deepen it there. */
+:root.light .text-brand {
+  color: oklch(0.56 0.15 55);
+}
+:root.light .gradient-text {
+  background-image: linear-gradient(100deg, oklch(0.6 0.16 55), oklch(0.55 0.18 10));
+}
+
+/* ---------- Ticket primitives (see components/ticket.tsx) ---------- */
+
+/* Two punched notches, one on each side, at --notch-at down the ticket. The
+   mask cuts real holes, so the notches show whatever is behind the ticket. */
+.ticket-notched {
+  --notch: 11px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-at, 50%), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-at, 50%), #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-at, 50%), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-at, 50%), #0000 98%, #000) right / 51% 100% no-repeat;
+}
+/* The same, with the notches top and bottom at --notch-at across: a stub on the side. */
+.ticket-notched-x {
+  --notch: 11px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+/* A torn left edge: the stub was ripped off at the door. */
+.ticket-torn {
+  --tooth: 5px;
+  -webkit-mask: conic-gradient(from -135deg at var(--tooth) 50%, #0000 90deg, #000 0) 0 0 / 100% calc(2 * var(--tooth)) repeat-y;
+  mask: conic-gradient(from -135deg at var(--tooth) 50%, #0000 90deg, #000 0) 0 0 / 100% calc(2 * var(--tooth)) repeat-y;
+}
+/* A barcode in the current text colour. */
+.barcode {
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 13px);
+}
+/* Mono field label on a ticket: ADMIT ONE, VENUE, ROW. */
+.ticket-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* The amber ticket stock itself. */
+.ticket-stock {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+/* Stacked on phones (notches on the sides), stub on the right from md up. */
+@media (min-width: 768px) {
+  .ticket-notched.md-stub-right {
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at var(--stub-at) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub-at) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at var(--stub-at) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub-at) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  }
+}
+
+/* ---------- DIY paper: the setlist taped to the stage, notes in a notebook ---------- */
+.paper {
+  position: relative;
+  background: #faf5e8;
+  color: #1f1a24;
+  box-shadow: 0 22px 44px -22px oklch(0 0 0 / 70%), 0 1px 0 oklch(1 0 0 / 60%) inset;
+}
+/* A strip of masking tape across the top edge. */
+.paper::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 120px;
+  height: 26px;
+  margin-left: -60px;
+  background: oklch(0.88 0.08 90 / 75%);
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 15%);
+}
+/* Faint ruled lines and a margin line, like a notebook page. */
+.paper-ruled {
+  background-color: #fbf8ef;
+  background-image:
+    linear-gradient(90deg, transparent 2.75rem, oklch(0.7 0.12 20 / 45%) 2.75rem, oklch(0.7 0.12 20 / 45%) calc(2.75rem + 1px), transparent calc(2.75rem + 1px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2rem - 1px), oklch(0.62 0.06 240 / 30%) calc(2rem - 1px) 2rem);
+  background-position: 0 0, 0 1.1rem;
+}
+/* Photos and videos as polaroids, pinned or taped to the page. */
+.polaroid {
+  position: relative;
+  background: #faf6ec;
+  color: #1f1a24;
+  padding: 0.5rem 0.5rem 0;
+  box-shadow: 0 18px 32px -18px oklch(0 0 0 / 75%), 0 1px 0 oklch(1 0 0 / 60%) inset;
+  transition: transform 0.2s ease;
+}
+.polaroid:hover {
+  transform: rotate(0deg) scale(1.03) !important;
+  z-index: 2;
+}
+/* A strip of tape, slanted. */
+.polaroid-tape::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 22px;
+  margin-left: -36px;
+  background: oklch(0.88 0.08 90 / 75%);
+  transform: rotate(4deg);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 15%);
+  z-index: 1;
+}
+/* A push pin: a glossy round head with a small shadow. */
+.polaroid-pin::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, oklch(0.85 0.1 25), var(--pin, oklch(0.6 0.2 25)) 55%, oklch(0.4 0.15 25));
+  box-shadow: 1px 3px 4px oklch(0 0 0 / 45%);
+  z-index: 1;
+}
+
+.font-marker {
+  font-family: "Permanent Marker", "Comic Sans MS", cursive;
+  letter-spacing: 0.01em;
+}
+.font-hand {
+  font-family: "Caveat", "Segoe Print", cursive;
+}
+
+/* Past shows: torn stubs in a lilac-to-rose wash, so they stand clear of the
+   plum page (and of the amber tickets for shows still to come). */
+.stub-past {
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--chart-4) 38%, var(--surface-2)),
+    color-mix(in oklab, var(--pink) 16%, var(--surface-2)) 55%,
+    var(--surface-2)
+  );
+  transition: filter 150ms;
+}
+.stub-past:hover {
+  filter: brightness(1.08);
 }
