@@ -128,6 +128,13 @@ function Insights() {
   const topCountries = rankBy(showsInYear, "country", 6);
   const topCities = rankBy(showsInYear, "city", 6);
   const topVenues = rankBy(showsInYear, "venue", 6);
+  // The country a city or venue is in, from the shows logged there.
+  const countryOf = (field: "city" | "venue", name: string) =>
+    mostCommon(
+      showsInYear
+        .filter((c) => (c[field] ?? "").trim().toLowerCase() === name.trim().toLowerCase())
+        .map((c) => c.country ?? ""),
+    );
   const streak = monthlyStreak(shows);
 
   const totalInRange = byMonth.reduce((s, m) => s + m.count, 0);
@@ -480,7 +487,13 @@ function Insights() {
                         <span className="w-6 text-xs font-bold text-muted-foreground">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <span>{c.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <CountryFlag
+                            name={countryOf("city", c.name)}
+                            className="w-auto text-xl"
+                          />
+                          <span className="truncate">{c.name}</span>
+                        </span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {plural(c.count, "show")} ({Math.round(share)}%)
@@ -515,7 +528,13 @@ function Insights() {
                         <span className="w-6 text-xs font-bold text-muted-foreground">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <span>{v.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <CountryFlag
+                            name={countryOf("venue", v.name)}
+                            className="w-auto text-xl"
+                          />
+                          <span className="truncate">{v.name}</span>
+                        </span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {plural(v.count, "show")} ({Math.round(share)}%)
@@ -755,6 +774,12 @@ function ChartCard({
       {children}
     </section>
   );
+}
+
+function mostCommon(values: string[]): string {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }
 
 function SpendSection({ concerts }: { concerts: Concert[] }) {

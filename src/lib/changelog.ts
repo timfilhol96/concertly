@@ -22,6 +22,7 @@ export const CHANGELOG: Release[] = [
       "Compare on the Friends page lets you pick up to three friends at once, or none at all.",
       "What's new, Profile, Wrapped and the Privacy, Terms and Trust pages have a Back button to return to where you were.",
       "Flags for France, the UK, Germany and a few others show properly instead of letters.",
+      "Top cities and venues on Stats show their country's flag.",
       "Tapping a friend opens their diary, with their stats and Compare one tap away.",
       "Top countries show big flags, and Spend shows your total as a ticket, this year by month, your priciest night and every ticket on one line.",
       "Stats highlight cards show your genre mix, your busiest month and your streak at a glance.",
