@@ -140,6 +140,57 @@ export type Database = {
         }
         Relationships: []
       }
+      spotify_artist_searches: {
+        Row: {
+          artist_ids: string[]
+          fetched_at: string
+          query_key: string
+        }
+        Insert: {
+          artist_ids?: string[]
+          fetched_at?: string
+          query_key: string
+        }
+        Update: {
+          artist_ids?: string[]
+          fetched_at?: string
+          query_key?: string
+        }
+        Relationships: []
+      }
+      spotify_artists: {
+        Row: {
+          complete: boolean
+          fetched_at: string
+          followers: number | null
+          genre: string | null
+          image_url: string | null
+          name: string
+          name_key: string
+          spotify_id: string
+        }
+        Insert: {
+          complete?: boolean
+          fetched_at?: string
+          followers?: number | null
+          genre?: string | null
+          image_url?: string | null
+          name: string
+          name_key: string
+          spotify_id: string
+        }
+        Update: {
+          complete?: boolean
+          fetched_at?: string
+          followers?: number | null
+          genre?: string | null
+          image_url?: string | null
+          name?: string
+          name_key?: string
+          spotify_id?: string
+        }
+        Relationships: []
+      }
       spotify_tokens: {
         Row: {
           access_token: string
@@ -176,6 +227,27 @@ export type Database = {
           token_type?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      spotify_track_matches: {
+        Row: {
+          artist_key: string
+          candidates: Json
+          fetched_at: string
+          song_key: string
+        }
+        Insert: {
+          artist_key: string
+          candidates?: Json
+          fetched_at?: string
+          song_key: string
+        }
+        Update: {
+          artist_key?: string
+          candidates?: Json
+          fetched_at?: string
+          song_key?: string
         }
         Relationships: []
       }
