@@ -4,9 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -23,7 +20,6 @@ import {
   showsByYear,
   uniqueShows,
   useConcerts,
-  type GenreBreakdownItem,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay, spendStats } from "@/lib/badges";
 import { ArrowUpRight, Ticket } from "lucide-react";
@@ -43,6 +39,7 @@ import {
   type YearSummary,
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
+import { groupGenres } from "@/lib/genre-family";
 import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { EmptyTicket } from "@/components/ticket";
 
@@ -125,7 +122,8 @@ function Insights() {
   const byMonth = showsByMonth(shows, year);
   const byYear = showsByYear(shows);
   const byDay = showsByDay(showsInYear);
-  const genres = genreBreakdown(showsInYear);
+  const genres = genreBreakdown(showsInYear).filter((g) => g.name !== "Unknown");
+  const genreFamilies = groupGenres(genres);
   const topCountries = rankBy(showsInYear, "country", 6);
   const topCities = rankBy(showsInYear, "city", 6);
   const topVenues = rankBy(showsInYear, "venue", 6);
@@ -308,59 +306,59 @@ function Insights() {
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-3">
         <ChartCard title="Genre mix" subtitle={scopeLabel}>
-          <ResponsiveContainer width="100%" height={280}>
-            <PieChart>
-              <Pie
-                data={genres}
-                dataKey="count"
-                nameKey="name"
-                innerRadius={55}
-                outerRadius={95}
-                paddingAngle={2}
-                onClick={(d: { name?: string }) => d?.name && handleGenreClick(d.name)}
-                style={{ cursor: "pointer" }}
-              >
-                {genres.map((_, i) => (
-                  <Cell
-                    key={i}
-                    fill={CHART_COLORS[i % CHART_COLORS.length]}
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                  />
-                ))}
-              </Pie>
-              <Tooltip
-                content={<GenreTooltip />}
-                contentStyle={{
-                  background: "var(--card)",
-                  border: "1px solid var(--hairline)",
-                  borderRadius: 12,
-                  fontSize: 12,
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-            {genres.map((g, i) => (
-              <button
-                key={g.name}
-                type="button"
-                onClick={() => handleGenreClick(g.name)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 transition hover:bg-surface-3 hover:ring-1 hover:ring-hairline"
-                title={`${plural(g.artists, "artist")} · ${plural(g.count, "show")} (${g.pct}%) · click to view`}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
-                />
-                {g.name} · {plural(g.count, "show")} ({g.pct}%)
-              </button>
-            ))}
-          </div>
-          {genres.length > 0 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Click a slice or chip to see those shows.
-            </p>
+          {genreFamilies.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No genres logged yet.</p>
+          ) : (
+            <>
+              <ul className="space-y-4">
+                {genreFamilies.map((f, i) => {
+                  const max = genreFamilies[0]?.count || 1;
+                  const color = CHART_COLORS[i % CHART_COLORS.length];
+                  return (
+                    <li key={f.family}>
+                      <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-semibold">{f.family}</span>
+                        <span className="flex-none font-mono text-xs text-muted-foreground">
+                          {plural(f.count, "show")} ({f.pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${(f.count / max) * 100}%`,
+                            background: `linear-gradient(90deg, ${color}, color-mix(in oklab, ${color} 60%, var(--pink)))`,
+                          }}
+                        />
+                      </div>
+                      {(f.genres.length > 1 || f.genres[0]?.name !== f.family) && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                          {f.genres.map((g, gi) => (
+                            <span key={g.name}>
+                              {gi > 0 && <span aria-hidden="true"> · </span>}
+                              <button
+                                type="button"
+                                onClick={() => handleGenreClick(g.name)}
+                                disabled={!!friendId}
+                                className="hover:text-foreground hover:underline disabled:pointer-events-none"
+                              >
+                                {g.name}
+                                {g.count > 1 ? ` ${g.count}` : ""}
+                              </button>
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {!friendId && (
+                <p className="mt-4 text-[11px] text-muted-foreground">
+                  Click a genre to see those shows.
+                </p>
+              )}
+            </>
           )}
         </ChartCard>
 
@@ -681,25 +679,6 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
           </>
         )}
       </ChartCard>
-    </div>
-  );
-}
-
-function GenreTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload: GenreBreakdownItem }>;
-}) {
-  if (!active || !payload || !payload[0]) return null;
-  const g = payload[0].payload;
-  return (
-    <div className="rounded-xl border border-hairline bg-card px-3 py-2 text-xs shadow-lg">
-      <div className="font-semibold">{g.name}</div>
-      <div className="text-muted-foreground">
-        {plural(g.artists, "artist")} · {plural(g.count, "show")} ({g.pct}%)
-      </div>
     </div>
   );
 }

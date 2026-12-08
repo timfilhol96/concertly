@@ -203,6 +203,7 @@ export function WrappedStatCard({
                   className="border-2 px-3 py-0.5 text-lg font-bold leading-snug"
                   style={{
                     borderColor: ink,
+                    background: GENRE_FILLS[i % GENRE_FILLS.length],
                     // A wobbly, hand-drawn outline.
                     borderRadius: "255px 15px 225px 15px / 15px 225px 15px 255px",
                     transform: `rotate(${i % 2 ? 1.2 : -1.2}deg)`,
@@ -254,6 +255,15 @@ export function WrappedStatCard({
 }
 
 const SNAP_TILTS = [-3, 2, -1.5];
+
+// Highlighter colours for the genre chips: bright, but light enough for ink.
+const GENRE_FILLS = [
+  "oklch(0.8 0.14 350)",
+  "oklch(0.85 0.13 170)",
+  "oklch(0.8 0.12 290)",
+  "oklch(0.85 0.12 220)",
+  "oklch(0.9 0.16 125)",
+];
 
 // An artist photo as a little taped-on snapshot.
 function Snapshot({
