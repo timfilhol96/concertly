@@ -219,7 +219,7 @@ function Dashboard() {
                       className="h-16 w-16 flex-shrink-0 rounded-2xl object-cover"
                     />
                   ) : (
-                    <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-pink font-display text-2xl font-black text-brand-foreground">
+                    <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-brand font-display text-2xl font-black text-brand-foreground">
                       {topArtists[0].name
                         .split(" ")
                         .map((w) => w[0])
@@ -250,7 +250,7 @@ function Dashboard() {
                 <div className="mt-8">
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-brand to-pink transition-all"
+                      className="h-full rounded-full bg-brand transition-all"
                       style={{ width: `${share}%` }}
                     />
                   </div>

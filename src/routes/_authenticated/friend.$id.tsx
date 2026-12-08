@@ -200,7 +200,7 @@ function FriendDashboard() {
                       return c?.artistImageUrl ? (
                         <img src={c.artistImageUrl} alt={topArtists[0].name} className="h-16 w-16 flex-shrink-0 rounded-2xl object-cover" />
                       ) : (
-                        <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-teal to-pink font-display text-2xl font-black text-brand-foreground">
+                        <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-teal font-display text-2xl font-black text-brand-foreground">
                           {topArtists[0].name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                         </div>
                       );
@@ -215,7 +215,7 @@ function FriendDashboard() {
                 )}
               </div>
               <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
-                <div className="h-full rounded-full bg-gradient-to-r from-teal to-pink" style={{ width: "85%" }} />
+                <div className="h-full rounded-full bg-teal" style={{ width: "85%" }} />
               </div>
             </div>
           </div>

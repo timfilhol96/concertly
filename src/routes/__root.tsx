@@ -15,6 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import appCss from "../styles.css?url";
 import { ctaClass } from "@/components/cta";
 import { SITE_URL } from "@/lib/site";
+import { THEME_BOOT_SCRIPT, useColorScheme } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -100,10 +101,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800;12..96,900&family=Geist:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800;12..96,900&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap",
       },
     ],
     scripts: [
+      // Before first paint, so a light-theme user never sees a dark flash.
+      { children: THEME_BOOT_SCRIPT },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -133,7 +136,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -143,6 +146,12 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+function ThemedToaster() {
+  const { mode } = useColorScheme();
+  // mobileOffset keeps toasts above the mobile tab bar
+  return <Toaster theme={mode} position="bottom-right" mobileOffset={{ bottom: 96 }} />;
 }
 
 function RootComponent() {
@@ -169,8 +178,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </TooltipProvider>
-      {/* mobileOffset keeps toasts above the mobile tab bar */}
-      <Toaster theme="dark" position="bottom-right" mobileOffset={{ bottom: 96 }} />
+      <ThemedToaster />
     </QueryClientProvider>
   );
 }
