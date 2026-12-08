@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import appCss from "../styles.css?url";
 import { ctaClass } from "@/components/cta";
@@ -26,10 +27,7 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className={ctaClass()}
-          >
+          <Link to="/" className={ctaClass()}>
             Go home
           </Link>
         </div>
@@ -45,9 +43,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-2xl font-bold text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="font-display text-2xl font-bold text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -61,10 +57,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Try again
           </button>
-          <a
-            href="/"
-            className={ctaClass({ variant: "surface" })}
-          >
+          <a href="/" className={ctaClass({ variant: "surface" })}>
             Go home
           </a>
         </div>
@@ -84,7 +77,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image", content: `${SITE_URL}/og-image.png` },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Concertly: Track every show. Discover your live music story." },
+      {
+        property: "og:image:alt",
+        content: "Concertly: Track every show. Discover your live music story.",
+      },
       { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       {
         name: "google-site-verification",
@@ -140,6 +136,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Scripts />
+        <SpeedInsights />
       </body>
     </html>
   );
