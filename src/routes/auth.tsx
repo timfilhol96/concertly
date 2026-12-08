@@ -41,12 +41,12 @@ function AuthPage() {
 
   const goNext = () => {
     if (next) window.location.assign(next);
-    else nav({ to: "/dashboard" });
+    else nav({ to: "/diary" });
   };
   // Where Google sign-in and email confirmation links send the user back to.
   // Must be a signed-in page: the landing page ("/") would pick up the session
   // but leave the user looking signed out.
-  const returnUrl = () => `${window.location.origin}${next ?? "/dashboard"}`;
+  const returnUrl = () => `${window.location.origin}${next ?? "/diary"}`;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {

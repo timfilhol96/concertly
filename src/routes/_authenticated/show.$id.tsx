@@ -86,8 +86,8 @@ function ShowDetail() {
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
         <h1 className="font-display text-3xl font-semibold">Show not found</h1>
         <p className="mt-2 text-muted-foreground">It may have been deleted.</p>
-        <Link to="/shows" className={ctaClass({}, "mt-6")}>
-          Back to my shows
+        <Link to="/diary" className={ctaClass({}, "mt-6")}>
+          Back to your diary
         </Link>
       </main>
     );
@@ -101,7 +101,7 @@ function ShowDetail() {
       await del.mutateAsync(concert.id);
       setConfirmDelete(false);
       toast.success("Show deleted");
-      nav({ to: "/shows" });
+      nav({ to: "/diary" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete");
     }
@@ -109,8 +109,8 @@ function ShowDetail() {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-10 md:py-14">
-      <Link to="/shows" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to my shows
+      <Link to="/diary" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to your diary
       </Link>
 
       <header className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

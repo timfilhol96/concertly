@@ -96,7 +96,7 @@ function TrustPage() {
 
       <Section title="Data retention &amp; deletion">
         <p>
-          You can delete individual concerts from <Link to="/shows" className="text-brand underline">My Shows</Link>{" "}
+          You can delete individual concerts from <Link to="/diary" className="text-brand underline">My Shows</Link>{" "}
           and remove friendships from <Link to="/friends" className="text-brand underline">Friends</Link> at any time.
           Removing a friendship immediately revokes the other person's read access to your concert history.
         </p>

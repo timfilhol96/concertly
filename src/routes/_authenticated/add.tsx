@@ -372,7 +372,7 @@ function AddShow() {
         await add.mutateAsync(payload);
         toast.success("Show logged! 🎉", { description: "Your archive just got bigger." });
       }
-      nav({ to: "/shows" });
+      nav({ to: "/diary" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save the show");
     }
@@ -416,7 +416,7 @@ function AddShow() {
     try {
       await del.mutateAsync(existing.id);
       toast.success("Show deleted");
-      nav({ to: "/shows" });
+      nav({ to: "/diary" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete");
     }
@@ -524,7 +524,7 @@ function AddShow() {
         </p>
         <button
           type="button"
-          onClick={() => nav({ to: "/shows" })}
+          onClick={() => nav({ to: "/diary" })}
           className={ctaClass({}, "mt-6")}
         >
           Back to your shows
@@ -955,7 +955,7 @@ function AddShow() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => nav({ to: "/shows" })}
+              onClick={() => nav({ to: "/diary" })}
               className="rounded-lg px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               Cancel

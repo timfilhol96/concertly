@@ -89,7 +89,7 @@ function PrivacyPage() {
       <Section title="Retention & deletion">
         <p>
           You can delete individual concerts from{" "}
-          <Link to="/shows" className="text-brand underline">My Shows</Link>, remove friendships from{" "}
+          <Link to="/diary" className="text-brand underline">My Shows</Link>, remove friendships from{" "}
           <Link to="/friends" className="text-brand underline">Friends</Link>, and disconnect Spotify from{" "}
           <Link to="/profile" className="text-brand underline">your profile</Link> at any time. To request
           full account deletion, contact us via the channel on the homepage.

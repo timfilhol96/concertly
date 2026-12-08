@@ -127,26 +127,26 @@ function Insights() {
   function handleMonthClick(monthIdx: number) {
     if (year === "all" || friendId) return;
     const m = String(monthIdx + 1).padStart(2, "0");
-    nav({ to: "/shows", search: { month: `${year}-${m}` } });
+    nav({ to: "/diary", search: { month: `${year}-${m}` } });
   }
 
   function handleGenreClick(genre: string) {
     if (friendId) return;
     nav({
-      to: "/shows",
+      to: "/diary",
       search: year === "all" ? { genre } : { genre, year: String(year) },
     });
   }
 
   function handleYearClick(y: number) {
     if (friendId) return;
-    nav({ to: "/shows", search: { year: String(y) } });
+    nav({ to: "/diary", search: { year: String(y) } });
   }
 
   function handleWeekdayClick(day: number) {
     if (friendId) return;
     nav({
-      to: "/shows",
+      to: "/diary",
       search:
         year === "all" ? { weekday: String(day) } : { weekday: String(day), year: String(year) },
     });

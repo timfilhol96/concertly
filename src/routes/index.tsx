@@ -47,7 +47,7 @@ function Landing() {
     if (!/access_token=|refresh_token=/.test(window.location.hash)) return;
     import("@/integrations/supabase/client").then(({ supabase }) =>
       supabase.auth.getSession().then(({ data }) => {
-        if (data.session) nav({ to: "/dashboard", replace: true });
+        if (data.session) nav({ to: "/diary", replace: true });
       }),
     );
   }, [nav]);

@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Children, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cn, formatDuration, plural } from "@/lib/utils";
 import { ArrowUpRight, Award, CalendarClock, Clock, Star, TrendingUp, Users } from "lucide-react";
@@ -23,7 +23,11 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { IconTip } from "@/components/icon-tip";
 
+// The Diary is home now; old dashboard links land there.
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  beforeLoad: () => {
+    throw redirect({ to: "/diary", replace: true });
+  },
   head: () => ({
     meta: [
       { title: "Dashboard · Concertly" },
@@ -176,7 +180,7 @@ function Dashboard() {
                 <button
                   type="button"
                   disabled={m.count === 0}
-                  onClick={() => nav({ to: "/shows", search: { month: m.key } })}
+                  onClick={() => nav({ to: "/diary", search: { month: m.key } })}
                   className={`group flex aspect-square flex-col items-center justify-center rounded-lg ${heatColor(m.count, maxMonth)} transition-colors hover:ring-1 hover:ring-foreground/20 disabled:cursor-default disabled:hover:ring-0`}
                   aria-label={`${m.label} ${YEAR}: ${plural(m.count, "show")}. View shows`}
                 >
@@ -296,7 +300,7 @@ function Dashboard() {
         <div className="flex flex-col gap-5 lg:col-span-3">
           <div className="flex items-end justify-between">
             <h3 className="font-display text-xl font-semibold">Recent shows</h3>
-            <Link to="/shows" className="text-xs font-semibold text-brand hover:underline">
+            <Link to="/diary" className="text-xs font-semibold text-brand hover:underline">
               View all →
             </Link>
           </div>

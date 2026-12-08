@@ -127,7 +127,7 @@ function FriendDashboard() {
         />
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/shows"
+            to="/diary"
             search={{ friendId: id }}
             className="rounded-lg border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
           >
