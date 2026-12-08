@@ -1,14 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   attendedOnly,
   availableYears,
@@ -814,8 +806,9 @@ function YearSections({
             search={{ year }}
             className={ctaClass(
               { size: "lg" },
-              "ticket-notched flex-none px-7 transition-transform hover:-translate-y-0.5",
+              "ticket-notched flex-none px-7 text-white transition-transform hover:-translate-y-0.5",
             )}
+            style={{ background: "var(--grad-neon)" }}
           >
             <Ticket className="h-4 w-4" aria-hidden="true" /> Your {year} Wrapped
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -1449,10 +1442,15 @@ function YearSwitch({
             onClick={() => onChange(y)}
             className={cn(
               "whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
-              value === y
-                ? "bg-surface-3 text-foreground"
-                : "text-muted-foreground hover:text-foreground",
+              y === "all"
+                ? value === y
+                  ? "text-[var(--grad-ink)]"
+                  : "text-teal hover:bg-surface-2"
+                : value === y
+                  ? "bg-brand text-brand-foreground"
+                  : "text-muted-foreground hover:text-foreground",
             )}
+            style={y === "all" && value === y ? { background: "var(--grad-aurora)" } : undefined}
           >
             {y === "all" ? "All years" : y}
           </button>
