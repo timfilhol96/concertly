@@ -19,6 +19,7 @@ export const CHANGELOG: Release[] = [
       "Photos and videos on a show are pinned and taped up like polaroids.",
       "Add a show's setlist to Spotify as a playlist, right from the setlist.",
       "Shared shows on the Friends page are ticket stubs, like your diary.",
+      "Compare on the Friends page lets you pick up to three friends at once, or none at all.",
       "Stats highlight cards show your genre mix, your busiest month and your streak at a glance.",
       "Spend by year marks a few cheeky milestones, from \"Was that rent?\" to \"Could've bought a guitar\".",
       "Genre mix on Stats is one colour strip of genre families: tap a family to see the genres inside.",
