@@ -8,7 +8,7 @@ A progressive web app for logging the live shows you've been to, and seeing what
 
 **Fast logging.** Add a show with artist, venue, city, date and rating. Setlists and opening acts are pulled in automatically from setlist.fm where a match exists, so most entries take a few seconds.
 
-**Stats and insights.** Top artists, most-visited venues, distance travelled, spend, attendance heatmaps and rating distributions across your whole history.
+**Stats and insights.** Top artists, most-visited venues, spend, attendance heatmaps and rating distributions across your whole history.
 
 **Year in review.** A shareable card summarising your year of gigs, with several visual themes to pick from.
 
