@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/terms")({
           "Read the Concertly terms of service: the rules for using the concert tracking app, your account, your show data, and acceptable use.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://concertly.lovable.app/terms" },
+      { property: "og:url", content: `${SITE_URL}/terms` },
     ],
-    links: [{ rel: "canonical", href: "https://concertly.lovable.app/terms" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/terms` }],
   }),
   component: TermsPage,
 });

@@ -1,4 +1,4 @@
-// Concertly data layer - backed by Lovable Cloud (Supabase).
+// Concertly data layer - backed by Supabase.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";

@@ -13,8 +13,8 @@ import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ctaClass } from "@/components/cta";
+import { SITE_URL } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -41,9 +41,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -84,11 +81,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#08090d" },
       { property: "og:site_name", content: "Concertly" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://concertly.lovable.app/og-image.png" },
+      { property: "og:image", content: `${SITE_URL}/og-image.png` },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Concertly: Track every show. Discover your live music story." },
-      { name: "twitter:image", content: "https://concertly.lovable.app/og-image.png" },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       {
         name: "google-site-verification",
         content: "BZDF6P1bPk7ES1hi2jfgtk_MJqYrZ5NVCIBDYc6CjkY",
@@ -113,8 +110,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Concertly",
-          url: "https://concertly.lovable.app",
-          logo: "https://concertly.lovable.app/apple-touch-icon.png",
+          url: SITE_URL,
+          logo: `${SITE_URL}/apple-touch-icon.png`,
         }),
       },
       {
@@ -123,7 +120,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Concertly",
-          url: "https://concertly.lovable.app",
+          url: SITE_URL,
         }),
       },
     ],

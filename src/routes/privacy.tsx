@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/privacy")({
           "How Concertly collects, uses, stores, and shares your account and concert data.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://concertly.lovable.app/privacy" },
+      { property: "og:url", content: `${SITE_URL}/privacy` },
     ],
-    links: [{ rel: "canonical", href: "https://concertly.lovable.app/privacy" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/privacy` }],
   }),
   component: PrivacyPage,
 });
@@ -77,7 +78,8 @@ function PrivacyPage() {
 
       <Section title="Third-party services">
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Lovable Cloud</strong>: application hosting, database, authentication, file storage.</li>
+          <li><strong>Vercel</strong>: application hosting.</li>
+          <li><strong>Supabase</strong>: database, authentication, file storage.</li>
           <li><strong>Google</strong>: optional single sign-on.</li>
           <li><strong>Spotify</strong>: optional playlist creation from setlists (only if you connect).</li>
           <li><strong>setlist.fm</strong>: read-only lookups of publicly-available setlists.</li>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getSpotifyAppToken } from "@/lib/spotify.server";
 import { nameKey, sameArtist, similarity } from "@/lib/music-match";
+import { SITE_URL } from "@/lib/site";
 
 const InputSchema = z.object({
   artist: z.string().min(1).max(120),
@@ -52,7 +53,7 @@ async function lookupGenre(mbid: string | undefined): Promise<string | null> {
       `https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres+tags&fmt=json`,
       {
         headers: {
-          "User-Agent": "Concertly/1.0 (https://concertly.lovable.app)",
+          "User-Agent": `Concertly/1.0 (${SITE_URL})`,
           Accept: "application/json",
         },
       },
