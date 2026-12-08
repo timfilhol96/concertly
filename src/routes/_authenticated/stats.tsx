@@ -39,7 +39,7 @@ import {
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
 import { groupGenres, type GenreFamilyItem } from "@/lib/genre-family";
-import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
+import { countryCode, countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { CountryFlag } from "@/components/country-flag";
 import { ratingColor } from "@/lib/rating-color";
 import { EmptyTicket } from "@/components/ticket";
@@ -128,6 +128,13 @@ function Insights() {
   const topCountries = rankBy(showsInYear, "country", 6);
   const topCities = rankBy(showsInYear, "city", 6);
   const topVenues = rankBy(showsInYear, "venue", 6);
+  // The country a city or venue is in, from the shows logged there.
+  const countryOf = (field: "city" | "venue", name: string) =>
+    mostCommon(
+      showsInYear
+        .filter((c) => (c[field] ?? "").trim().toLowerCase() === name.trim().toLowerCase())
+        .map((c) => c.country ?? ""),
+    );
   const streak = monthlyStreak(shows);
 
   const totalInRange = byMonth.reduce((s, m) => s + m.count, 0);
@@ -480,7 +487,13 @@ function Insights() {
                         <span className="w-6 text-xs font-bold text-muted-foreground">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <span>{c.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <CountryFlag
+                            name={countryOf("city", c.name)}
+                            className="w-auto text-xl"
+                          />
+                          <span className="truncate">{c.name}</span>
+                        </span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {plural(c.count, "show")} ({Math.round(share)}%)
@@ -515,7 +528,13 @@ function Insights() {
                         <span className="w-6 text-xs font-bold text-muted-foreground">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <span>{v.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <CountryFlag
+                            name={countryOf("venue", v.name)}
+                            className="w-auto text-xl"
+                          />
+                          <span className="truncate">{v.name}</span>
+                        </span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {plural(v.count, "show")} ({Math.round(share)}%)
@@ -552,7 +571,12 @@ function monthsBetween(list: { date: string }[]): number {
 // Where the artists in scope come from, by country of origin.
 function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLabel: string }) {
   const artists = useMemo(() => concerts.map((c) => c.artist), [concerts]);
-  const { originOf, pending, loading } = useArtistOrigins(artists);
+  const genres = useMemo(() => {
+    const g: Record<string, string> = {};
+    for (const c of concerts) if (c.genre && !g[c.artist]) g[c.artist] = c.genre;
+    return g;
+  }, [concerts]);
+  const { originOf, pending, loading } = useArtistOrigins(artists, genres);
   if (artists.length === 0) return null;
 
   const byCountry = new Map<string, Set<string>>();
@@ -755,6 +779,12 @@ function ChartCard({
       {children}
     </section>
   );
+}
+
+function mostCommon(values: string[]): string {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }
 
 function SpendSection({ concerts }: { concerts: Concert[] }) {
@@ -1129,8 +1159,17 @@ function YearSections({
                 <li key={r.name} className="flex items-center gap-3">
                   <ArtistAvatar url={r.imageUrl} />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     last seen {formatDate(r.lastSeen)}
+                    {countryCode(r.lastCountry) && (
+                      <>
+                        {" "}
+                        in
+                        <span title={r.lastCountry ?? undefined} className="text-lg leading-none">
+                          {flagEmoji(countryCode(r.lastCountry)!)}
+                        </span>
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
@@ -1197,10 +1236,35 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
                       {yearOfIso(a.first)} to {yearOfIso(a.last)}
                     </span>
                   </span>
-                  <span className="text-right font-mono text-xs text-muted-foreground">
-                    {plural(a.shows, "show")}
-                    <br />
-                    {plural(a.years, "year")}
+                  {/* One flag per show, where it happened, with its year. */}
+                  <span
+                    className="flex flex-none flex-wrap justify-end gap-x-2 gap-y-1"
+                    aria-label={`${plural(a.shows, "show")} over ${plural(a.years, "year")}`}
+                  >
+                    {a.visits.length > 5 && (
+                      <span className="self-center font-mono text-[10px] text-muted-foreground">
+                        +{a.visits.length - 5} earlier
+                      </span>
+                    )}
+                    {a.visits.slice(-5).map((v) => (
+                      <Link
+                        key={v.id}
+                        to="/show/$id"
+                        params={{ id: v.id }}
+                        title={`${v.country ?? "Unknown country"} · ${formatDate(v.date)}`}
+                        className="flex w-8 flex-col items-center transition-transform hover:-translate-y-0.5"
+                      >
+                        <CountryFlag name={v.country ?? ""} className="w-auto text-2xl" />
+                        {!countryCode(v.country) && (
+                          <span className="grid h-7 w-7 place-items-center rounded-full border border-dashed border-hairline text-[10px] text-muted-foreground">
+                            ?
+                          </span>
+                        )}
+                        <span className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                          {v.date.slice(0, 4)}
+                        </span>
+                      </Link>
+                    ))}
                   </span>
                 </li>
               ))}
@@ -1360,6 +1424,25 @@ const MONTH_NAMES = [
   "December",
 ];
 
+/** "2025-03" -> "Mar 2025". */
+function monthLabel(key: string): string {
+  return `${MONTH_NAMES[Number(key.slice(5, 7)) - 1].slice(0, 3)} ${key.slice(0, 4)}`;
+}
+
+/** The longest run of consecutive months with a show, latest first on ties. */
+function longestRun(shows: Concert[]): { length: number; start: string; end: string } | null {
+  const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))].sort();
+  const index = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
+  let best: { length: number; start: string; end: string } | null = null;
+  let start = 0;
+  for (let i = 0; i < months.length; i++) {
+    if (i > 0 && index(months[i]) !== index(months[i - 1]) + 1) start = i;
+    const length = i - start + 1;
+    if (!best || length >= best.length) best = { length, start: months[start], end: months[i] };
+  }
+  return best;
+}
+
 // The four things worth seeing first, as bold gradient cards at the top.
 function Highlights({
   concerts,
@@ -1396,7 +1479,14 @@ function Highlights({
   const topGenre = genresRanked[0];
 
   // Busiest month, plus that year's twelve months for the little bar chart.
-  let busiest: { label: string; count: number; month: number; months: number[] } | null = null;
+  let busiest: {
+    label: string;
+    count: number;
+    month: number;
+    months: number[];
+    overYears?: boolean;
+    note?: string;
+  } | null = null;
   if (byMonth) {
     const m = byMonth.reduce((a, b) => (b.count > a.count ? b : a), byMonth[0]);
     if (m && m.count > 0) {
@@ -1409,28 +1499,43 @@ function Highlights({
       };
     }
   } else {
+    // All years: the month of the year you go out most, summed over every year,
+    // with the single busiest month ever as the record.
+    const perMonth = Array.from({ length: 12 }, () => 0);
     const per = new Map<string, number>();
-    for (const s of shows) per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
-    const top = [...per.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (top) {
-      const [y, mm] = top[0].split("-");
+    for (const s of shows) {
+      perMonth[Number(s.date.slice(5, 7)) - 1]++;
+      per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
+    }
+    const i = perMonth.indexOf(Math.max(...perMonth));
+    const record = [...per.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
+    if (perMonth[i] > 0) {
       busiest = {
-        label: `${MONTH_NAMES[Number(mm) - 1]} ${y}`,
-        count: top[1],
-        month: Number(mm) - 1,
-        months: Array.from(
-          { length: 12 },
-          (_, i) => per.get(`${y}-${String(i + 1).padStart(2, "0")}`) ?? 0,
-        ),
+        label: MONTH_NAMES[i],
+        count: perMonth[i],
+        month: i,
+        months: perMonth,
+        overYears: true,
+        note:
+          record && record[1] > 1
+            ? `Record: ${MONTH_NAMES[Number(record[0].slice(5, 7)) - 1].slice(0, 3)} ${record[0].slice(0, 4)}, ${plural(record[1], "show")}`
+            : undefined,
       };
     }
   }
 
-  // The last twelve months, for the streak calendar.
+  // The streak calendar: the last twelve months, or with All years the twelve
+  // months ending with your longest run ever.
+  const allTime = byMonth === null;
+  const run = longestRun(allShows);
   const now = new Date();
+  const calEnd =
+    allTime && run
+      ? new Date(Number(run.end.slice(0, 4)), Number(run.end.slice(5, 7)) - 1, 1)
+      : now;
   const showMonths = new Set(allShows.map((s) => s.date.slice(0, 7)));
   const lastYear = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const d = new Date(calEnd.getFullYear(), calEnd.getMonth() - 11 + i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     return { key, label: MONTH_NAMES[d.getMonth()].slice(0, 3), on: showMonths.has(key) };
   });
@@ -1504,8 +1609,12 @@ function Highlights({
               {busiest.count}
               <span className="ml-1.5 text-sm font-normal opacity-80">
                 {busiest.count === 1 ? "show" : "shows"}
+                {busiest.overYears ? " over the years" : ""}
               </span>
             </span>
+            {busiest.note && (
+              <span className="mt-2 block truncate text-xs opacity-75">{busiest.note}</span>
+            )}
           </HighlightCard>
         )}
         <HighlightCard
@@ -1513,15 +1622,35 @@ function Highlights({
           label="Monthly streak"
           visual={<StreakCalendar months={lastYear} />}
         >
-          <span className="block truncate font-display text-2xl font-semibold">
-            {streak.current ? "On a roll" : "Best run"}
-          </span>
-          <span className="mt-4 block font-display text-4xl font-semibold leading-none">
-            {streak.current || streak.longest}
-            <span className="ml-1.5 text-sm font-normal opacity-80">
-              {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
-            </span>
-          </span>
+          {allTime && run ? (
+            <>
+              <span className="block truncate font-display text-2xl font-semibold">
+                Best run ever
+              </span>
+              <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+                {run.length}
+                <span className="ml-1.5 text-sm font-normal opacity-80">
+                  {run.length === 1 ? "month" : "months in a row"}
+                </span>
+              </span>
+              <span className="mt-2 block truncate text-xs opacity-75">
+                {monthLabel(run.start)}
+                {run.length > 1 ? ` to ${monthLabel(run.end)}` : ""}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block truncate font-display text-2xl font-semibold">
+                {streak.current ? "On a roll" : "Best run"}
+              </span>
+              <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+                {streak.current || streak.longest}
+                <span className="ml-1.5 text-sm font-normal opacity-80">
+                  {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
+                </span>
+              </span>
+            </>
+          )}
         </HighlightCard>
       </div>
     </section>

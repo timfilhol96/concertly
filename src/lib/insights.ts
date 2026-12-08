@@ -38,7 +38,13 @@ function firstSeen(list: Concert[]) {
   return { artist, venue, city, country, artistOf, venueOf, cityOf, countryOf };
 }
 
-export type ReturningArtist = { name: string; lastSeen: string; imageUrl: string | null };
+export type ReturningArtist = {
+  name: string;
+  lastSeen: string;
+  /** Country of that last show. */
+  lastCountry: string | null;
+  imageUrl: string | null;
+};
 
 export type YearSummary = {
   shows: number;
@@ -84,6 +90,7 @@ export function yearSummary(all: Concert[], year: number): YearSummary {
     returning.push({
       name,
       lastSeen: before?.date ?? seen.artist.get(name)!,
+      lastCountry: before?.country ?? null,
       imageUrl: c.artistImageUrl ?? before?.artistImageUrl ?? null,
     });
   }
@@ -145,6 +152,8 @@ export type LoyalArtist = {
   first: string;
   last: string;
   imageUrl: string | null;
+  /** Every show, oldest first. */
+  visits: Array<{ id: string; date: string; country: string | null }>;
 };
 
 /**
@@ -173,6 +182,9 @@ export function loyalArtists(all: Concert[], limit = 8): LoyalArtist[] {
       first: dates[0],
       last: dates[dates.length - 1],
       imageUrl: rows.find((r) => r.artistImageUrl)?.artistImageUrl ?? null,
+      visits: [...rows]
+        .sort((x, y) => x.date.localeCompare(y.date))
+        .map((r) => ({ id: r.id, date: r.date, country: r.country ?? null })),
     });
   }
   return out
