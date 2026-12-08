@@ -47,6 +47,7 @@ import { lookupSetlist } from "@/lib/setlistfm.functions";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
+import { RatingBadge } from "@/components/rating-badge";
 
 type Search = {
   month?: string;
@@ -906,8 +907,8 @@ function DiaryRow({
             </>
           ) : null}
         </span>
-        <span className="min-w-[2.25rem] text-right font-display text-base font-semibold text-foreground">
-          {c.rating ? c.rating.toFixed(1) : "–"}
+        <span className="flex min-w-[3rem] justify-end">
+          <RatingBadge rating={c.rating} />
         </span>
       </span>
     </>

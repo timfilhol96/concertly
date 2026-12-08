@@ -116,6 +116,15 @@
   --spotify: #1db954;
 
   /* A faint wash of the accent behind every page and the grain over it (see body). */
+  /* Ratings and highlights: vivid colour where the data deserves attention. */
+  --rating-l: 0.78;
+  --rating-c: 0.15;
+  --grad-sunset: linear-gradient(135deg, oklch(0.78 0.16 55), oklch(0.68 0.2 15) 55%, oklch(0.6 0.2 340));
+  --grad-aurora: linear-gradient(135deg, oklch(0.8 0.13 175), oklch(0.68 0.14 230) 55%, oklch(0.6 0.17 285));
+  --grad-neon: linear-gradient(135deg, oklch(0.74 0.17 320), oklch(0.62 0.2 295) 55%, oklch(0.55 0.18 265));
+  --grad-citrus: linear-gradient(135deg, oklch(0.9 0.15 110), oklch(0.82 0.16 75) 55%, oklch(0.72 0.17 45));
+  --grad-ink: oklch(0.17 0.01 290);
+
   --stage-1: var(--brand);
   --stage-2: var(--brand);
   --stage-strength: 7%;
@@ -160,6 +169,9 @@
   --chart-4: oklch(0.5 0.06 250);
   --chart-5: oklch(0.52 0.1 25);
   --chart-6: oklch(0.52 0.06 140);
+
+  --rating-l: 0.66;
+  --rating-c: 0.16;
 
   --stage-strength: 5%;
   --grain-opacity: 0.22;
@@ -278,4 +290,40 @@ body::before {
   .animate-count {
     animation: none;
   }
+}
+
+/* The rating slider: the heat scale as its track, a plain round thumb. */
+.rating-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+.rating-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--foreground);
+  border: 3px solid var(--background);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 35%);
+}
+.rating-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--foreground);
+  border: 3px solid var(--background);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 35%);
+}
+.rating-range:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent);
+}
+
+/* Gradient numbers need more depth on the light, paper-coloured theme. */
+:root.light .stat-value {
+  filter: brightness(0.72) saturate(1.25);
 }

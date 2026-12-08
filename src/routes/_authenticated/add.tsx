@@ -41,6 +41,7 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { nameKey, samePlace } from "@/lib/music-match";
 import { useArtistSearch } from "@/hooks/use-artist-search";
+import { ratingColor, ratingScaleGradient } from "@/lib/rating-color";
 
 type Search = { id?: string };
 
@@ -1021,7 +1022,10 @@ function AddShow() {
         </label>
         <div className="rounded-2xl border border-hairline bg-surface p-5">
           <div className="flex items-baseline justify-between">
-            <span className="font-display text-4xl font-semibold text-brand">
+            <span
+              className="font-display text-4xl font-semibold"
+              style={{ color: ratingColor(rating) }}
+            >
               {rating.toFixed(1)}
             </span>
             <span className="text-xs text-muted-foreground">/ 10</span>
@@ -1033,7 +1037,8 @@ function AddShow() {
             step={0.1}
             value={rating}
             onChange={(e) => setRating(Number(e.target.value))}
-            className="mt-3 w-full accent-brand"
+            className="rating-range mt-3 w-full"
+            style={{ background: ratingScaleGradient(0) }}
           />
         </div>
       </div>

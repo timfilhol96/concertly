@@ -42,6 +42,7 @@ import {
   yearSummary,
   type YearSummary,
 } from "@/lib/insights";
+import { RatingBadge } from "@/components/rating-badge";
 
 type Search = { friendId?: string };
 
@@ -62,14 +63,34 @@ export const Route = createFileRoute("/_authenticated/stats")({
   component: Insights,
 });
 
+// Vivid series for the genre mix: each slice its own hue.
 const CHART_COLORS = [
-  "var(--brand)",
-  "var(--brand)",
-  "var(--pink)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
+  "oklch(0.7 0.19 330)",
+  "oklch(0.75 0.15 200)",
+  "oklch(0.82 0.16 80)",
+  "oklch(0.66 0.19 285)",
+  "oklch(0.72 0.18 30)",
+  "oklch(0.78 0.17 145)",
 ];
+
+// Gradients for bars, by chart. Ids are referenced as url(#...) by recharts.
+function BarGradient({ id, from, to }: { id: string; from: string; to: string }) {
+  return (
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={from} />
+        <stop offset="100%" stopColor={to} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+// Ranked lists (countries, cities, venues) each get their own gradient.
+const RANK_GRADIENTS = {
+  countries: "linear-gradient(90deg, oklch(0.75 0.13 200), oklch(0.68 0.16 260))",
+  cities: "linear-gradient(90deg, oklch(0.82 0.15 75), oklch(0.7 0.19 20))",
+  venues: "linear-gradient(90deg, oklch(0.72 0.17 320), oklch(0.64 0.18 285))",
+} as const;
 const CURRENT_YEAR = new Date().getFullYear();
 
 type YearSel = number | "all";
@@ -193,6 +214,13 @@ function Insights() {
         <PageTitle title={headerTitle} description={headerSub} />
         <YearSwitch years={years} value={year} onChange={setYear} />
       </div>
+      <Highlights
+        concerts={attendedOnly(concertsInYear)}
+        shows={showsInYear}
+        byMonth={year === "all" ? null : byMonth}
+        streak={streak}
+        scopeLabel={scopeLabel}
+      />
 
       {year === "all" ? (
         <>
@@ -200,6 +228,7 @@ function Insights() {
             <ChartCard title="Shows by year" subtitle="All years">
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={byYear} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                  <BarGradient id="g-year" from="oklch(0.74 0.18 330)" to="oklch(0.6 0.19 285)" />
                   <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                   <XAxis
                     dataKey="year"
@@ -227,7 +256,7 @@ function Insights() {
                   <Bar
                     dataKey="count"
                     radius={[6, 6, 0, 0]}
-                    fill="var(--brand)"
+                    fill="url(#g-year)"
                     onClick={(d: { year?: string | number }) => {
                       if (d?.year != null) handleYearClick(Number(d.year));
                     }}
@@ -339,6 +368,7 @@ function Insights() {
             <p className="mb-2 text-xs font-semibold text-muted-foreground">Per month</p>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={byMonth} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                <BarGradient id="g-month" from="oklch(0.84 0.15 80)" to="oklch(0.68 0.19 25)" />
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                 <XAxis
                   dataKey="label"
@@ -366,7 +396,7 @@ function Insights() {
                 <Bar
                   dataKey="count"
                   radius={[6, 6, 0, 0]}
-                  fill="var(--brand)"
+                  fill="url(#g-month)"
                   onClick={(d: { month?: number }) =>
                     typeof d?.month === "number" && handleMonthClick(d.month)
                   }
@@ -386,6 +416,7 @@ function Insights() {
             <p className="mb-2 text-xs font-semibold text-muted-foreground">Per day of the week</p>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={byDay} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                <BarGradient id="g-day" from="oklch(0.8 0.13 185)" to="oklch(0.62 0.16 250)" />
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                 <XAxis
                   dataKey="label"
@@ -413,8 +444,7 @@ function Insights() {
                 <Bar
                   dataKey="count"
                   radius={[6, 6, 0, 0]}
-                  fill="var(--brand)"
-                  fillOpacity={0.7}
+                  fill="url(#g-day)"
                   onClick={(d: { day?: number }) =>
                     typeof d?.day === "number" && handleWeekdayClick(d.day)
                   }
@@ -454,8 +484,8 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-brand/70"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full"
+                        style={{ width: `${pct}%`, background: RANK_GRADIENTS.countries }}
                       />
                     </div>
                   </li>
@@ -489,8 +519,8 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-brand/70"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full"
+                        style={{ width: `${pct}%`, background: RANK_GRADIENTS.cities }}
                       />
                     </div>
                   </li>
@@ -524,8 +554,8 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-brand/70"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full"
+                        style={{ width: `${pct}%`, background: RANK_GRADIENTS.venues }}
                       />
                     </div>
                   </li>
@@ -752,7 +782,7 @@ function YearSections({
                       {c.venue} · {formatDate(c.date, { day: "numeric", month: "short" })}
                     </span>
                   </span>
-                  <span className="font-mono text-sm font-bold">{c.rating.toFixed(1)}</span>
+                  <RatingBadge rating={c.rating} />
                 </Link>
               </li>
             ))}
@@ -882,8 +912,8 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
                   <td className="py-2 font-semibold">{r.year}</td>
                   <td className="py-2 text-right font-mono">{r.shows}</td>
                   <td className="py-2 text-right font-mono">{r.newArtists}</td>
-                  <td className="py-2 text-right font-mono">
-                    {r.avgRating != null ? r.avgRating.toFixed(1) : "-"}
+                  <td className="py-2 text-right">
+                    <RatingBadge rating={r.avgRating} size="sm" />
                   </td>
                   <td className="hidden truncate py-2 pl-4 text-muted-foreground sm:table-cell">
                     {r.topGenre ?? "-"}
@@ -918,17 +948,198 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
   );
 }
 
+// ---------- Highlights ----------
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// The four things worth seeing first, as bold gradient cards at the top.
+function Highlights({
+  concerts,
+  shows,
+  byMonth,
+  streak,
+  scopeLabel,
+}: {
+  concerts: Concert[];
+  shows: Concert[];
+  byMonth: { label: string; count: number }[] | null;
+  streak: { current: number; longest: number };
+  scopeLabel: string;
+}) {
+  if (shows.length === 0) return null;
+
+  const best = concerts.filter((c) => c.rating > 0).sort((a, b) => b.rating - a.rating)[0];
+
+  const seen = new Map<string, { n: number; img: string | null }>();
+  for (const c of concerts) {
+    const e = seen.get(c.artist) ?? { n: 0, img: null };
+    seen.set(c.artist, { n: e.n + 1, img: e.img ?? c.artistImageUrl });
+  }
+  const [topArtist, topArtistInfo] = [...seen.entries()].sort((a, b) => b[1].n - a[1].n)[0] ?? [];
+
+  let busiest: { label: string; count: number } | null = null;
+  if (byMonth) {
+    const m = byMonth.reduce((a, b) => (b.count > a.count ? b : a), byMonth[0]);
+    if (m && m.count > 0)
+      busiest = { label: MONTH_NAMES[byMonth.indexOf(m)] ?? m.label, count: m.count };
+  } else {
+    const per = new Map<string, number>();
+    for (const s of shows) per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
+    const top = [...per.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) {
+      const [y, mm] = top[0].split("-");
+      busiest = { label: `${MONTH_NAMES[Number(mm) - 1]} ${y}`, count: top[1] };
+    }
+  }
+
+  return (
+    <section aria-label="Highlights" className="mb-12">
+      <p className="eyebrow mb-3 text-muted-foreground">Highlights · {scopeLabel}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {best && (
+          <HighlightCard gradient="var(--grad-sunset)" label="Best show" to={best.id}>
+            <span className="block truncate font-display text-2xl font-semibold">
+              {best.artist}
+            </span>
+            <span className="mt-1 block truncate text-sm opacity-80">
+              {best.venue} · {formatDate(best.date, { day: "numeric", month: "short" })}
+            </span>
+            <span className="mt-4 inline-flex h-9 items-center rounded-full bg-[var(--grad-ink)] px-3 font-display text-lg font-semibold text-white">
+              {best.rating.toFixed(1)}
+              <span className="ml-1 text-xs font-normal opacity-70">/ 10</span>
+            </span>
+          </HighlightCard>
+        )}
+        {topArtist && topArtistInfo && (
+          <HighlightCard gradient="var(--grad-neon)" label="Most seen" image={topArtistInfo.img}>
+            <span className="block truncate font-display text-2xl font-semibold">{topArtist}</span>
+            <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+              {topArtistInfo.n}
+              <span className="ml-1.5 text-sm font-normal opacity-80">
+                {topArtistInfo.n === 1 ? "time" : "times"}
+              </span>
+            </span>
+          </HighlightCard>
+        )}
+        {busiest && (
+          <HighlightCard gradient="var(--grad-aurora)" label="Busiest month">
+            <span className="block truncate font-display text-2xl font-semibold">
+              {busiest.label}
+            </span>
+            <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+              {busiest.count}
+              <span className="ml-1.5 text-sm font-normal opacity-80">
+                {busiest.count === 1 ? "show" : "shows"}
+              </span>
+            </span>
+          </HighlightCard>
+        )}
+        <HighlightCard gradient="var(--grad-citrus)" label="Monthly streak">
+          <span className="block truncate font-display text-2xl font-semibold">
+            {streak.current ? "On a roll" : "Best run"}
+          </span>
+          <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+            {streak.current || streak.longest}
+            <span className="ml-1.5 text-sm font-normal opacity-80">
+              {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
+            </span>
+          </span>
+        </HighlightCard>
+      </div>
+    </section>
+  );
+}
+
+function HighlightCard({
+  gradient,
+  label,
+  to,
+  image,
+  children,
+}: {
+  gradient: string;
+  label: string;
+  to?: string;
+  image?: string | null;
+  children: React.ReactNode;
+}) {
+  const inner = (
+    <>
+      {image && (
+        <img
+          src={image}
+          alt=""
+          className="absolute -right-6 -top-6 h-28 w-28 rounded-full object-cover opacity-35 mix-blend-luminosity"
+        />
+      )}
+      <span className="relative block font-mono text-[11px] uppercase tracking-[0.14em] opacity-75">
+        {label}
+      </span>
+      <span className="relative mt-3 block">{children}</span>
+    </>
+  );
+  const cls =
+    "relative block min-w-0 overflow-hidden rounded-2xl p-5 text-[var(--grad-ink)] shadow-[0_18px_40px_-24px_oklch(0_0_0/70%)]";
+  return to ? (
+    <Link
+      to="/show/$id"
+      params={{ id: to }}
+      className={cn(cls, "transition-transform hover:-translate-y-0.5")}
+      style={{ background: gradient }}
+    >
+      {inner}
+    </Link>
+  ) : (
+    <div className={cls} style={{ background: gradient }}>
+      {inner}
+    </div>
+  );
+}
+
 function yearOfIso(iso: string): string {
   return iso.slice(0, 4);
 }
 
+const TILE_ACCENTS = [
+  "var(--grad-sunset)",
+  "var(--grad-aurora)",
+  "var(--grad-neon)",
+  "var(--grad-citrus)",
+];
+
 function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  // A stable accent per label, so a tile keeps its colour across years.
+  const accent =
+    TILE_ACCENTS[[...label].reduce((h, ch) => h + ch.charCodeAt(0), 0) % TILE_ACCENTS.length];
   return (
-    <div className="min-w-0 rounded-xl border border-hairline p-5">
+    <div className="relative min-w-0 overflow-hidden rounded-xl border border-hairline p-5">
+      <span
+        className="absolute inset-x-0 top-0 h-1"
+        style={{ background: accent }}
+        aria-hidden="true"
+      />
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-2 font-display text-3xl font-semibold leading-tight">{value}</p>
+      <p
+        className="stat-value mt-2 bg-clip-text font-display text-3xl font-semibold leading-tight text-transparent"
+        style={{ backgroundImage: accent }}
+      >
+        {value}
+      </p>
       {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
     </div>
   );

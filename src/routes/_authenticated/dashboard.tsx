@@ -1,7 +1,15 @@
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { Children, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Children,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { cn, formatDuration, plural } from "@/lib/utils";
-import { ArrowUpRight, Award, CalendarClock, Clock, Star, TrendingUp, Users } from "lucide-react";
+import { ArrowUpRight, Award, CalendarClock, Clock, TrendingUp, Users } from "lucide-react";
 import {
   attendedOnly,
   genreBreakdown,
@@ -22,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { IconTip } from "@/components/icon-tip";
+import { RatingBadge } from "@/components/rating-badge";
 
 // The Diary is home now; old dashboard links land there.
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -127,9 +136,13 @@ function Dashboard() {
           title={<>Hello, {(profile?.displayName ?? "friend").split(" ")[0]}.</>}
           description={
             <>
-              You've seen <span className="font-semibold text-foreground">{plural(yearArtists, "artist")}</span>{" "}
-              across <span className="font-semibold text-foreground">{plural(yearCities, "city", "cities")}</span> in{" "}
-              {YEAR}.
+              You've seen{" "}
+              <span className="font-semibold text-foreground">{plural(yearArtists, "artist")}</span>{" "}
+              across{" "}
+              <span className="font-semibold text-foreground">
+                {plural(yearCities, "city", "cities")}
+              </span>{" "}
+              in {YEAR}.
             </>
           }
         />
@@ -142,7 +155,11 @@ function Dashboard() {
 
       <div className="mb-10 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-hairline bg-hairline md:grid-cols-5">
         <BigStat label={`Shows in ${YEAR}`} value={yearShows} sub={`${showStats.total} all-time`} />
-        <BigStat label="Unique artists" value={new Set(attendedOnly(concerts).map((c) => c.artist)).size} sub="across all shows" />
+        <BigStat
+          label="Unique artists"
+          value={new Set(attendedOnly(concerts).map((c) => c.artist)).size}
+          sub="across all shows"
+        />
         <BigStat
           label="Cities visited"
           value={showStats.uniqueCities}
@@ -268,9 +285,7 @@ function Dashboard() {
         <div className="mb-10 rounded-3xl border border-hairline bg-card p-6 md:p-8">
           <div className="mb-4 flex items-center gap-2">
             <CalendarClock className="h-4 w-4 text-brand" />
-            <p className="eyebrow text-muted-foreground">
-              On this day
-            </p>
+            <p className="eyebrow text-muted-foreground">On this day</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {onThisDayShows.slice(0, 6).map((c) => {
@@ -282,9 +297,7 @@ function Dashboard() {
                   params={{ id: c.id }}
                   className="rounded-2xl border border-hairline bg-surface p-4 transition-colors hover:border-brand/40"
                 >
-                  <p className="eyebrow text-brand">
-                    {plural(yearsAgo, "year")} ago
-                  </p>
+                  <p className="eyebrow text-brand">{plural(yearsAgo, "year")} ago</p>
                   <h3 className="mt-1 truncate font-display text-lg font-semibold">{c.artist}</h3>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {c.venue} · {c.city}
@@ -305,22 +318,22 @@ function Dashboard() {
             </Link>
           </div>
           <RecentMemories asideRef={asideRef}>
-          {recent.map((c) => (
-            <Link key={c.id} to="/show/$id" params={{ id: c.id }} className="block">
-              <ConcertCard
-                artist={c.artist}
-                tour={c.tour ?? undefined}
-                date={c.date}
-                venue={c.venue}
-                city={c.city}
-                rating={c.rating}
-                notes={c.notes ?? undefined}
-                imageUrl={c.artistImageUrl ?? undefined}
-                concertId={c.id}
-                mediaPaths={c.mediaPaths}
-              />
-            </Link>
-          ))}
+            {recent.map((c) => (
+              <Link key={c.id} to="/show/$id" params={{ id: c.id }} className="block">
+                <ConcertCard
+                  artist={c.artist}
+                  tour={c.tour ?? undefined}
+                  date={c.date}
+                  venue={c.venue}
+                  city={c.city}
+                  rating={c.rating}
+                  notes={c.notes ?? undefined}
+                  imageUrl={c.artistImageUrl ?? undefined}
+                  concertId={c.id}
+                  mediaPaths={c.mediaPaths}
+                />
+              </Link>
+            ))}
           </RecentMemories>
         </div>
 
@@ -356,9 +369,7 @@ function Dashboard() {
           </Panel>
 
           <div className="rounded-2xl border border-brand/30 bg-gradient-to-br from-brand/20 via-transparent to-transparent p-6">
-            <p className="eyebrow text-brand">
-              {YEAR} Wrapped
-            </p>
+            <p className="eyebrow text-brand">{YEAR} Wrapped</p>
             <h3 className="mt-1 font-display text-xl font-semibold">
               Your year in concerts is ready.
             </h3>
@@ -387,7 +398,9 @@ function Dashboard() {
                             : "border-hairline bg-surface/40 opacity-60",
                         )}
                       >
-                        <span className={cn("text-lg leading-none", !b.earned && "grayscale")}>{b.icon}</span>
+                        <span className={cn("text-lg leading-none", !b.earned && "grayscale")}>
+                          {b.icon}
+                        </span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-foreground">{b.label}</p>
                           <p className="truncate text-muted-foreground">
@@ -435,7 +448,8 @@ function Dashboard() {
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm">{v.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">
-                    {plural(v.count, "show")} ({showStats.total ? Math.round((v.count / showStats.total) * 100) : 0}%)
+                    {plural(v.count, "show")} (
+                    {showStats.total ? Math.round((v.count / showStats.total) * 100) : 0}%)
                   </span>
                 </li>
               ))}
@@ -451,7 +465,8 @@ function Dashboard() {
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm">{v.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">
-                    {plural(v.count, "show")} ({showStats.total ? Math.round((v.count / showStats.total) * 100) : 0}%)
+                    {plural(v.count, "show")} (
+                    {showStats.total ? Math.round((v.count / showStats.total) * 100) : 0}%)
                   </span>
                 </li>
               ))}
@@ -490,10 +505,7 @@ function EmptyState({ name }: { name: string }) {
         The archive starts the moment you add a gig. Stats, heatmaps and your year-in-review unlock
         automatically.
       </p>
-      <Link
-        to="/add"
-        className={ctaClass({ size: "lg" }, "mt-8")}
-      >
+      <Link to="/add" className={ctaClass({ size: "lg" }, "mt-8")}>
         Log a show
       </Link>
     </main>
@@ -522,9 +534,7 @@ function Stat({
 function BigStat({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return (
     <div className="bg-card p-6 md:p-8">
-      <p className="eyebrow text-muted-foreground">
-        {label}
-      </p>
+      <p className="eyebrow text-muted-foreground">{label}</p>
       <p className="mt-2 font-display text-3xl font-semibold md:text-4xl">
         {value.toLocaleString()}
       </p>
@@ -609,9 +619,7 @@ function RecentMemories({
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-4 eyebrow text-muted-foreground">
-        {title}
-      </h3>
+      <h3 className="mb-4 eyebrow text-muted-foreground">{title}</h3>
       {children}
     </div>
   );
@@ -673,18 +681,22 @@ export function ConcertCard({
             <div className="min-w-0">
               <h3 className="truncate font-display text-lg font-semibold leading-tight">
                 {artist}
-                {tour && <span className="font-sans text-sm font-normal text-muted-foreground"> · {tour}</span>}
+                {tour && (
+                  <span className="font-sans text-sm font-normal text-muted-foreground">
+                    {" "}
+                    · {tour}
+                  </span>
+                )}
               </h3>
               <p className="mt-0.5 truncate text-sm text-muted-foreground">
                 {venue} · {city}
               </p>
             </div>
             <div className="flex-shrink-0 text-right">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{dateLabel}</p>
-              <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold">
-                <Star className="h-3 w-3 fill-current text-muted-foreground" />
-                {rating.toFixed(1)}
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                {dateLabel}
               </p>
+              <RatingBadge rating={rating} size="sm" className="mt-1" />
             </div>
           </div>
           {notes && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{notes}</p>}

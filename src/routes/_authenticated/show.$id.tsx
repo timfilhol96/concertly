@@ -46,6 +46,7 @@ import { ctaClass } from "@/components/cta";
 import { IconTip } from "@/components/icon-tip";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
+import { RatingBadge } from "@/components/rating-badge";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -203,10 +204,10 @@ function ShowDetail() {
               label="Rating"
               value={
                 isAttended ? (
-                  <>
-                    {concert.rating.toFixed(1)}
-                    <span className="text-sm font-normal text-muted-foreground"> / 10</span>
-                  </>
+                  <span className="inline-flex items-center gap-2">
+                    <RatingBadge rating={concert.rating} size="lg" />
+                    <span className="text-sm font-normal text-muted-foreground">/ 10</span>
+                  </span>
                 ) : (
                   "–"
                 )
