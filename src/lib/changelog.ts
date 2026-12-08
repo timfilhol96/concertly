@@ -1,0 +1,74 @@
+// What's new: shown on /changelog, newest first. Add an entry in the same
+// commit as any change people will notice, written for them (what they can
+// do now, not how it was built). The account menu shows "New" until the
+// latest entry has been seen in this browser.
+
+export type Release = {
+  /** "2026-12-08": the day it went live. */
+  date: string;
+  title: string;
+  items: string[];
+};
+
+export const CHANGELOG: Release[] = [
+  {
+    date: "2026-12-08",
+    title: "Concertly looks like a ticket",
+    items: [
+      "A new look: deep plum, warm white and ticket amber, with a new logo, a ticket stub with a sound wave punched through it.",
+      "Each show page is now a ticket, and Share ticket makes a story-sized card for that one night.",
+      "Your diary shows past shows as torn stubs and upcoming ones as whole tickets.",
+      "Your Wrapped card is a ticket stub for the year.",
+      "What's new and Privacy & data are in the account menu.",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Colourful stats and ratings",
+    items: [
+      "Stats open with highlight cards: your best show, the artist you saw most, your busiest month and your streak.",
+      "Ratings are coloured by score everywhere, from cool blue to hot pink for a 10.",
+      "Log a show now sits on the diary page, next to search.",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Friends, together",
+    items: [
+      "A Together list on each friend's page shows the gigs you both went to.",
+      "Stats has a year switcher, and the log flow is three steps: artist, gig, your take.",
+    ],
+  },
+];
+
+const LATEST_CHANGE = CHANGELOG[0]?.date ?? "";
+const SEEN_KEY = "concertly-changes-seen";
+const SEEN_EVENT = "concertly-changes-seen";
+
+export function changesSeen(): boolean {
+  try {
+    return (localStorage.getItem(SEEN_KEY) ?? "") >= LATEST_CHANGE;
+  } catch {
+    // Storage blocked: don't nag about something we can't remember.
+    return true;
+  }
+}
+
+export function markChangesSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, LATEST_CHANGE);
+  } catch {
+    // Storage blocked: nothing to remember.
+  }
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
+
+export function onChangesSeen(cb: () => void): () => void {
+  const storage = (e: StorageEvent) => e.key === SEEN_KEY && cb();
+  window.addEventListener(SEEN_EVENT, cb);
+  window.addEventListener("storage", storage);
+  return () => {
+    window.removeEventListener(SEEN_EVENT, cb);
+    window.removeEventListener("storage", storage);
+  };
+}

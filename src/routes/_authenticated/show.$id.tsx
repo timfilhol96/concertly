@@ -47,6 +47,8 @@ import { IconTip } from "@/components/icon-tip";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 import { RatingBadge } from "@/components/rating-badge";
+import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
+import { ShareTicketButton } from "@/components/share-ticket";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -164,98 +166,121 @@ function ShowDetail() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Diary
       </Link>
 
-      <header className="mt-6 grid gap-6 md:grid-cols-[260px_minmax(0,1fr)] md:items-end md:gap-10">
-        {concert.artistImageUrl ? (
-          <img
-            src={concert.artistImageUrl}
-            alt={concert.artist}
-            className="lift aspect-square w-40 rounded-xl object-cover md:w-full"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="grid aspect-square w-40 place-items-center rounded-xl bg-surface-3 font-display text-5xl font-semibold text-muted-foreground md:w-full"
-          >
-            {concert.artist
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((w) => w[0]?.toUpperCase())
-              .join("")}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-            {dateLabel}
-            {!isAttended && (
-              <span className="ml-3 rounded-md border border-hairline px-1.5 py-0.5 text-brand">
-                {concert.status === "upcoming" ? "UPCOMING" : "WISHLIST"}
-              </span>
-            )}
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-[0.95] tracking-tight md:text-6xl">
-            {concert.artist}
-          </h1>
-          <p className="mt-3 text-lg text-muted-foreground">
-            {[concert.tour, place].filter(Boolean).join(" · ")}
-          </p>
+      <header className="mt-6">
+        <div
+          className="ticket-notched md-stub-right ticket-stock flex flex-col overflow-hidden rounded-3xl shadow-[0_30px_60px_-28px_oklch(0_0_0/70%)] md:flex-row"
+          style={
+            {
+              "--notch-at": "calc(100% - 7rem)",
+              "--stub-at": "calc(100% - 15rem)",
+            } as React.CSSProperties
+          }
+        >
+          <div className="min-w-0 flex-1 px-6 pb-6 pt-6 md:px-9 md:pb-8 md:pt-8">
+            <div className="flex items-center justify-between gap-3">
+              <p className="ticket-label">
+                Admit one ·{" "}
+                {isAttended ? "Attended" : concert.status === "upcoming" ? "Upcoming" : "Wishlist"}
+              </p>
+              <p className="ticket-label">№ {ticketSerial(concert.id)}</p>
+            </div>
+            <p className="mt-5 font-mono text-xs tracking-[0.12em]">{dateLabel}</p>
+            <h1 className="mt-2 break-words font-display text-4xl font-bold leading-[0.95] tracking-tight md:text-6xl">
+              {concert.artist}
+            </h1>
+            <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
+              {[concert.tour, place].filter(Boolean).join(" · ")}
+            </p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-hairline py-4 sm:grid-cols-4">
-            <Fact
-              label="Rating"
-              value={
-                isAttended ? (
-                  <span className="inline-flex items-center gap-2">
-                    <RatingBadge rating={concert.rating} size="lg" />
-                    <span className="text-sm font-normal text-muted-foreground">/ 10</span>
-                  </span>
-                ) : (
-                  "–"
-                )
-              }
-            />
-            <Fact label="Genre" value={concert.genre ?? "–"} />
-            <Fact
-              label="Ticket"
-              value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
-            />
-            <Fact
-              label="Your visit"
-              value={isAttended && attendedBefore > 0 ? `${ordinal(attendedBefore)} time` : "–"}
-            />
-          </dl>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {setlist.length ? (
-              <SpotifyPlaylistButton
-                concertId={concert.id}
-                artist={concert.artist}
-                defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-4">
+              <Fact
+                label="Rating"
+                value={
+                  isAttended ? (
+                    <span className="inline-flex items-center gap-2">
+                      <RatingBadge rating={concert.rating} size="lg" />
+                      <span className="text-sm font-normal opacity-70">/ 10</span>
+                    </span>
+                  ) : (
+                    "–"
+                  )
+                }
               />
-            ) : null}
-            <Link
-              to="/add"
-              search={{ id: concert.id }}
-              className={ctaClass({ variant: "surface" })}
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
-            </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="More actions"
-                className="grid h-9 w-9 place-items-center rounded-lg border border-hairline text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => setConfirmDelete(true)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" /> Delete show
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <Fact label="Genre" value={concert.genre ?? "–"} />
+              <Fact
+                label="Ticket"
+                value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
+              />
+              <Fact
+                label="Your visit"
+                value={isAttended && attendedBefore > 0 ? `${ordinal(attendedBefore)} time` : "–"}
+              />
+            </dl>
           </div>
+
+          <Perforation className="mx-5 md:hidden" />
+          <Perforation vertical className="my-5 hidden md:block" />
+
+          <div className="flex items-center gap-4 px-6 py-5 md:w-60 md:flex-none md:flex-col md:justify-between md:px-7 md:py-8">
+            {concert.artistImageUrl ? (
+              <img
+                src={concert.artistImageUrl}
+                alt={concert.artist}
+                className="aspect-square w-16 flex-none rounded-xl object-cover ring-2 ring-current/80 md:w-full"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="grid aspect-square w-16 flex-none place-items-center rounded-xl border-2 border-current/80 font-display text-xl font-bold md:w-full md:text-5xl"
+              >
+                {concert.artist
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => w[0]?.toUpperCase())
+                  .join("")}
+              </div>
+            )}
+            <Barcode className="h-10 min-w-0 flex-1 md:h-12 md:w-full md:flex-none" />
+            <p className="ticket-label flex-none md:text-center">
+              {d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+              <br className="hidden md:block" />
+              <span className="md:hidden"> </span>
+              {d.getFullYear()}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <ShareTicketButton
+            concert={concert}
+            visit={isAttended && attendedBefore > 0 ? ordinal(attendedBefore) : null}
+          />
+          {setlist.length ? (
+            <SpotifyPlaylistButton
+              concertId={concert.id}
+              artist={concert.artist}
+              defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+            />
+          ) : null}
+          <Link to="/add" search={{ id: concert.id }} className={ctaClass({ variant: "surface" })}>
+            <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="More actions"
+              className="grid h-9 w-9 place-items-center rounded-lg border border-hairline text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() => setConfirmDelete(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" /> Delete show
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
@@ -414,9 +439,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="ticket-label opacity-75">{label}</dt>
       <dd className="mt-1 truncate font-display text-lg font-semibold">{value}</dd>
     </div>
   );

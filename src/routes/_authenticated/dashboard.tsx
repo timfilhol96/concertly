@@ -31,6 +31,7 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { IconTip } from "@/components/icon-tip";
 import { RatingBadge } from "@/components/rating-badge";
+import { EmptyTicket } from "@/components/ticket";
 
 // The Diary is home now; old dashboard links land there.
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -505,9 +506,16 @@ function EmptyState({ name }: { name: string }) {
         The archive starts the moment you add a gig. Stats, heatmaps and your year-in-review unlock
         automatically.
       </p>
-      <Link to="/add" className={ctaClass({ size: "lg" }, "mt-8")}>
-        Log a show
-      </Link>
+      <EmptyTicket
+        className="mt-10 w-full text-left"
+        title="Your first show goes here"
+        body="The ticket you log first becomes number 0001."
+        action={
+          <Link to="/add" className={ctaClass({ size: "lg" })}>
+            Log a show
+          </Link>
+        }
+      />
     </main>
   );
 }

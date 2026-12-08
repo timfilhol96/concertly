@@ -43,6 +43,7 @@ import {
   type YearSummary,
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
+import { EmptyTicket } from "@/components/ticket";
 
 type Search = { friendId?: string };
 
@@ -711,9 +712,11 @@ function YearSections({
 }) {
   if (y.shows === 0) {
     return (
-      <p className="mb-12 rounded-xl border border-hairline p-6 text-sm text-muted-foreground">
-        No shows logged in {year} yet.
-      </p>
+      <EmptyTicket
+        className="mb-12"
+        title={`No tickets from ${year} yet`}
+        body="Log a show from this year and its stats appear here."
+      />
     );
   }
   return (

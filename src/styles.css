@@ -339,3 +339,60 @@ body::before {
 :root.light .gradient-text {
   background-image: linear-gradient(100deg, oklch(0.6 0.16 55), oklch(0.55 0.18 10));
 }
+
+/* ---------- Ticket primitives (see components/ticket.tsx) ---------- */
+
+/* Two punched notches, one on each side, at --notch-at down the ticket. The
+   mask cuts real holes, so the notches show whatever is behind the ticket. */
+.ticket-notched {
+  --notch: 11px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-at, 50%), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-at, 50%), #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-at, 50%), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-at, 50%), #0000 98%, #000) right / 51% 100% no-repeat;
+}
+/* The same, with the notches top and bottom at --notch-at across: a stub on the side. */
+.ticket-notched-x {
+  --notch: 11px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--notch-at, 50%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+/* A torn left edge: the stub was ripped off at the door. */
+.ticket-torn {
+  --tooth: 5px;
+  -webkit-mask: conic-gradient(from -135deg at var(--tooth) 50%, #0000 90deg, #000 0) 0 0 / 100% calc(2 * var(--tooth)) repeat-y;
+  mask: conic-gradient(from -135deg at var(--tooth) 50%, #0000 90deg, #000 0) 0 0 / 100% calc(2 * var(--tooth)) repeat-y;
+}
+/* A barcode in the current text colour. */
+.barcode {
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 13px);
+}
+/* Mono field label on a ticket: ADMIT ONE, VENUE, ROW. */
+.ticket-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* The amber ticket stock itself. */
+.ticket-stock {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+/* Stacked on phones (notches on the sides), stub on the right from md up. */
+@media (min-width: 768px) {
+  .ticket-notched.md-stub-right {
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at var(--stub-at) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub-at) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at var(--stub-at) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub-at) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  }
+}

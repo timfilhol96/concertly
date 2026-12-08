@@ -48,6 +48,7 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
 import { RatingBadge } from "@/components/rating-badge";
+import { EmptyTicket } from "@/components/ticket";
 
 type Search = {
   month?: string;
@@ -539,23 +540,30 @@ function Shows() {
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-hairline px-6 py-16 text-center">
-          <p className="font-display text-xl font-semibold">
-            {concerts.length === 0 ? "Your diary is empty" : "Nothing matches"}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {concerts.length === 0
+        <EmptyTicket
+          className="my-8"
+          title={
+            concerts.length === 0
+              ? readOnly
+                ? "No tickets yet"
+                : "Your first show goes here"
+              : "No ticket matches"
+          }
+          body={
+            concerts.length === 0
               ? readOnly
                 ? "No shows logged yet."
-                : "Log the last show you went to and it starts here."
-              : "Try another search or clear the filter."}
-          </p>
-          {concerts.length === 0 && !readOnly && (
-            <Link to="/add" className={ctaClass({}, "mt-5")}>
-              Log a show
-            </Link>
-          )}
-        </div>
+                : "Log the last show you went to and your diary starts with its ticket."
+              : "Try another search or clear the filter."
+          }
+          action={
+            concerts.length === 0 && !readOnly ? (
+              <Link to="/add" className={ctaClass()}>
+                <Plus className="h-4 w-4" /> Log a show
+              </Link>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="space-y-12">
           {groups.map((g) => (
@@ -568,7 +576,7 @@ function Shows() {
                   </span>
                 </div>
               )}
-              <ul>
+              <ul className="mt-3 space-y-2">
                 {g.shows.map((c) => (
                   <DiaryRow
                     key={c.id}
@@ -760,7 +768,7 @@ function ComingUp({
 }) {
   return (
     <section className="mb-12" aria-label="Coming up">
-      <h2 className="eyebrow mb-3 text-muted-foreground">Coming up</h2>
+      <h2 className="eyebrow mb-3 text-muted-foreground">Coming up · tickets in hand</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c) => {
           const d = new Date(`${c.date}T00:00:00`);
@@ -768,18 +776,20 @@ function ComingUp({
           return (
             <div
               key={c.id}
-              className="flex overflow-hidden rounded-xl border border-hairline bg-card transition-colors hover:bg-surface-2"
+              className={cn(
+                "ticket-notched-x flex overflow-hidden rounded-xl",
+                c.status === "wishlist"
+                  ? "border-2 border-dashed border-brand/50 bg-brand/5"
+                  : "ticket-stock",
+              )}
+              style={{ "--notch-at": "72px", "--notch": "8px" } as React.CSSProperties}
             >
-              <div className="flex w-[72px] flex-none flex-col items-center justify-center gap-0.5 border-r border-dashed border-foreground/15 py-3">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="flex w-[72px] flex-none flex-col items-center justify-center gap-0.5 border-r-2 border-dashed border-current/40 py-3">
+                <span className="ticket-label opacity-75">
                   {d.toLocaleString("en", { month: "short" })}
                 </span>
-                <span className="font-display text-2xl font-semibold leading-none">
-                  {d.getDate()}
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {d.getFullYear()}
-                </span>
+                <span className="font-display text-2xl font-bold leading-none">{d.getDate()}</span>
+                <span className="font-mono text-[10px] opacity-75">{d.getFullYear()}</span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3">
                 <Link
@@ -789,23 +799,16 @@ function ComingUp({
                 >
                   {c.artist}
                 </Link>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-xs opacity-75">
                   {[c.venue, c.city].filter(Boolean).join(" · ")}
                 </span>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "font-mono text-[11px] uppercase tracking-wider",
-                      c.status === "wishlist" ? "text-muted-foreground" : "text-brand",
-                    )}
-                  >
-                    {whenLabel(c)}
-                  </span>
+                  <span className="ticket-label font-bold">{whenLabel(c)}</span>
                   {(past || c.status === "upcoming") && (
                     <button
                       type="button"
                       onClick={() => onMarkAttended(c)}
-                      className="text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                      className="text-[11px] font-semibold underline-offset-2 opacity-75 hover:underline hover:opacity-100"
                     >
                       {past ? "Mark attended" : "Went already?"}
                     </button>
@@ -859,7 +862,7 @@ function DiaryRow({
     .toUpperCase();
   const body = (
     <>
-      <span className="hidden font-mono text-xs tracking-wide text-muted-foreground md:block">
+      <span className="hidden items-center self-stretch border-r-2 border-dashed border-foreground/15 pr-3 font-mono text-xs tracking-wide text-muted-foreground md:flex">
         {date}
       </span>
       {c.artistImageUrl ? (
@@ -916,7 +919,7 @@ function DiaryRow({
   const grid =
     "grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[76px_48px_minmax(0,1fr)_minmax(0,0.8fr)_7rem] md:gap-4";
   return (
-    <li className="group flex items-center gap-1 border-b border-hairline">
+    <li className="ticket-torn group flex items-center gap-1 rounded-r-xl bg-card pl-4 pr-2 transition-colors hover:bg-surface-2">
       {readOnly ? (
         <div className={grid}>{body}</div>
       ) : (
