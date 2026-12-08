@@ -209,8 +209,13 @@ function AuthPage() {
           {mode !== "forgot-password" && (
             <>
               {GOOGLE_CLIENT_ID && (
+                // Google's button is an iframe with a light page inside. On our
+                // dark page (color-scheme: dark) browsers paint a mismatched
+                // iframe on an opaque white backdrop, the white box around the
+                // button. A light color-scheme here keeps it transparent.
                 <div
                   ref={googleButtonRef}
+                  style={{ colorScheme: "light" }}
                   className={googleButtonReady ? "mt-8 flex w-full justify-center" : "hidden"}
                 />
               )}
