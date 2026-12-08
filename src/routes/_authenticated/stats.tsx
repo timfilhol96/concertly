@@ -733,26 +733,102 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
       {s.perYear.length > 0 && (
         <div className="mt-8">
           <p className="mb-3 eyebrow text-muted-foreground">By year</p>
-          <ul className="space-y-2.5">
-            {s.perYear.map((y) => {
-              const pct = maxYear ? (y.total / maxYear) * 100 : 0;
-              return (
-                <li key={y.year}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-medium">{y.year}</span>
-                    <span className="font-mono text-muted-foreground">{fmt(y.total)}</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full rounded-full bg-brand/70" style={{ width: `${pct}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          {(() => {
+            const { marks, scale } = spendMilestones(maxYear);
+            return (
+              <div className="relative pt-16">
+                {/* Handwritten milestones along the top, with dashed guides down
+                    through every year's bar. */}
+                {marks.map((m, i) => {
+                  const left = (m.amount / scale) * 100;
+                  const last = i === marks.length - 1;
+                  return (
+                    <div
+                      key={m.amount}
+                      className={cn(
+                        "pointer-events-none absolute bottom-0 top-0",
+                        i < marks.length - 2 && "hidden sm:block",
+                      )}
+                      style={{ left: `${left}%` }}
+                      aria-hidden="true"
+                    >
+                      {!last && (
+                        <div className="absolute bottom-0 top-[3.25rem] border-l-2 border-dashed border-foreground/20" />
+                      )}
+                      <div
+                        className={cn(
+                          "font-hand absolute top-0 w-max max-w-[7rem] text-[17px] leading-[1.05] sm:max-w-[11rem]",
+                          last ? "right-0 text-right" : "text-center",
+                          m.reached ? "text-brand" : "text-muted-foreground",
+                        )}
+                        style={{
+                          transform: `${last ? "" : "translateX(-50%) "}rotate(${i % 2 ? 2 : -2}deg)`,
+                        }}
+                      >
+                        <span className="block text-sm opacity-70">
+                          {fmt(m.amount)}
+                          {m.reached ? " ✓" : ""}
+                        </span>
+                        {m.label}
+                      </div>
+                    </div>
+                  );
+                })}
+                <ul className="relative space-y-2.5">
+                  {s.perYear.map((y) => {
+                    const pct = scale ? (y.total / scale) * 100 : 0;
+                    return (
+                      <li key={y.year}>
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className="font-medium">{y.year}</span>
+                          <span className="font-mono text-muted-foreground">{fmt(y.total)}</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${pct}%`, background: RANK_GRADIENTS.cities }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })()}
         </div>
       )}
     </section>
   );
+}
+
+// Tongue-in-cheek spending milestones for the by-year bars.
+const SPEND_MILESTONES: Array<[number, string]> = [
+  [100, "Cheap date"],
+  [250, "Earplugs money"],
+  [500, "A festival pass"],
+  [1000, "Was that rent?"],
+  [2000, "A weekend in Tokyo"],
+  [3000, "Your bank is calling"],
+  [5000, "Could've bought a guitar"],
+  [7500, "Merch table regular"],
+  [10000, "You ARE the tour budget"],
+  [20000, "Seek help (or a press pass)"],
+];
+
+/** The last three milestones passed plus the next one, and the bar scale. */
+function spendMilestones(max: number) {
+  const nextIdx = SPEND_MILESTONES.findIndex(([amount]) => amount > max);
+  const next = nextIdx === -1 ? null : SPEND_MILESTONES[nextIdx];
+  const reached = SPEND_MILESTONES.filter(([amount]) => amount <= max).slice(-3);
+  const scale = next ? next[0] : Math.max(max, 1);
+  const marks = [
+    ...reached.map(([amount, label]) => ({ amount, label, reached: true })),
+    ...(next ? [{ amount: next[0], label: next[1], reached: false }] : []),
+  ]
+    // Keep labels from crowding at the start of the line.
+    .filter((m, i, all) => i === all.length - 1 || m.amount / scale >= 0.15);
+  return { marks, scale };
 }
 
 function SpendStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
