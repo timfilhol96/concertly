@@ -571,7 +571,12 @@ function monthsBetween(list: { date: string }[]): number {
 // Where the artists in scope come from, by country of origin.
 function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLabel: string }) {
   const artists = useMemo(() => concerts.map((c) => c.artist), [concerts]);
-  const { originOf, pending, loading } = useArtistOrigins(artists);
+  const genres = useMemo(() => {
+    const g: Record<string, string> = {};
+    for (const c of concerts) if (c.genre && !g[c.artist]) g[c.artist] = c.genre;
+    return g;
+  }, [concerts]);
+  const { originOf, pending, loading } = useArtistOrigins(artists, genres);
   if (artists.length === 0) return null;
 
   const byCountry = new Map<string, Set<string>>();

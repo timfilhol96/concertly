@@ -7,7 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getArtistOrigins } from "@/lib/artist-origin.functions";
 import { nameKey } from "@/lib/music-match";
 
-const STORE_KEY = "concertly-artist-origins";
+// v2: answers from before the Wikidata fallback and genre matching are dropped.
+const STORE_KEY = "concertly-artist-origins-v2";
 
 type Origins = Record<string, string | null>;
 
@@ -30,7 +31,7 @@ function saveStore(o: Origins) {
 }
 
 /** Country codes for these artists, filled in as they're looked up. */
-export function useArtistOrigins(artists: string[]) {
+export function useArtistOrigins(artists: string[], genres?: Record<string, string>) {
   const names = useMemo(() => {
     const seen = new Map<string, string>();
     for (const a of artists) {
@@ -49,7 +50,9 @@ export function useArtistOrigins(artists: string[]) {
       const known = loadStore();
       const unknown = names.filter((n) => !(nameKey(n) in known));
       if (unknown.length === 0) return { origins: known, pending: 0, stalled: false };
-      const res = await getArtistOrigins({ data: { artists: unknown } });
+      const hints: Record<string, string> = {};
+      for (const n of unknown) if (genres?.[n]) hints[n] = genres[n];
+      const res = await getArtistOrigins({ data: { artists: unknown, genres: hints } });
       Object.assign(known, res.origins);
       saveStore(known);
       return { origins: known, pending: res.pending, stalled: res.pending === unknown.length };

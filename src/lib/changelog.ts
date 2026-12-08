@@ -16,6 +16,7 @@ export const CHANGELOG: Release[] = [
     title: "Where your artists are from",
     items: [
       "Each show's ticket says where the artist is from, and Stats shows which countries your artists come from.",
+      "Where an artist is from is found for more artists (Wikidata fills the gaps), and artists who share a name are told apart by their genre.",
       "Photos and videos on a show are pinned and taped up like polaroids.",
       "Add a show's setlist to Spotify as a playlist, right from the setlist.",
       "Shared shows on the Friends page are ticket stubs, like your diary.",

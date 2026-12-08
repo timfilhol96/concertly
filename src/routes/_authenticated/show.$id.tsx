@@ -76,7 +76,10 @@ function ShowDetail() {
   const { data: detail, isLoading: detailLoading } = useConcertDetail(id);
   const setlist = detail?.setlist ?? [];
   const openerSetlists = detail?.openerSetlists ?? [];
-  const { originOf } = useArtistOrigins(concert ? [concert.artist] : []);
+  const { originOf } = useArtistOrigins(
+    concert ? [concert.artist] : [],
+    concert?.genre ? { [concert.artist]: concert.genre } : undefined,
+  );
   const origin = concert ? originOf(concert.artist) : null;
 
   // Merge stored openers with any same-date/same-venue concerts logged as a
