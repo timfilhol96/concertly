@@ -159,7 +159,7 @@ function Insights() {
   if (friendId && (!isFriend || !friendProfile)) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Not available</h1>
+        <h1 className="font-display text-3xl font-semibold">Not available</h1>
         <p className="mt-3 text-sm text-muted-foreground">You aren't friends with this user.</p>
         <Link to="/friends" className={ctaClass({}, "mt-6")}>
           Back to Friends
@@ -174,7 +174,7 @@ function Insights() {
     : "The patterns behind your live music life: when you go out, who you can't get enough of, and what genres own your calendar.";
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+    <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       {friendProfile && (
         <Link
           to="/friend/$id"
@@ -197,7 +197,7 @@ function Insights() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-card p-4">
         <div>
           <p className="eyebrow text-muted-foreground">Viewing</p>
-          <p className="font-display text-lg font-extrabold">{scopeLabel}</p>
+          <p className="font-display text-lg font-semibold">{scopeLabel}</p>
           <p className="text-[11px] text-muted-foreground">
             {year === "all"
               ? "Your whole history: the artists you keep coming back to, and how your years compare"
@@ -339,7 +339,7 @@ function Insights() {
                 key={g.name}
                 type="button"
                 onClick={() => handleGenreClick(g.name)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 transition hover:bg-surface-3 hover:ring-1 hover:ring-hairline"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 transition hover:bg-surface-3 hover:ring-1 hover:ring-hairline"
                 title={`${plural(g.artists, "artist")} · ${plural(g.count, "show")} (${g.pct}%) · click to view`}
               >
                 <span
@@ -480,7 +480,7 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-pink to-brand"
+                        className="h-full rounded-full bg-brand/70"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -515,7 +515,7 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-teal to-brand"
+                        className="h-full rounded-full bg-brand/70"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -526,7 +526,7 @@ function Insights() {
           )}
         </ChartCard>
 
-        <ChartCard className="lg:col-span-2" title="Top venues by shows" subtitle={scopeLabel}>
+        <ChartCard title="Top venues by shows" subtitle={scopeLabel}>
           {topVenues.length === 0 ? (
             <p className="text-sm text-muted-foreground">No venues logged yet.</p>
           ) : (
@@ -550,7 +550,7 @@ function Insights() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-brand to-teal"
+                        className="h-full rounded-full bg-brand/70"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -609,7 +609,7 @@ function YearChip({
       type="button"
       onClick={onClick}
       className={
-        "rounded-full px-3 py-1.5 text-xs font-semibold transition " +
+        "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors " +
         (active
           ? "bg-foreground text-background"
           : "border border-hairline bg-surface text-muted-foreground hover:text-foreground hover:bg-surface-2")
@@ -636,7 +636,7 @@ function StreakCard({
   return (
     <div className="relative overflow-hidden rounded-2xl border border-hairline bg-card p-5">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-4xl font-extrabold leading-tight">{value}</p>
+      <p className="mt-2 font-display text-3xl font-semibold leading-tight">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
       <div
         className={`pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-gradient-to-br ${ring} to-transparent blur-2xl`}
@@ -662,7 +662,7 @@ function ChartCard({
     <section className={"rounded-3xl border border-hairline bg-card p-6 md:p-7 " + className}>
       <header className="mb-5 flex items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold">{title}</h2>
+          <h2 className="font-display text-xl font-semibold">{title}</h2>
           {subtitle && (
             <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
               {subtitle}
@@ -686,7 +686,7 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
     <section className="mt-10 rounded-3xl border border-hairline bg-card p-6 md:p-8">
       <div className="mb-6 flex items-end justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold">Spend</h2>
+          <h2 className="font-display text-2xl font-semibold">Spend</h2>
           <p className="text-xs text-muted-foreground">
             Based on {plural(s.count, "show")} with a ticket price logged.
           </p>
@@ -716,7 +716,7 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-brand to-pink"
+                      className="h-full rounded-full bg-brand/70"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -734,7 +734,7 @@ function SpendStat({ label, value, sub }: { label: string; value: string; sub?: 
   return (
     <div className="rounded-2xl border border-hairline bg-surface p-4">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-1.5 font-display text-2xl font-extrabold">{value}</p>
+      <p className="mt-1.5 font-display text-2xl font-semibold">{value}</p>
       {sub && <p className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</p>}
     </div>
   );
@@ -982,7 +982,7 @@ function StatTile({ label, value, sub }: { label: string; value: string; sub?: s
   return (
     <div className="rounded-2xl border border-hairline bg-card p-5">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-4xl font-extrabold leading-tight">{value}</p>
+      <p className="mt-2 font-display text-3xl font-semibold leading-tight">{value}</p>
       {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
     </div>
   );

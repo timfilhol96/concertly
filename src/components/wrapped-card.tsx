@@ -55,7 +55,7 @@ export function WrappedStatCard({
       style={{ backgroundImage: theme.bg }}
     >
       <div className="p-8 pb-6 md:p-12 md:pb-8">
-        <h2 className="font-display text-3xl font-black leading-tight md:text-4xl">
+        <h2 className="font-display text-3xl font-semibold leading-tight md:text-3xl">
           My Concertly {data.year} wrapped
         </h2>
       </div>
@@ -81,7 +81,7 @@ export function WrappedStatCard({
                     {a.image ? (
                       <img src={a.image} alt={a.name} loading="lazy" className="h-6 w-6 shrink-0 rounded-full object-cover" />
                     ) : (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-current/20 text-[11px] font-black">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-current/20 text-[11px] font-semibold">
                         {a.name.slice(0, 1)}
                       </span>
                     )}
@@ -175,7 +175,7 @@ function CompactStat({
 }) {
   return (
     <div className="flex flex-col p-5 md:p-6">
-      <p className="font-display text-3xl font-black leading-none md:text-4xl">{value}</p>
+      <p className="font-display text-3xl font-semibold leading-none md:text-3xl">{value}</p>
       <p className="mt-1.5 text-xs font-bold uppercase tracking-widest opacity-80">{label}</p>
       {children && <div className="mt-3">{children}</div>}
     </div>

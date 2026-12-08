@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Wordmark } from "@/components/logo";
 import { ArrowRight, BarChart3, Calendar, Check, Music, Share2, Smartphone, Ticket, X } from "lucide-react";
 import { ctaClass } from "@/components/cta";
 import { SITE_URL } from "@/lib/site";
@@ -114,9 +115,9 @@ function BestConcertTrackers() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <header className="border-b border-hairline bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link to="/" className="font-display text-2xl font-extrabold tracking-tighter text-brand">
-            CONCERTLY
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-6">
+          <Link to="/" aria-label="Concertly home" className="inline-flex">
+            <Wordmark />
           </Link>
           <Link
             to="/auth"
@@ -146,7 +147,7 @@ function BestConcertTrackers() {
         </nav>
 
         <article>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h1 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
             Best concert tracker apps in 2026
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
@@ -166,7 +167,7 @@ function BestConcertTrackers() {
                 <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
                   <item.icon className="h-4 w-4" />
                 </div>
-                <h2 className="font-display text-base font-bold">{item.title}</h2>
+                <h2 className="font-display text-base font-semibold">{item.title}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
               </div>
             ))}
@@ -174,7 +175,7 @@ function BestConcertTrackers() {
 
           {/* Comparison table */}
           <section className="mt-16">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Concert tracker comparison</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">Concert tracker comparison</h2>
             <p className="mt-2 text-muted-foreground">
               We compared the leading apps across the features that matter most to live music fans.
             </p>
@@ -219,7 +220,7 @@ function BestConcertTrackers() {
 
           {/* App breakdowns */}
           <section className="mt-16 space-y-10">
-            <h2 className="font-display text-2xl font-bold tracking-tight">How each app works</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">How each app works</h2>
 
             <div className="space-y-8">
               <AppSection
@@ -258,7 +259,7 @@ function BestConcertTrackers() {
 
           {/* What to look for */}
           <section className="mt-16">
-            <h2 className="font-display text-2xl font-bold tracking-tight">What to look for in a concert tracker</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">What to look for in a concert tracker</h2>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {[
                 { icon: Ticket, title: "Fast show logging", body: "You should be able to add a show in seconds without typing every opener or song." },
@@ -273,7 +274,7 @@ function BestConcertTrackers() {
                     <item.icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="font-display font-bold">{item.title}</h3>
+                    <h3 className="font-display font-semibold">{item.title}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
                   </div>
                 </div>
@@ -283,7 +284,7 @@ function BestConcertTrackers() {
 
           {/* FAQ */}
           <section className="mt-16">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Frequently asked questions</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
             <dl className="mt-6 space-y-5">
               <div>
                 <dt className="font-semibold">What is the best app for tracking concerts I've attended?</dt>
@@ -320,7 +321,7 @@ function BestConcertTrackers() {
           <section className="mt-16">
             <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand/25 via-surface to-surface p-8 md:p-12">
               <div className="relative z-10 max-w-2xl">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+                <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
                   Start your live music archive
                 </h2>
                 <p className="mt-3 text-lg text-muted-foreground">
@@ -343,9 +344,9 @@ function BestConcertTrackers() {
       </main>
 
       <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
           <div>
-            <span className="font-display text-xl font-extrabold tracking-tighter text-brand">CONCERTLY</span>
+            <Wordmark />
             <p className="mt-1 text-xs text-muted-foreground">Made for the front row · © {new Date().getFullYear()}</p>
           </div>
           <div className="flex gap-6 text-xs text-muted-foreground">
@@ -374,7 +375,7 @@ function AppSection({
 }) {
   return (
     <div className="rounded-2xl border border-hairline bg-surface p-6">
-      <h3 className="font-display text-xl font-bold">{name}</h3>
+      <h3 className="font-display text-xl font-semibold">{name}</h3>
       <p className="mt-2 text-muted-foreground">{summary}</p>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Wordmark } from "@/components/logo";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -162,11 +163,11 @@ function AuthPage() {
     <main className="grid min-h-screen bg-background text-foreground md:grid-cols-2">
       {/* Left - visual side */}
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-hairline bg-surface p-12 md:flex">
-        <Link to="/" className="font-display text-3xl font-extrabold tracking-tighter text-foreground">
-          CONCERTLY
-        </Link>
+        <Link to="/" aria-label="Concertly home" className="inline-flex">
+            <Wordmark />
+          </Link>
         <div className="relative z-10">
-          <h2 className="font-display text-5xl font-black leading-[0.95] text-foreground">
+          <h2 className="font-display text-5xl font-semibold leading-[0.95] text-foreground">
             Track every show.
             <br />
             Discover your live music story.
@@ -182,10 +183,10 @@ function AuthPage() {
       {/* Right - form */}
       <section className="flex flex-col justify-center px-6 py-12 md:px-16">
         <div className="mx-auto w-full max-w-sm">
-          <Link to="/" className="mb-10 inline-block font-display text-2xl font-extrabold tracking-tighter text-brand md:hidden">
-            CONCERTLY
+          <Link to="/" aria-label="Concertly home" className="mb-10 inline-block  md:hidden">
+            <Wordmark />
           </Link>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+          <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
             {mode === "sign-in" ? "Welcome back." : mode === "sign-up" ? "Start your archive." : "Reset password."}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -209,7 +210,7 @@ function AuthPage() {
                   type="button"
                   onClick={signInWithGoogle}
                   disabled={loading}
-                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-full border border-hairline bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:opacity-60"
+                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-lg border border-hairline bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:opacity-60"
                 >
                   <GoogleIcon /> Continue with Google
                 </button>
@@ -271,7 +272,7 @@ function AuthPage() {
             <button
               type="submit"
               disabled={loading}
-              className={ctaClass({}, "mt-2 w-full py-3")}
+              className={ctaClass({ size: "lg" }, "mt-2 w-full")}
             >
               {loading ? "Just a sec…" : mode === "sign-in" ? "Sign in" : mode === "sign-up" ? "Create account" : "Send reset link"}
             </button>

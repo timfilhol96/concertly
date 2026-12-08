@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/friend/$id")({
     const router = useRouter();
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <h1 className="font-display text-2xl font-extrabold">Couldn't load this friend</h1>
+        <h1 className="font-display text-2xl font-semibold">Couldn't load this friend</h1>
         <button
           onClick={() => { reset(); router.invalidate(); }}
           className={ctaClass({}, "mt-6")}
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/friend/$id")({
   },
   notFoundComponent: () => (
     <main className="mx-auto max-w-2xl px-6 py-20 text-center">
-      <h1 className="font-display text-2xl font-extrabold">Friend not found</h1>
+      <h1 className="font-display text-2xl font-semibold">Friend not found</h1>
       <Link to="/friends" className="mt-6 inline-block text-sm font-bold text-brand">← Back to Friends</Link>
     </main>
   ),
@@ -69,7 +69,7 @@ function FriendDashboard() {
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
         <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Not available</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold">You aren't friends with this user</h1>
+        <h1 className="mt-2 font-display text-3xl font-semibold">You aren't friends with this user</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Send them a request to see their shows and stats.
         </p>
@@ -100,7 +100,7 @@ function FriendDashboard() {
   const firstName = profile.displayName.split(" ")[0];
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+    <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       <Link
         to="/friends"
         className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
@@ -129,20 +129,20 @@ function FriendDashboard() {
           <Link
             to="/shows"
             search={{ friendId: id }}
-            className="rounded-full border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
+            className="rounded-lg border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
           >
             Their shows →
           </Link>
           <Link
             to="/insights"
             search={{ friendId: id }}
-            className="rounded-full border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
+            className="rounded-lg border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
           >
             Their insights →
           </Link>
           <Link
             to="/friends"
-            className="rounded-full border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
+            className="rounded-lg border border-hairline bg-card px-4 py-2 text-xs font-bold hover:border-brand"
           >
             Compare with you →
           </Link>
@@ -152,7 +152,7 @@ function FriendDashboard() {
       {list.length === 0 ? (
         <div className="grid min-h-[280px] place-items-center rounded-3xl border border-dashed border-hairline bg-card/50 p-10 text-center">
           <div>
-            <p className="font-display text-xl font-extrabold">{firstName} hasn't logged any shows yet</p>
+            <p className="font-display text-xl font-semibold">{firstName} hasn't logged any shows yet</p>
             <p className="mt-2 text-sm text-muted-foreground">Their dashboard will fill in as they add gigs.</p>
           </div>
         </div>
@@ -169,7 +169,7 @@ function FriendDashboard() {
             <div className="relative overflow-hidden rounded-3xl border border-hairline bg-card p-8 md:col-span-2">
               <div className="mb-8 flex items-center justify-between">
                 <div>
-                  <h2 className="font-display text-2xl font-bold">Yearly Attendance</h2>
+                  <h2 className="font-display text-2xl font-semibold">Yearly Attendance</h2>
                   <p className="text-xs text-muted-foreground">{plural(yearShows, "show")} in {YEAR}</p>
                 </div>
               </div>
@@ -181,18 +181,18 @@ function FriendDashboard() {
                     title={`${m.label} ${YEAR}: ${plural(m.count, "show")}`}
                   >
                     <span className="eyebrow text-foreground/70">{m.label}</span>
-                    <span className="font-display text-xl font-extrabold">{m.count}</span>
+                    <span className="font-display text-xl font-semibold">{m.count}</span>
                   </div>
                 ))}
               </div>
-              <div className="pointer-events-none absolute right-6 top-4 font-display text-[10rem] font-black leading-none opacity-[0.04]">
+              <div className="pointer-events-none absolute right-6 top-4 font-display text-[10rem] font-semibold leading-none opacity-[0.04]">
                 {YEAR}
               </div>
             </div>
 
             <div className="flex flex-col justify-between rounded-3xl border border-hairline bg-card p-8">
               <div>
-                <h2 className="font-display text-2xl font-bold">Their #1 Artist</h2>
+                <h2 className="font-display text-2xl font-semibold">Their #1 Artist</h2>
                 {topArtists[0] ? (
                   <div className="mt-6 flex items-center gap-4">
                     {(() => {
@@ -200,7 +200,7 @@ function FriendDashboard() {
                       return c?.artistImageUrl ? (
                         <img src={c.artistImageUrl} alt={topArtists[0].name} className="h-16 w-16 flex-shrink-0 rounded-2xl object-cover" />
                       ) : (
-                        <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-teal font-display text-2xl font-black text-brand-foreground">
+                        <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-teal font-display text-2xl font-semibold text-brand-foreground">
                           {topArtists[0].name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                         </div>
                       );
@@ -222,7 +222,7 @@ function FriendDashboard() {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
             <div className="space-y-5 lg:col-span-3">
-              <h3 className="font-display text-xl font-bold">Recent Memories</h3>
+              <h3 className="font-display text-xl font-semibold">Recent Memories</h3>
               {recent.map((c) => (
               <ConcertCard
                   key={c.id}
@@ -297,7 +297,7 @@ function FriendDashboard() {
 
 function LoadingState() {
   return (
-    <main className="mx-auto max-w-7xl px-6 py-20">
+    <main className="mx-auto max-w-[1180px] px-6 py-20">
       <div className="animate-pulse space-y-6">
         <div className="h-12 w-72 rounded-xl bg-surface-2" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -315,7 +315,7 @@ function BigStat({ label, value, sub }: { label: string; value: number; sub?: st
   return (
     <div className="bg-card p-6 md:p-8">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-4xl font-extrabold md:text-5xl">{value.toLocaleString()}</p>
+      <p className="mt-2 font-display text-3xl font-semibold md:text-4xl">{value.toLocaleString()}</p>
       {sub && (
         <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
           <TrendingUp className="h-3 w-3" /> {sub}

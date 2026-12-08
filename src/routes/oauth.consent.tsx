@@ -83,7 +83,7 @@ function Consent() {
   return (
     <main className="grid min-h-screen place-items-center bg-background p-6 text-foreground">
       <div className="w-full max-w-md rounded-2xl border border-hairline bg-surface p-8 shadow-xl">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
           Connect {clientName} to Concertly
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">

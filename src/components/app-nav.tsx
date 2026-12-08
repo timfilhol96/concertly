@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
+import { Wordmark } from "@/components/logo";
 import { useColorScheme, type ColorScheme } from "@/lib/theme";
 
 const NEXT_SCHEME: Record<ColorScheme, ColorScheme> = {
@@ -43,7 +44,7 @@ function SchemeToggle() {
       onClick={() => setScheme(NEXT_SCHEME[scheme])}
       aria-label={`Colour scheme: ${scheme}. Switch to ${NEXT_SCHEME[scheme]}.`}
       title={`Theme: ${scheme}`}
-      className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+      className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
     >
       <Icon className="h-4 w-4" />
     </button>
@@ -52,7 +53,7 @@ function SchemeToggle() {
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/shows", label: "My Shows" },
+  { to: "/shows", label: "My shows" },
   { to: "/insights", label: "Insights" },
   { to: "/friends", label: "Friends" },
   { to: "/wrapped", label: "Wrapped" },
@@ -94,10 +95,10 @@ export function AppNav() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-hairline bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-8">
-          <Link to="/dashboard" className="font-display text-2xl font-extrabold tracking-tighter text-brand">
-            CONCERTLY
+          <Link to="/dashboard" aria-label="Concertly home">
+            <Wordmark />
           </Link>
           <div className="hidden items-center gap-6 md:flex">
             {NAV.map((n) => {
@@ -119,18 +120,15 @@ export function AppNav() {
             })}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <SchemeToggle />
-          <Link
-            to="/add"
-            className={ctaClass({}, "hidden md:inline-flex")}
-          >
-            <Plus className="h-4 w-4" />
-            Log Show
+          <Link to="/add" className={ctaClass({ size: "sm" }, "hidden md:inline-flex")}>
+            <Plus className="h-3.5 w-3.5" />
+            Log a show
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-xs font-bold outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-ring"
+              className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-semibold outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Account menu"
             >
               {avatarUrl ? (
@@ -139,18 +137,18 @@ export function AppNav() {
                 initials
               )}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl p-0">
+            <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-xl p-0">
               <DropdownMenuLabel className="border-b border-hairline px-4 py-3 font-normal">
                 <p className="truncate text-sm font-semibold">{profile?.displayName}</p>
                 <p className="truncate text-xs text-muted-foreground">{profile?.email}</p>
               </DropdownMenuLabel>
               <div className="p-1.5">
-                <DropdownMenuItem asChild className="rounded-xl px-3 py-2.5">
+                <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
                   <Link to="/profile">
                     <User className="h-3.5 w-3.5" /> View profile
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={signOut} className="rounded-xl px-3 py-2.5">
+                <DropdownMenuItem onSelect={signOut} className="rounded-lg px-3 py-2">
                   <LogOut className="h-3.5 w-3.5" /> Sign out
                 </DropdownMenuItem>
               </div>
@@ -194,9 +192,9 @@ export function MobileTabBar() {
           <Link
             to="/add"
             aria-label="Log a show"
-            className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-brand text-brand-foreground shadow-lg glow-brand transition-transform active:scale-95"
+            className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-brand-foreground transition-colors active:bg-brand/90"
           >
-            <Plus className="h-6 w-6" />
+            <Plus className="h-5 w-5" />
           </Link>
         </div>
         {MOBILE_TABS_RIGHT.map(tab)}
@@ -210,9 +208,9 @@ export function MobileTabBar() {
             <MoreHorizontal className={cn("h-5 w-5", moreActive && "text-brand")} />
             More
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="end" sideOffset={12} className="w-48 rounded-2xl p-1.5">
+          <DropdownMenuContent side="top" align="end" sideOffset={12} className="w-48 rounded-xl p-1.5">
             {MOBILE_MORE.map((n) => (
-              <DropdownMenuItem key={n.to} asChild className="rounded-xl px-3 py-2.5">
+              <DropdownMenuItem key={n.to} asChild className="rounded-lg px-3 py-2">
                 <Link to={n.to}>
                   <n.icon className="h-4 w-4" />
                   {n.label}

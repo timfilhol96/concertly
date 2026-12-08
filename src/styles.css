@@ -8,11 +8,12 @@
  * Concertly design system - dark-first and sober.
  * Graphite surfaces, off-white text, one dusty violet accent.
  *
- * Corner radius scale:
- *   rounded-3xl  page-level panels and hero blocks
- *   rounded-2xl  cards nested inside a panel, dialogs, menus
- *   rounded-xl   controls: inputs, list rows, thumbnails, small tiles
- *   rounded-full buttons (see components/cta.ts), chips, avatars
+ * Corner radius scale (kept small and close together, like Spinsight):
+ *   rounded-3xl  page-level panels (18px)
+ *   rounded-2xl  cards nested inside a panel, dialogs, menus (16px)
+ *   rounded-xl   inputs, list rows, thumbnails, small tiles (14px)
+ *   rounded-lg   buttons (see components/cta.ts) (12px)
+ *   rounded-full chips, avatars
  */
 
 @theme inline {
@@ -24,8 +25,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 6px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -66,7 +67,7 @@
 }
 
 :root {
-  --radius: 1rem;
+  --radius: 0.75rem;
 
   /* House lights down: graphite and ticket-stock off-white, one dusty violet
      accent. Sober like Spinsight's walnut room; colour comes from the artists'
@@ -192,7 +193,8 @@
 
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  font-optical-sizing: auto;
 }
 
 /* Small uppercase label above a stat or section ("SHOWS IN 2026"), set in
@@ -268,11 +270,8 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Every page-level panel and card gets the same soft depth. */
-.bg-card.rounded-3xl,
-.bg-card.rounded-2xl {
-  box-shadow: var(--lift);
-}
+/* Panels stay flat: a hairline border on the card colour, like Spinsight.
+   Depth (the lift utility) is kept for artwork. */
 
 @media (prefers-reduced-motion: reduce) {
   .animate-reveal,

@@ -29,7 +29,7 @@ function PrivacyPage() {
     <main className="mx-auto max-w-3xl px-6 py-12 md:py-16">
       <div className="mb-10">
         <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Legal</p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight md:text-5xl">
           Privacy Policy
         </h1>
         <p className="mt-4 text-sm text-muted-foreground">
@@ -119,7 +119,7 @@ function PrivacyPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-8 rounded-2xl border border-hairline bg-card p-6">
-      <h2 className="mb-3 font-display text-lg font-bold">{title}</h2>
+      <h2 className="mb-3 font-display text-lg font-semibold">{title}</h2>
       <div className="space-y-2 text-sm leading-relaxed">{children}</div>
     </section>
   );

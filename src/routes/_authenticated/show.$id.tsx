@@ -84,7 +84,7 @@ function ShowDetail() {
   if (!concert) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Show not found</h1>
+        <h1 className="font-display text-3xl font-semibold">Show not found</h1>
         <p className="mt-2 text-muted-foreground">It may have been deleted.</p>
         <Link to="/shows" className={ctaClass({}, "mt-6")}>
           Back to my shows
@@ -119,14 +119,14 @@ function ShowDetail() {
             <img
               src={concert.artistImageUrl}
               alt={concert.artist}
-              className="h-24 w-24 flex-shrink-0 rounded-2xl object-cover md:h-32 md:w-32"
+              className="lift h-24 w-24 flex-shrink-0 rounded-xl object-cover md:h-32 md:w-32"
             />
           ) : null}
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand">
+            <p className="eyebrow text-muted-foreground">
               {d.toLocaleString("en", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
             </p>
-            <h1 className="mt-2 font-display text-5xl font-extrabold leading-[0.95] tracking-tight md:text-7xl">
+            <h1 className="mt-2 font-display text-4xl font-semibold leading-[0.95] tracking-tight md:text-5xl">
               {concert.artist}
             </h1>
             {concert.tour && (
@@ -138,7 +138,7 @@ function ShowDetail() {
           <Link
             to="/add"
             search={{ id: concert.id }}
-            className="inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2.5 text-sm font-semibold hover:bg-surface-2"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline px-4 py-2.5 text-sm font-semibold hover:bg-surface-2"
           >
             <Pencil className="h-4 w-4" /> Edit
           </Link>
@@ -146,7 +146,7 @@ function ShowDetail() {
             type="button"
             onClick={() => setConfirmDelete(true)}
             disabled={del.isPending}
-            className="inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" /> Delete
           </button>
@@ -164,7 +164,7 @@ function ShowDetail() {
         <article className="space-y-8">
           <div className="rounded-3xl border border-hairline bg-card p-6 md:p-8">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+              <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
                 <Music className="h-4 w-4 text-brand" /> Setlist
               </h2>
               {setlist.length ? (
@@ -182,11 +182,11 @@ function ShowDetail() {
                 ))}
               </div>
             ) : setlist.length ? (
-              <ol className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <ol className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {setlist.map((song, i) => (
                   <li
                     key={`${song}-${i}`}
-                    className="flex items-baseline gap-3 rounded-xl border border-hairline bg-surface/50 px-3 py-2"
+                    className="flex items-baseline gap-3 border-b border-hairline py-2.5"
                   >
                     <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
                     <span className="truncate text-sm">{song}</span>
@@ -202,7 +202,7 @@ function ShowDetail() {
 
           {openerSetlists.length ? (
             <div className="rounded-3xl border border-hairline bg-card p-6 md:p-8">
-              <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+              <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
                 <Users className="h-4 w-4 text-brand" /> Opener setlists
               </h2>
               <div className="mt-6 space-y-5">
@@ -285,7 +285,7 @@ function Tile({
       <div className="flex items-center gap-2 eyebrow text-muted-foreground">
         <Icon className="h-3 w-3" /> {label}
       </div>
-      <p className={"mt-2 font-display text-2xl font-extrabold leading-tight " + (accent ? "text-brand" : "")}>
+      <p className="mt-2 font-display text-2xl font-semibold leading-tight">
         {value}
       </p>
       {sub && <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p>}
@@ -407,7 +407,7 @@ function SpotifyPlaylistButton({
     return (
       <Link
         to="/profile"
-        className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-surface-2"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-surface-2"
         title="Connect Spotify on your profile"
       >
         <ListMusic className="h-3.5 w-3.5" /> Connect Spotify
@@ -428,7 +428,7 @@ function SpotifyPlaylistButton({
             void startMatching();
           }
         }}
-        className="inline-flex items-center gap-1.5 rounded-full bg-spotify px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-90"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-spotify px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-90"
       >
         <ListMusic className="h-3.5 w-3.5" /> Spotify playlist
       </button>
@@ -442,7 +442,7 @@ function SpotifyPlaylistButton({
             className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl border border-hairline bg-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-xl font-bold">Create Spotify playlist</h3>
+            <h3 className="font-display text-xl font-semibold">Create Spotify playlist</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Check each song's match before the private playlist is created.
             </p>
@@ -474,7 +474,7 @@ function SpotifyPlaylistButton({
                   <button
                     type="button"
                     onClick={() => void startMatching()}
-                    className="rounded-full border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
+                    className="rounded-lg border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
                   >
                     Try again
                   </button>
@@ -520,7 +520,7 @@ function SpotifyPlaylistButton({
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={creating}
-                className="rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+                className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -528,7 +528,7 @@ function SpotifyPlaylistButton({
                 type="button"
                 onClick={onCreate}
                 disabled={creating || !canCreate}
-                className="rounded-full bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
+                className="rounded-lg bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
               >
                 {creating ? "Creating…" : `Create playlist${uris.length ? ` (${uris.length})` : ""}`}
               </button>
@@ -650,7 +650,7 @@ function TrackSearch({
         />
         <button
           type="submit"
-          className="rounded-full border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
+          className="rounded-lg border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
         >
           Search
         </button>
@@ -718,7 +718,7 @@ function MediaSection({ concertId }: { concertId: string }) {
   return (
     <div className="rounded-3xl border border-hairline bg-card p-6 md:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+        <h2 className="flex items-center gap-2 font-display text-xl font-semibold">
           <ImagePlus className="h-4 w-4 text-brand" /> Photos & videos
         </h2>
         <button

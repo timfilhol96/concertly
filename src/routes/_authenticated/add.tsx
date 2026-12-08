@@ -518,7 +518,7 @@ function AddShow() {
   if (editNotFound) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-20 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Show not found</h1>
+        <h1 className="font-display text-3xl font-semibold">Show not found</h1>
         <p className="mt-3 text-muted-foreground">
           This show either doesn't exist or belongs to someone else.
         </p>
@@ -649,12 +649,12 @@ function AddShow() {
             </p>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {openers?.map((o) => (
-                <span key={o} className="rounded-full border border-hairline px-3 py-1 text-xs">
+                <span key={o} className="rounded-lg border border-hairline px-3 py-1 text-xs">
                   opener · {o}
                 </span>
               ))}
               {songsSeen ? (
-                <span className="rounded-full border border-hairline px-3 py-1 text-xs">
+                <span className="rounded-lg border border-hairline px-3 py-1 text-xs">
                   {songsSeen} songs played
                 </span>
               ) : null}
@@ -841,7 +841,7 @@ function AddShow() {
                   <button
                     type="button"
                     onClick={() => setVenueConflict(null)}
-                    className="rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+                    className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2"
                   >
                     Keep mine
                   </button>
@@ -909,7 +909,7 @@ function AddShow() {
           </label>
           <div className="rounded-2xl border border-hairline bg-surface p-5">
             <div className="flex items-baseline justify-between">
-              <span className="font-display text-5xl font-extrabold text-brand">
+              <span className="font-display text-4xl font-semibold text-brand">
                 {rating.toFixed(1)}
               </span>
               <span className="text-xs text-muted-foreground">/ 10</span>
@@ -946,7 +946,7 @@ function AddShow() {
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={del.isPending}
-                className="inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
               >
                 <Trash2 className="h-4 w-4" /> {del.isPending ? "Deleting…" : "Delete"}
               </button>
@@ -956,7 +956,7 @@ function AddShow() {
             <button
               type="button"
               onClick={() => nav({ to: "/shows" })}
-              className="rounded-full px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              className="rounded-lg px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
@@ -1178,7 +1178,7 @@ function ArtistPickerModal({
         className="w-full max-w-md rounded-2xl border border-hairline bg-card p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-display text-lg font-bold">{title}</h2>
+        <h2 className="font-display text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
         <ul className="mt-4 max-h-80 space-y-1 overflow-auto">
           {options.map((a) => (
@@ -1211,7 +1211,7 @@ function ArtistPickerModal({
           <button
             type="button"
             onClick={() => onPick(null)}
-            className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
           >
             Cancel
           </button>

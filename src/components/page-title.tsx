@@ -20,7 +20,7 @@ export function PageTitle({
       {eyebrow && <p className={cn("eyebrow text-muted-foreground", eyebrowClassName)}>{eyebrow}</p>}
       <h1
         className={cn(
-          "font-display text-4xl font-extrabold tracking-tight md:text-5xl",
+          "font-display text-3xl font-semibold tracking-tight md:text-4xl",
           eyebrow && "mt-1",
         )}
       >

@@ -40,11 +40,11 @@ const MIN_RECENT = 4;
 const MAX_RECENT = 12;
 
 function heatColor(count: number, max: number): string {
-  if (count === 0) return "bg-surface-2";
+  if (count === 0) return "bg-surface-2/60 text-muted-foreground";
   const ratio = max ? count / max : 0;
-  if (ratio < 0.34) return "bg-brand/40";
-  if (ratio < 0.67) return "bg-brand/70";
-  return "bg-brand";
+  if (ratio < 0.34) return "bg-brand/15";
+  if (ratio < 0.67) return "bg-brand/30";
+  return "bg-brand/50";
 }
 
 function Dashboard() {
@@ -116,7 +116,7 @@ function Dashboard() {
   } = derived!;
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+    <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       <div className="mb-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
         <PageTitle
           eyebrow="Welcome back"
@@ -150,7 +150,7 @@ function Dashboard() {
           <p className="flex items-center gap-1.5 eyebrow text-muted-foreground">
             <Users className="h-3 w-3" /> Friends
           </p>
-          <p className="mt-2 font-display text-4xl font-extrabold md:text-5xl">
+          <p className="mt-2 font-display text-3xl font-semibold md:text-4xl">
             {friendCount.toLocaleString()}
           </p>
           <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -164,7 +164,7 @@ function Dashboard() {
         <div className="relative overflow-hidden rounded-3xl border border-hairline bg-card p-8 md:col-span-2">
           <div className="mb-8 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-2xl font-bold">Yearly Attendance</h2>
+              <h2 className="font-display text-xl font-semibold">Shows by month</h2>
               <p className="text-xs text-muted-foreground">
                 {plural(yearShows, "show")} in {YEAR} · click a month to see them
               </p>
@@ -177,13 +177,13 @@ function Dashboard() {
                   type="button"
                   disabled={m.count === 0}
                   onClick={() => nav({ to: "/shows", search: { month: m.key } })}
-                  className={`group flex aspect-square flex-col items-center justify-center rounded-xl ${heatColor(m.count, maxMonth)} transition-transform hover:scale-105 disabled:cursor-default disabled:hover:scale-100`}
+                  className={`group flex aspect-square flex-col items-center justify-center rounded-lg ${heatColor(m.count, maxMonth)} transition-colors hover:ring-1 hover:ring-foreground/20 disabled:cursor-default disabled:hover:ring-0`}
                   aria-label={`${m.label} ${YEAR}: ${plural(m.count, "show")}. View shows`}
                 >
-                  <span className="eyebrow text-foreground/70">
+                  <span className="font-mono text-[10px] uppercase tracking-wider opacity-70">
                     {m.label}
                   </span>
-                  <span className="font-display text-xl font-extrabold">{m.count}</span>
+                  <span className="font-display text-lg font-semibold">{m.count}</span>
                 </button>
               </IconTip>
             ))}
@@ -191,21 +191,18 @@ function Dashboard() {
           <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
             <span>Quiet</span>
             <div className="flex gap-1">
-              <div className="h-3 w-3 rounded-sm bg-surface-2" />
-              <div className="h-3 w-3 rounded-sm bg-brand/40" />
-              <div className="h-3 w-3 rounded-sm bg-brand/70" />
-              <div className="h-3 w-3 rounded-sm bg-brand" />
+              <div className="h-3 w-3 rounded-sm bg-surface-2/60" />
+              <div className="h-3 w-3 rounded-sm bg-brand/15" />
+              <div className="h-3 w-3 rounded-sm bg-brand/30" />
+              <div className="h-3 w-3 rounded-sm bg-brand/50" />
             </div>
             <span>Packed</span>
-          </div>
-          <div className="pointer-events-none absolute right-6 top-4 font-display text-[10rem] font-black leading-none opacity-[0.04]">
-            {YEAR}
           </div>
         </div>
 
         <div className="flex flex-col justify-between rounded-3xl border border-hairline bg-card p-8">
           <div>
-            <h2 className="font-display text-2xl font-bold">Your #1 Artist</h2>
+            <h2 className="font-display text-xl font-semibold">Most seen artist</h2>
             {topArtists[0] ? (
               <div className="mt-6 flex items-center gap-4">
                 {(() => {
@@ -219,7 +216,7 @@ function Dashboard() {
                       className="h-16 w-16 flex-shrink-0 rounded-2xl object-cover"
                     />
                   ) : (
-                    <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-brand font-display text-2xl font-black text-brand-foreground">
+                    <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-2xl bg-brand font-display text-2xl font-semibold text-brand-foreground">
                       {topArtists[0].name
                         .split(" ")
                         .map((w) => w[0])
@@ -284,7 +281,7 @@ function Dashboard() {
                   <p className="eyebrow text-brand">
                     {plural(yearsAgo, "year")} ago
                   </p>
-                  <h3 className="mt-1 truncate font-display text-lg font-bold">{c.artist}</h3>
+                  <h3 className="mt-1 truncate font-display text-lg font-semibold">{c.artist}</h3>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {c.venue} · {c.city}
                   </p>
@@ -298,7 +295,7 @@ function Dashboard() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
         <div className="flex flex-col gap-5 lg:col-span-3">
           <div className="flex items-end justify-between">
-            <h3 className="font-display text-xl font-bold">Recent Memories</h3>
+            <h3 className="font-display text-xl font-semibold">Recent shows</h3>
             <Link to="/shows" className="text-xs font-semibold text-brand hover:underline">
               View all →
             </Link>
@@ -324,7 +321,7 @@ function Dashboard() {
         </div>
 
         <aside ref={asideRef} className="space-y-10 self-start">
-          <Panel title="Top Genres">
+          <Panel title="Top genres">
             <div className="space-y-3">
               {genres.slice(0, 5).map((g, i) => (
                 <div key={g.name} className="space-y-1.5">
@@ -358,7 +355,7 @@ function Dashboard() {
             <p className="eyebrow text-brand">
               {YEAR} Wrapped
             </p>
-            <h3 className="mt-1 font-display text-xl font-bold">
+            <h3 className="mt-1 font-display text-xl font-semibold">
               Your year in concerts is ready.
             </h3>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -386,7 +383,7 @@ function Dashboard() {
                             : "border-hairline bg-surface/40 opacity-60",
                         )}
                       >
-                        <span className="text-lg leading-none">{b.icon}</span>
+                        <span className={cn("text-lg leading-none", !b.earned && "grayscale")}>{b.icon}</span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-foreground">{b.label}</p>
                           <p className="truncate text-muted-foreground">
@@ -402,7 +399,7 @@ function Dashboard() {
                       </li>
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-[220px] space-y-1 p-3">
-                      <p className="flex items-center gap-1.5 font-display text-sm font-bold">
+                      <p className="flex items-center gap-1.5 font-display text-sm font-semibold">
                         <span>{b.icon}</span>
                         <span>{b.label}</span>
                       </p>
@@ -425,7 +422,7 @@ function Dashboard() {
             </TooltipProvider>
           </Panel>
 
-          <Panel title="Top Venues">
+          <Panel title="Top venues">
             <ul className="space-y-3">
               {topVenues.map((v, i) => (
                 <li key={v.name} className="flex items-center gap-3">
@@ -441,7 +438,7 @@ function Dashboard() {
             </ul>
           </Panel>
 
-          <Panel title="Top Cities">
+          <Panel title="Top cities">
             <ul className="space-y-3">
               {topCities.map((v, i) => (
                 <li key={v.name} className="flex items-center gap-3">
@@ -464,7 +461,7 @@ function Dashboard() {
 
 function LoadingState() {
   return (
-    <main className="mx-auto max-w-7xl px-6 py-20">
+    <main className="mx-auto max-w-[1180px] px-6 py-20">
       <div className="animate-pulse space-y-6">
         <div className="h-12 w-72 rounded-xl bg-surface-2" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -482,7 +479,7 @@ function EmptyState({ name }: { name: string }) {
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 text-center">
       <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Welcome</p>
-      <h1 className="mt-2 font-display text-5xl font-extrabold tracking-tight md:text-6xl">
+      <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight md:text-5xl">
         Hi {name.split(" ")[0]}. <span className="gradient-text">Log your first show.</span>
       </h1>
       <p className="mt-4 max-w-md text-muted-foreground">
@@ -508,13 +505,12 @@ function Stat({
   value: string;
   accent: "brand" | "teal" | "pink";
 }) {
-  const color = accent === "brand" ? "text-brand" : accent === "teal" ? "text-teal" : "text-pink";
   return (
-    <div className="rounded-2xl border border-hairline bg-surface/60 p-4">
+    <div className="rounded-xl border border-hairline bg-card px-4 py-3">
       <p className="mb-1 flex items-center gap-1 eyebrow text-muted-foreground">
         {accent === "pink" && <Clock className="h-3 w-3" />} {label}
       </p>
-      <p className={"font-display text-2xl font-extrabold " + color}>{value}</p>
+      <p className="font-display text-2xl font-semibold">{value}</p>
     </div>
   );
 }
@@ -525,7 +521,7 @@ function BigStat({ label, value, sub }: { label: string; value: number; sub?: st
       <p className="eyebrow text-muted-foreground">
         {label}
       </p>
-      <p className="mt-2 font-display text-4xl font-extrabold md:text-5xl">
+      <p className="mt-2 font-display text-3xl font-semibold md:text-4xl">
         {value.toLocaleString()}
       </p>
       {sub && (
@@ -600,7 +596,7 @@ function RecentMemories({
   }, [desktop, count, items.length, asideRef]);
 
   return (
-    <div ref={listRef} className="flex flex-1 flex-col justify-between gap-5">
+    <div ref={listRef} className="flex flex-1 flex-col gap-2">
       {items.slice(0, count)}
     </div>
   );
@@ -609,7 +605,7 @@ function RecentMemories({
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <h3 className="mb-4 eyebrow text-muted-foreground">
         {title}
       </h3>
       {children}
@@ -649,42 +645,42 @@ export function ConcertCard({
   return (
     <article
       className={cn(
-        "group rounded-2xl border border-hairline bg-card/60 p-5",
-        !isReadOnly && "transition-colors hover:border-brand/30",
+        "group rounded-xl border border-hairline bg-card p-3",
+        !isReadOnly && "transition-colors hover:bg-surface-2",
       )}
     >
-      <div className="flex flex-col gap-5 md:flex-row">
-        <div className="grid w-full flex-shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand/30 via-surface-2 to-surface-2 md:h-32 md:w-32">
+      <div className="flex gap-4">
+        <div className="grid h-16 w-16 flex-shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 lift">
           {thumbUrl ? (
             <img src={thumbUrl} alt={`${artist} memory`} className="h-full w-full object-cover" />
           ) : imageUrl ? (
             <img src={imageUrl} alt={artist} className="h-full w-full object-cover" />
           ) : (
-            <div className="py-6 text-center md:py-0">
-              <p className="font-display text-3xl font-black leading-none">{d.getDate()}</p>
-              <p className="mt-1 eyebrow text-muted-foreground">
+            <div className="text-center">
+              <p className="font-display text-xl font-semibold leading-none">{d.getDate()}</p>
+              <p className="mt-0.5 font-mono text-[9px] uppercase text-muted-foreground">
                 {d.toLocaleString("en", { month: "short" })} {d.getFullYear()}
               </p>
             </div>
           )}
         </div>
-        <div className="flex-grow">
+        <div className="min-w-0 flex-grow self-center">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="font-display text-2xl font-bold leading-tight">
+            <div className="min-w-0">
+              <h3 className="truncate font-display text-lg font-semibold leading-tight">
                 {artist}
-                {tour && <span className="text-muted-foreground"> · {tour}</span>}
+                {tour && <span className="font-sans text-sm font-normal text-muted-foreground"> · {tour}</span>}
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">
                 {venue} · {city}
               </p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                {dateLabel}
-              </p>
             </div>
-            <div className="flex flex-shrink-0 items-center gap-1 rounded-full border border-hairline bg-surface-2 px-3 py-1.5">
-              <Star className="h-3.5 w-3.5 fill-teal text-teal" />
-              <span className="text-xs font-bold">{rating.toFixed(1)}</span>
+            <div className="flex-shrink-0 text-right">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{dateLabel}</p>
+              <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold">
+                <Star className="h-3 w-3 fill-current text-muted-foreground" />
+                {rating.toFixed(1)}
+              </p>
             </div>
           </div>
           {notes && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{notes}</p>}
@@ -694,7 +690,7 @@ export function ConcertCard({
                 <MediaThumb key={m.path} path={m.path} kind={m.kind} />
               ))}
               {media.length > 5 && (
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-surface-2 text-[11px] font-bold text-muted-foreground">
+                <span className="grid h-12 w-12 place-items-center rounded-lg bg-surface-2 text-[11px] font-bold text-muted-foreground">
                   +{media.length - 5}
                 </span>
               )}

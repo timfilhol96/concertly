@@ -70,7 +70,7 @@ function SharedWrapped() {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 text-center">
         <p className="text-xs font-bold uppercase tracking-widest text-brand">Concertly Wrapped</p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight">
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">
           This Wrapped link is missing data.
         </h1>
         <Link to="/" className={ctaClass({ size: "lg" }, "mt-6")}>
@@ -91,7 +91,7 @@ function SharedWrapped() {
       {!cardOnly && (
         <>
           <p className="text-xs font-bold uppercase tracking-widest text-brand">Concertly Wrapped</p>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight md:text-6xl">
+          <h1 className="font-display text-4xl font-semibold tracking-tight md:text-6xl">
             {p.year} · {p.user ?? "A fan"}
           </h1>
         </>
@@ -152,8 +152,8 @@ function SharedWrapped() {
                     <ol className="mt-4 space-y-3">
                       {p.topGenres.map((g, i) => (
                         <li key={g.name} className="flex items-baseline gap-3">
-                          <span className="font-display text-2xl font-black text-brand">{i + 1}</span>
-                          <span className="font-display text-xl font-extrabold">{g.name}</span>
+                          <span className="font-display text-2xl font-semibold text-brand">{i + 1}</span>
+                          <span className="font-display text-xl font-semibold">{g.name}</span>
                           <span className="ml-auto text-xs text-muted-foreground">
                             {plural(g.count, "show")} · {g.pct}%
                           </span>
@@ -169,7 +169,7 @@ function SharedWrapped() {
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {p.discoveredGenres.map((gen) => (
-                        <span key={gen} className="rounded-full border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
+                        <span key={gen} className="rounded-lg border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
                           {gen}
                         </span>
                       ))}
@@ -193,7 +193,7 @@ function SharedWrapped() {
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {p.newArtists.map((a) => (
-                      <span key={a} className="rounded-full border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
+                      <span key={a} className="rounded-lg border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold">
                         {a}
                       </span>
                     ))}
@@ -248,7 +248,7 @@ function SharedWrapped() {
           )}
 
           <div className="mt-10 rounded-3xl border border-hairline bg-card p-8 text-center">
-            <h3 className="font-display text-2xl font-bold">Track your own live year.</h3>
+            <h3 className="font-display text-2xl font-semibold">Track your own live year.</h3>
             <p className="mt-2 text-muted-foreground">Log every show on Concertly and get your own Wrapped.</p>
             <Link
               to="/"
@@ -266,7 +266,7 @@ function SharedWrapped() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-10">
-      <h2 className="mb-4 font-display text-2xl font-bold tracking-tight md:text-3xl">{title}</h2>
+      <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight md:text-3xl">{title}</h2>
       {children}
     </section>
   );
@@ -276,7 +276,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white/15 p-4 backdrop-blur">
       <p className="eyebrow opacity-80">{label}</p>
-      <p className="mt-1 font-display text-2xl font-black md:text-3xl">{value}</p>
+      <p className="mt-1 font-display text-2xl font-semibold md:text-3xl">{value}</p>
     </div>
   );
 }
@@ -296,7 +296,7 @@ function Card({
   return (
     <div className="relative overflow-hidden rounded-3xl border border-hairline bg-card p-8">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-4xl">{value}</p>
+      <p className="mt-3 font-display text-3xl font-semibold leading-tight md:text-4xl">{value}</p>
       {sub && <p className="mt-2 text-xs text-muted-foreground">{sub}</p>}
       <div
         className={`pointer-events-none absolute -right-16 -bottom-16 h-48 w-48 rounded-full bg-gradient-to-br ${ring} to-transparent blur-2xl`}
@@ -309,7 +309,7 @@ function Milestone({ label, show }: { label: string; show: NonNullable<SharePayl
   return (
     <div className="rounded-3xl border border-hairline bg-card p-8">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="mt-3 font-display text-2xl font-extrabold">{show.artist}</p>
+      <p className="mt-3 font-display text-2xl font-semibold">{show.artist}</p>
       <p className="mt-1 text-sm text-muted-foreground">
         {show.date ? new Date(show.date).toLocaleDateString("en", { dateStyle: "medium" }) : ""}
         {show.venue ? ` · ${show.venue}` : ""}
