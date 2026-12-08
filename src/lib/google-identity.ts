@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/site";
+
 // Google Identity Services (GIS) sign-in.
 //
 // Google's own button signs the user in with a popup and hands back an ID
@@ -10,6 +12,19 @@
 // "Authorized JavaScript origins".
 
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+
+// Google only renders its button on origins registered on the OAuth client,
+// and refuses everywhere else with "Error 400: origin_mismatch". Vercel
+// preview URLs change per branch and Google takes no wildcards, so anywhere
+// but these origins sign-in uses Supabase's redirect flow instead.
+// VITE_GOOGLE_ORIGINS can add more, comma-separated.
+export function googleButtonAllowed(origin: string): boolean {
+  const extra = ((import.meta.env.VITE_GOOGLE_ORIGINS as string | undefined) ?? "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  return [SITE_URL, "http://localhost:8080", ...extra].includes(origin);
+}
 
 type CredentialResponse = { credential: string };
 
