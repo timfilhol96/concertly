@@ -112,7 +112,7 @@ TanStack Start builds through Nitro, which detects Vercel at build time and emit
 
 Supabase Auth settings to match the deployment:
 
-- **Site URL** and **Redirect URLs**: the production URL, plus `http://localhost:8080/**` for development.
+- **Site URL** and **Redirect URLs**: the production URL, plus `http://localhost:8080/**` for development and `https://concertly-git-*-ti-fi.vercel.app/**` so Google sign-in on Vercel previews returns to the preview. Previews can't use Google's own button (its origins take no wildcards), so they fall back to the redirect flow.
 - **Google provider**: enabled with your own Google OAuth client, whose authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Set `VITE_GOOGLE_CLIENT_ID` to the same client ID and add the site (and `http://localhost:8080`) to the client's authorized JavaScript origins: sign-in then uses Google's own button, so Google's screen shows the site's address rather than the Supabase URL.
 - **OAuth server** (for the `/mcp` endpoint that lets AI assistants connect): authorization path `/oauth/consent`.
 

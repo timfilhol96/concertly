@@ -4,7 +4,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ctaClass } from "@/components/cta";
 import { SITE_URL } from "@/lib/site";
-import { GOOGLE_CLIENT_ID, loadGoogleIdentity, makeNonce } from "@/lib/google-identity";
+import {
+  GOOGLE_CLIENT_ID,
+  googleButtonAllowed,
+  loadGoogleIdentity,
+  makeNonce,
+} from "@/lib/google-identity";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { next?: string } => ({
@@ -91,7 +96,7 @@ function AuthPage() {
   const showGoogle = mode !== "forgot-password";
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || !showGoogle) return;
+    if (!GOOGLE_CLIENT_ID || !showGoogle || !googleButtonAllowed(window.location.origin)) return;
     let cancelled = false;
     (async () => {
       try {
