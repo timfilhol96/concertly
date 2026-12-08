@@ -106,6 +106,27 @@ const NAME_ALIASES: Record<string, string> = {
   taiwan: "TW",
 };
 
+// Old codes Intl still names ("France" is also FX, "Germany" DD, "United
+// Kingdom" UK): they have no flag, so never map a name to them.
+const RETIRED_CODES = new Set([
+  "AN",
+  "BU",
+  "CS",
+  "DD",
+  "DY",
+  "FX",
+  "HV",
+  "NH",
+  "RH",
+  "SU",
+  "TP",
+  "UK",
+  "VD",
+  "YD",
+  "YU",
+  "ZR",
+]);
+
 let nameToCode: Map<string, string> | null = null;
 /** "Singapore" -> "SG", "USA" -> "US"; null when the name isn't a country we know. */
 export function countryCode(name: string | null | undefined): string | null {
@@ -121,7 +142,7 @@ export function countryCode(name: string | null | undefined): string | null {
           const code = String.fromCharCode(a, b);
           try {
             const n = dn.of(code);
-            if (n && n !== code) nameToCode.set(n.toLowerCase(), code);
+            if (n && n !== code && !RETIRED_CODES.has(code)) nameToCode.set(n.toLowerCase(), code);
           } catch {
             // not a region code
           }

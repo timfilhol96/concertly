@@ -16,6 +16,7 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
+import { BackButton } from "@/components/back-button";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -88,6 +89,7 @@ function Profile() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-10 md:py-14">
+      <BackButton />
       <PageTitle eyebrow="Account" title={<>Your profile.</>} className="mb-8" />
 
       <section className="rounded-3xl border border-hairline bg-card p-6 md:p-8">
