@@ -1385,6 +1385,25 @@ const MONTH_NAMES = [
   "December",
 ];
 
+/** "2025-03" -> "Mar 2025". */
+function monthLabel(key: string): string {
+  return `${MONTH_NAMES[Number(key.slice(5, 7)) - 1].slice(0, 3)} ${key.slice(0, 4)}`;
+}
+
+/** The longest run of consecutive months with a show, latest first on ties. */
+function longestRun(shows: Concert[]): { length: number; start: string; end: string } | null {
+  const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))].sort();
+  const index = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
+  let best: { length: number; start: string; end: string } | null = null;
+  let start = 0;
+  for (let i = 0; i < months.length; i++) {
+    if (i > 0 && index(months[i]) !== index(months[i - 1]) + 1) start = i;
+    const length = i - start + 1;
+    if (!best || length >= best.length) best = { length, start: months[start], end: months[i] };
+  }
+  return best;
+}
+
 // The four things worth seeing first, as bold gradient cards at the top.
 function Highlights({
   concerts,
@@ -1421,7 +1440,14 @@ function Highlights({
   const topGenre = genresRanked[0];
 
   // Busiest month, plus that year's twelve months for the little bar chart.
-  let busiest: { label: string; count: number; month: number; months: number[] } | null = null;
+  let busiest: {
+    label: string;
+    count: number;
+    month: number;
+    months: number[];
+    overYears?: boolean;
+    note?: string;
+  } | null = null;
   if (byMonth) {
     const m = byMonth.reduce((a, b) => (b.count > a.count ? b : a), byMonth[0]);
     if (m && m.count > 0) {
@@ -1434,28 +1460,43 @@ function Highlights({
       };
     }
   } else {
+    // All years: the month of the year you go out most, summed over every year,
+    // with the single busiest month ever as the record.
+    const perMonth = Array.from({ length: 12 }, () => 0);
     const per = new Map<string, number>();
-    for (const s of shows) per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
-    const top = [...per.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (top) {
-      const [y, mm] = top[0].split("-");
+    for (const s of shows) {
+      perMonth[Number(s.date.slice(5, 7)) - 1]++;
+      per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
+    }
+    const i = perMonth.indexOf(Math.max(...perMonth));
+    const record = [...per.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
+    if (perMonth[i] > 0) {
       busiest = {
-        label: `${MONTH_NAMES[Number(mm) - 1]} ${y}`,
-        count: top[1],
-        month: Number(mm) - 1,
-        months: Array.from(
-          { length: 12 },
-          (_, i) => per.get(`${y}-${String(i + 1).padStart(2, "0")}`) ?? 0,
-        ),
+        label: MONTH_NAMES[i],
+        count: perMonth[i],
+        month: i,
+        months: perMonth,
+        overYears: true,
+        note:
+          record && record[1] > 1
+            ? `Record: ${MONTH_NAMES[Number(record[0].slice(5, 7)) - 1].slice(0, 3)} ${record[0].slice(0, 4)}, ${plural(record[1], "show")}`
+            : undefined,
       };
     }
   }
 
-  // The last twelve months, for the streak calendar.
+  // The streak calendar: the last twelve months, or with All years the twelve
+  // months ending with your longest run ever.
+  const allTime = byMonth === null;
+  const run = longestRun(allShows);
   const now = new Date();
+  const calEnd =
+    allTime && run
+      ? new Date(Number(run.end.slice(0, 4)), Number(run.end.slice(5, 7)) - 1, 1)
+      : now;
   const showMonths = new Set(allShows.map((s) => s.date.slice(0, 7)));
   const lastYear = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const d = new Date(calEnd.getFullYear(), calEnd.getMonth() - 11 + i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     return { key, label: MONTH_NAMES[d.getMonth()].slice(0, 3), on: showMonths.has(key) };
   });
@@ -1529,8 +1570,12 @@ function Highlights({
               {busiest.count}
               <span className="ml-1.5 text-sm font-normal opacity-80">
                 {busiest.count === 1 ? "show" : "shows"}
+                {busiest.overYears ? " over the years" : ""}
               </span>
             </span>
+            {busiest.note && (
+              <span className="mt-2 block truncate text-xs opacity-75">{busiest.note}</span>
+            )}
           </HighlightCard>
         )}
         <HighlightCard
@@ -1538,15 +1583,35 @@ function Highlights({
           label="Monthly streak"
           visual={<StreakCalendar months={lastYear} />}
         >
-          <span className="block truncate font-display text-2xl font-semibold">
-            {streak.current ? "On a roll" : "Best run"}
-          </span>
-          <span className="mt-4 block font-display text-4xl font-semibold leading-none">
-            {streak.current || streak.longest}
-            <span className="ml-1.5 text-sm font-normal opacity-80">
-              {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
-            </span>
-          </span>
+          {allTime && run ? (
+            <>
+              <span className="block truncate font-display text-2xl font-semibold">
+                Best run ever
+              </span>
+              <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+                {run.length}
+                <span className="ml-1.5 text-sm font-normal opacity-80">
+                  {run.length === 1 ? "month" : "months in a row"}
+                </span>
+              </span>
+              <span className="mt-2 block truncate text-xs opacity-75">
+                {monthLabel(run.start)}
+                {run.length > 1 ? ` to ${monthLabel(run.end)}` : ""}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block truncate font-display text-2xl font-semibold">
+                {streak.current ? "On a roll" : "Best run"}
+              </span>
+              <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+                {streak.current || streak.longest}
+                <span className="ml-1.5 text-sm font-normal opacity-80">
+                  {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
+                </span>
+              </span>
+            </>
+          )}
         </HighlightCard>
       </div>
     </section>
