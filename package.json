@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "concertly",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@lovable.dev/mcp-js": "^0.20.0",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -71,7 +70,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.26.5",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -98,5 +96,8 @@
   "resolutions": {
     "seroval": "^1.6.0",
     "seroval-plugins": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

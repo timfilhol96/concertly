@@ -19,7 +19,6 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as WRouteImport } from './routes/w'
-import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAddRouteImport } from './routes/_authenticated/add'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -30,8 +29,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedShowsRouteImport } from './routes/_authenticated/shows'
 import { Route as AuthenticatedWrappedRouteImport } from './routes/_authenticated/wrapped'
 import { Route as BlogBestConcertTrackersRouteImport } from './routes/blog/best-concert-trackers'
-import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AuthenticatedFriendIdRouteImport } from './routes/_authenticated/friend.$id'
 import { Route as AuthenticatedShowIdRouteImport } from './routes/_authenticated/show.$id'
 import { Route as ApiPublicSpotifyCallbackRouteImport } from './routes/api/public/spotify/callback'
@@ -85,12 +83,6 @@ const WRoute = WRouteImport.update({
   path: '/w',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -142,17 +134,11 @@ const BlogBestConcertTrackersRoute = BlogBestConcertTrackersRouteImport.update({
   path: '/blog/best-concert-trackers',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AuthenticatedFriendIdRoute = AuthenticatedFriendIdRouteImport.update({
   id: '/friend/$id',
   path: '/friend/$id',
@@ -180,7 +166,6 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/w': typeof WRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/add': typeof AuthenticatedAddRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -191,8 +176,7 @@ export interface FileRoutesByFullPath {
   '/shows': typeof AuthenticatedShowsRoute
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
@@ -207,7 +191,6 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/w': typeof WRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/add': typeof AuthenticatedAddRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -218,8 +201,7 @@ export interface FileRoutesByTo {
   '/shows': typeof AuthenticatedShowsRoute
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
@@ -236,7 +218,6 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/w': typeof WRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/add': typeof AuthenticatedAddRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -247,8 +228,7 @@ export interface FileRoutesById {
   '/_authenticated/shows': typeof AuthenticatedShowsRoute
   '/_authenticated/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/friend/$id': typeof AuthenticatedFriendIdRoute
   '/_authenticated/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
@@ -265,7 +245,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/trust'
     | '/w'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/add'
     | '/dashboard'
@@ -276,8 +255,7 @@ export interface FileRouteTypes {
     | '/shows'
     | '/wrapped'
     | '/blog/best-concert-trackers'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
+    | '/oauth/consent'
     | '/friend/$id'
     | '/show/$id'
     | '/api/public/spotify/callback'
@@ -292,7 +270,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/trust'
     | '/w'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/add'
     | '/dashboard'
@@ -303,8 +280,7 @@ export interface FileRouteTypes {
     | '/shows'
     | '/wrapped'
     | '/blog/best-concert-trackers'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
+    | '/oauth/consent'
     | '/friend/$id'
     | '/show/$id'
     | '/api/public/spotify/callback'
@@ -320,7 +296,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/trust'
     | '/w'
-    | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/add'
     | '/_authenticated/dashboard'
@@ -331,8 +306,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shows'
     | '/_authenticated/wrapped'
     | '/blog/best-concert-trackers'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
+    | '/oauth/consent'
     | '/_authenticated/friend/$id'
     | '/_authenticated/show/$id'
     | '/api/public/spotify/callback'
@@ -349,11 +323,9 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TrustRoute: typeof TrustRoute
   WRoute: typeof WRoute
-  Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   BlogBestConcertTrackersRoute: typeof BlogBestConcertTrackersRoute
-  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
-  Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   ApiPublicSpotifyCallbackRoute: typeof ApiPublicSpotifyCallbackRoute
 }
 
@@ -429,13 +401,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.mcp/list-tools': {
-      id: '/.mcp/list-tools'
-      path: '/.mcp/list-tools'
-      fullPath: '/.mcp/list-tools'
-      preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/.well-known/oauth-protected-resource': {
       id: '/.well-known/oauth-protected-resource'
       path: '/.well-known/oauth-protected-resource'
@@ -506,18 +471,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogBestConcertTrackersRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/friend/$id': {
@@ -584,12 +542,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TrustRoute: TrustRoute,
   WRoute: WRoute,
-  Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   BlogBestConcertTrackersRoute: BlogBestConcertTrackersRoute,
-  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
-  Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  OauthConsentRoute: OauthConsentRoute,
   ApiPublicSpotifyCallbackRoute: ApiPublicSpotifyCallbackRoute,
 }
 export const routeTree = rootRouteImport

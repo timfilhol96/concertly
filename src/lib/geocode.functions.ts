@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
+const GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json";
 
 export const geocodeVenueFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -16,19 +16,11 @@ export const geocodeVenueFn = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    const conn = process.env.GOOGLE_MAPS_API_KEY;
-    if (!key || !conn) throw new Error("Google Maps not configured");
+    const key = process.env.GOOGLE_MAPS_API_KEY;
+    if (!key) throw new Error("Google Maps not configured");
     const address = [data.venue, data.city, data.country].filter(Boolean).join(", ");
-    const res = await fetch(
-      `${GATEWAY_URL}/maps/api/geocode/json?address=${encodeURIComponent(address)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${key}`,
-          "X-Connection-Api-Key": conn,
-        },
-      },
-    );
+    const params = new URLSearchParams({ address, key });
+    const res = await fetch(`${GEOCODE_URL}?${params.toString()}`);
     if (!res.ok) {
       throw new Error(`Geocode failed (${res.status})`);
     }

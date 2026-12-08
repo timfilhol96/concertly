@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, Calendar, Check, Music, Share2, Smartphone, Ticket, X } from "lucide-react";
 import { ctaClass } from "@/components/cta";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/blog/best-concert-trackers")({
   head: () => ({
@@ -21,10 +22,10 @@ export const Route = createFileRoute("/blog/best-concert-trackers")({
           "Compare the best concert tracker apps for logging shows, setlists, stats, and shareable recaps.",
       },
       { property: "og:type", content: "article" },
-      { property: "og:url", content: "https://concertly.lovable.app/blog/best-concert-trackers" },
+      { property: "og:url", content: `${SITE_URL}/blog/best-concert-trackers` },
     ],
     links: [
-      { rel: "canonical", href: "https://concertly.lovable.app/blog/best-concert-trackers" },
+      { rel: "canonical", href: `${SITE_URL}/blog/best-concert-trackers` },
     ],
     scripts: [
       {
@@ -33,9 +34,9 @@ export const Route = createFileRoute("/blog/best-concert-trackers")({
           "@context": "https://schema.org",
           "@type": "Article",
           headline: "Best Concert Tracker Apps (2026): Concertly vs Setlist.fm, Songkick & More",
-          url: "https://concertly.lovable.app/blog/best-concert-trackers",
+          url: `${SITE_URL}/blog/best-concert-trackers`,
           author: { "@type": "Organization", name: "Concertly" },
-          publisher: { "@type": "Organization", name: "Concertly", logo: "https://concertly.lovable.app/favicon.ico" },
+          publisher: { "@type": "Organization", name: "Concertly", logo: `${SITE_URL}/favicon.ico` },
           datePublished: "2026-08-11",
           dateModified: "2026-08-11",
         }),

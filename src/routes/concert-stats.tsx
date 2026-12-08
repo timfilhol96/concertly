@@ -14,11 +14,12 @@ import {
   Users,
 } from "lucide-react";
 import { ctaClass } from "@/components/cta";
+import { SITE_URL } from "@/lib/site";
 
 const TITLE = "Live Music Stats: Track Your Concert History | Concertly";
 const DESCRIPTION =
   "See your live music stats: total shows, unique artists, top venues, cities, genre mix and hours lived live. A free concert tracker with a yearly Wrapped recap.";
-const URL = "https://concertly.lovable.app/concert-stats";
+const URL = `${SITE_URL}/concert-stats`;
 
 export const Route = createFileRoute("/concert-stats")({
   head: () => ({
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/concert-stats")({
               name: "Concertly",
               applicationCategory: "LifestyleApplication",
               operatingSystem: "Web",
-              url: "https://concertly.lovable.app",
+              url: SITE_URL,
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             },
             {

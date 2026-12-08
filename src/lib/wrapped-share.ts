@@ -18,7 +18,7 @@ export async function createWrappedShare(payload: WrappedSharePayload, gradient:
     const { error } = await supabase.from("wrapped_shares").insert({
       id,
       user_id: user.id,
-      payload: payload as Json,
+      payload: payload as NonNullable<Json>,
       gradient,
     });
 

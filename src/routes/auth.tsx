@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { ctaClass } from "@/components/cta";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { next?: string } => ({
@@ -16,9 +16,9 @@ export const Route = createFileRoute("/auth")({
       { property: "og:title", content: "Sign in · Concertly" },
       { property: "og:description", content: "Sign in to Concertly to log every show and unlock your live music stats." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://concertly.lovable.app/auth" },
+      { property: "og:url", content: `${SITE_URL}/auth` },
     ],
-    links: [{ rel: "canonical", href: "https://concertly.lovable.app/auth" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/auth` }],
   }),
   component: AuthPage,
 });
@@ -85,16 +85,16 @@ function AuthPage() {
 
   async function signInWithGoogle() {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: returnUrl(),
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: returnUrl() },
     });
-    if (result.error) {
+    if (error) {
       toast.error("Google sign-in failed");
       setLoading(false);
-      return;
     }
-    if (result.redirected) return;
-    goNext();
+    // On success the browser redirects to Google; Supabase restores the
+    // session from the URL when it lands back on returnUrl().
   }
 
   return (

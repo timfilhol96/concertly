@@ -12,6 +12,7 @@ import {
 } from "@/lib/mock-data";
 import { formatDuration } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,9 +30,9 @@ export const Route = createFileRoute("/")({
           "The stats.fm for live music. Log every gig and watch your touring history come alive in stats and shareable year-in-review cards.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://concertly.lovable.app/" },
+      { property: "og:url", content: `${SITE_URL}/` },
     ],
-    links: [{ rel: "canonical", href: "https://concertly.lovable.app/" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   component: Landing,
 });

@@ -20,10 +20,10 @@ export const Route = createFileRoute("/_authenticated/map")({
   component: MapPage,
 });
 
-const TRACKING_ID = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID as
+const TRACKING_ID = import.meta.env.VITE_GOOGLE_MAPS_TRACKING_ID as
   | string
   | undefined;
-const BROWSER_KEY = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY as
+const BROWSER_KEY = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY as
   | string
   | undefined;
 
@@ -216,7 +216,7 @@ function MapPage() {
 
       {!BROWSER_KEY && (
         <div className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
-          Google Maps isn't configured yet. Connect Google Maps to enable the map.
+          Google Maps isn't configured yet. Set VITE_GOOGLE_MAPS_BROWSER_KEY to enable the map.
         </div>
       )}
 

@@ -2,7 +2,7 @@
 
 A progressive web app for logging the live shows you've been to, and seeing what your concert history actually looks like once it's all in one place.
 
-**Live app:** [concertly.lovable.app](https://concertly.lovable.app/)
+**Live app:** [concertly-app.vercel.app](https://concertly-app.vercel.app/)
 
 ## What it does
 
@@ -30,41 +30,34 @@ A progressive web app for logging the live shows you've been to, and seeing what
 | Charts | Recharts |
 | Backend | Supabase (Postgres, Auth, RLS) |
 | External APIs | setlist.fm, Spotify, Google Maps |
-| Package manager | Bun |
+| Package manager | npm |
 
 ## Getting started
 
 ```bash
 git clone https://github.com/timfilhol96/concertly.git
 cd concertly
-bun install
-bun run dev
+npm install
+npm run dev
 ```
 
 The dev server runs on `http://localhost:8080`.
 
 ### Environment variables
 
-Create a `.env` in the project root:
+Copy `.env.example` to `.env` and fill it in. It lists every variable the app reads.
 
-```
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=<anon key>
-VITE_SUPABASE_PROJECT_ID=<project-ref>
-VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY=<maps browser key>
-```
-
-Server-side secrets (setlist.fm API key, Spotify client ID and secret) are stored in Supabase, not in this file. Nothing sensitive should ever land in `.env`, since Vite inlines every `VITE_`-prefixed value into the client bundle.
+Only `VITE_`-prefixed values reach the browser (Vite inlines them into the client bundle), so keep secrets such as the service role key, setlist.fm key and Spotify secret in the unprefixed server variables.
 
 ### Scripts
 
 | Command | Does |
 | --- | --- |
-| `bun run dev` | Start the dev server |
-| `bun run build` | Production build |
-| `bun run preview` | Serve the production build locally |
-| `bun run lint` | ESLint |
-| `bun run format` | Prettier |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
 
 ## Project structure
 
@@ -116,9 +109,15 @@ Five tables in Postgres, all protected by row level security:
 
 ## Deployment
 
-The app is currently deployed through [Lovable](https://lovable.dev).
+The app is deployed on [Vercel](https://vercel.com) with [Supabase](https://supabase.com) for the database, auth and storage.
 
-TanStack Start builds to a Nitro server, not a static bundle, so it needs a Node runtime. Railway, Netlify, Vercel and Fly all work. Static-only hosts such as GitHub Pages do not. Point the deployment at your own Supabase project and set the environment variables above.
+TanStack Start builds through Nitro, which detects Vercel at build time and emits the Vercel Build Output, so no extra config is needed: import the repo in Vercel and set the variables from `.env.example`. Locally, `npm run build` produces a Node server in `.output/` (`node .output/server/index.mjs`). Set `NITRO_PRESET` to target another host.
+
+Supabase Auth settings to match the deployment:
+
+- **Site URL** and **Redirect URLs**: the production URL, plus `http://localhost:8080/**` for development.
+- **Google provider**: enabled with your own Google OAuth client, whose authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+- **OAuth server** (for the `/mcp` endpoint that lets AI assistants connect): authorization path `/oauth/consent`.
 
 ## Roadmap
 

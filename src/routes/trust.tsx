@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/trust")({
   head: () => ({
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/trust")({
           "How Concertly handles your account, your concert history, and the data you share with friends.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://concertly.lovable.app/trust" },
+      { property: "og:url", content: `${SITE_URL}/trust` },
     ],
-    links: [{ rel: "canonical", href: "https://concertly.lovable.app/trust" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/trust` }],
   }),
   component: TrustPage,
 });
@@ -87,8 +88,8 @@ function TrustPage() {
 
       <Section title="Hosting &amp; platform">
         <p>
-          Concertly is built and hosted on the Lovable platform, which provides the application runtime,
-          managed database, authentication, and file storage used by this app. Traffic between your
+          Concertly runs on Vercel, which provides the application runtime, and Supabase, which
+          provides the managed database, authentication, and file storage used by this app. Traffic between your
           browser and Concertly is served over HTTPS.
         </p>
       </Section>
