@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   ListMusic,
   LogOut,
-  Map as MapIcon,
   MoreHorizontal,
   Plus,
   Sparkles,
@@ -27,7 +26,6 @@ import { ctaClass } from "@/components/cta";
 const NAV = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/shows", label: "My Shows" },
-  { to: "/map", label: "Map" },
   { to: "/insights", label: "Insights" },
   { to: "/friends", label: "Friends" },
   { to: "/wrapped", label: "Wrapped" },
@@ -38,9 +36,8 @@ const MOBILE_TABS = [
   { to: "/dashboard", label: "Home", icon: LayoutDashboard },
   { to: "/shows", label: "Shows", icon: ListMusic },
 ] as const;
-const MOBILE_TABS_RIGHT = [{ to: "/map", label: "Map", icon: MapIcon }] as const;
+const MOBILE_TABS_RIGHT = [{ to: "/insights", label: "Insights", icon: BarChart3 }] as const;
 const MOBILE_MORE = [
-  { to: "/insights", label: "Insights", icon: BarChart3 },
   { to: "/friends", label: "Friends", icon: Users },
   { to: "/wrapped", label: "Wrapped", icon: Sparkles },
   { to: "/profile", label: "Profile", icon: User },
