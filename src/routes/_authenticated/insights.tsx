@@ -32,6 +32,14 @@ import { plural } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { PageSkeleton } from "@/components/page-skeleton";
+import {
+  longestComebacks,
+  loyalArtists,
+  milestones,
+  yearByYear,
+  yearSummary,
+  type YearSummary,
+} from "@/lib/insights";
 
 type Search = { friendId?: string };
 
@@ -39,7 +47,11 @@ export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
     meta: [
       { title: "Insights · Concertly" },
-      { name: "description", content: "Deep live music insights: shows per year, month and day, top artists, venues, cities, countries and genre mix." },
+      {
+        name: "description",
+        content:
+          "Deep live music insights: shows per year, month and day, top artists, venues, cities, countries and genre mix.",
+      },
     ],
   }),
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -65,11 +77,11 @@ function Insights() {
   const { data: friendData, isLoading: friendsLoading } = useFriendships();
   const friendProfile = friendId ? friendData?.profiles?.[friendId] : undefined;
   const isFriend = friendId
-    ? friendData?.friends?.some((f) => f.otherUserId === friendId) ?? false
+    ? (friendData?.friends?.some((f) => f.otherUserId === friendId) ?? false)
     : true;
   const ownConcertsQ = useConcerts();
   const friendConcertsQ = useFriendConcerts(friendId && isFriend ? friendId : null);
-  const concerts = friendId ? friendConcertsQ.data ?? [] : ownConcertsQ.data ?? [];
+  const concerts = friendId ? (friendConcertsQ.data ?? []) : (ownConcertsQ.data ?? []);
 
   const nav = useNavigate();
   // Collapse rows that share date+venue (headliner + support acts) into a
@@ -77,7 +89,6 @@ function Insights() {
   const shows = useMemo(() => uniqueShows(concerts), [concerts]);
   const years = availableYears(shows);
   const [year, setYear] = useState<YearSel>(years[0] ?? CURRENT_YEAR);
-
 
   // Filter to the selected year for all year-aware sections.
   const showsInYear = useMemo(
@@ -93,8 +104,6 @@ function Insights() {
   const byYear = showsByYear(shows);
   const byDay = showsByDay(showsInYear);
   const genres = genreBreakdown(showsInYear);
-  // Top artists is per-artist seen - keep using the full list so support acts count.
-  const topArtists = rankBy(concertsInYear, "artist", 8);
   const topCountries = rankBy(showsInYear, "country", 6);
   const topCities = rankBy(showsInYear, "city", 6);
   const topVenues = rankBy(showsInYear, "venue", 6);
@@ -138,10 +147,10 @@ function Insights() {
     if (friendId) return;
     nav({
       to: "/shows",
-      search: year === "all" ? { weekday: String(day) } : { weekday: String(day), year: String(year) },
+      search:
+        year === "all" ? { weekday: String(day) } : { weekday: String(day), year: String(year) },
     });
   }
-
 
   if (friendsLoading || (friendId ? friendConcertsQ.isLoading : ownConcertsQ.isLoading)) {
     return <PageSkeleton />;
@@ -151,9 +160,7 @@ function Insights() {
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
         <h1 className="font-display text-3xl font-extrabold">Not available</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          You aren't friends with this user.
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">You aren't friends with this user.</p>
         <Link to="/friends" className={ctaClass({}, "mt-6")}>
           Back to Friends
         </Link>
@@ -180,79 +187,117 @@ function Insights() {
       <div className="mb-8">
         <PageTitle title={headerTitle} description={headerSub} />
         <p className="mt-3 text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">{totalShows}</span> {totalShows === 1 ? "show" : "shows"} attended ·{" "}
-          <span className="font-semibold text-foreground">{totalArtists}</span> {totalArtists === 1 ? "artist" : "artists"} seen
+          <span className="font-semibold text-foreground">{totalShows}</span>{" "}
+          {totalShows === 1 ? "show" : "shows"} attended ·{" "}
+          <span className="font-semibold text-foreground">{totalArtists}</span>{" "}
+          {totalArtists === 1 ? "artist" : "artists"} seen
         </p>
       </div>
-
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-card p-4">
         <div>
           <p className="eyebrow text-muted-foreground">Viewing</p>
           <p className="font-display text-lg font-extrabold">{scopeLabel}</p>
           <p className="text-[11px] text-muted-foreground">
-            Filters monthly chart, genre mix, top artists & top countries
+            {year === "all"
+              ? "Your whole history: the artists you keep coming back to, and how your years compare"
+              : "What stood out this year, and what was new to you"}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <YearChip active={year === "all"} onClick={() => setYear("all")}>All time</YearChip>
+          <YearChip active={year === "all"} onClick={() => setYear("all")}>
+            All time
+          </YearChip>
           {years.map((y) => (
-            <YearChip key={y} active={year === y} onClick={() => setYear(y)}>{y}</YearChip>
+            <YearChip key={y} active={year === y} onClick={() => setYear(y)}>
+              {y}
+            </YearChip>
           ))}
         </div>
       </div>
 
-      <div className="mb-6">
-        <ChartCard title="Shows by year" subtitle="Lifetime">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={byYear} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
-              <XAxis dataKey="year" tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} />
-              <YAxis tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
-              <Tooltip
-                cursor={{ fill: "var(--surface-2)" }}
-                contentStyle={{ background: "var(--card)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12 }}
-              />
-              <Bar
-                dataKey="count"
-                radius={[6, 6, 0, 0]}
-                fill="var(--teal)"
-                onClick={(d: { year?: string | number }) => {
-                  if (d?.year != null) handleYearClick(Number(d.year));
-                }}
-                style={{ cursor: "pointer" }}
-              >
-                {byYear.map((entry, index) => {
-                  const isSelected = String(entry.year) === String(year);
-                  return (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={isSelected ? "var(--brand)" : "var(--teal)"}
-                      opacity={year === "all" || isSelected ? 1 : 0.5}
-                    />
-                  );
-                })}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-          <p className="mt-2 text-[11px] text-muted-foreground">Click a bar to see those shows.</p>
-        </ChartCard>
-      </div>
+      {year === "all" ? (
+        <>
+          <div className="mb-6">
+            <ChartCard title="Shows by year" subtitle="Lifetime">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={byYear} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
+                  <XAxis
+                    dataKey="year"
+                    tickLine={false}
+                    axisLine={false}
+                    stroke="var(--muted-foreground)"
+                    fontSize={11}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    stroke="var(--muted-foreground)"
+                    fontSize={11}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "var(--surface-2)" }}
+                    contentStyle={{
+                      background: "var(--card)",
+                      border: "1px solid var(--hairline)",
+                      borderRadius: 12,
+                      fontSize: 12,
+                    }}
+                  />
+                  <Bar
+                    dataKey="count"
+                    radius={[6, 6, 0, 0]}
+                    fill="var(--teal)"
+                    onClick={(d: { year?: string | number }) => {
+                      if (d?.year != null) handleYearClick(Number(d.year));
+                    }}
+                    style={{ cursor: "pointer" }}
+                  >
+                    {byYear.map((entry, index) => {
+                      const isSelected = String(entry.year) === String(year);
+                      return (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={isSelected ? "var(--brand)" : "var(--teal)"}
+                          opacity={year === "all" || isSelected ? 1 : 0.5}
+                        />
+                      );
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Click a bar to see those shows.
+              </p>
+            </ChartCard>
+          </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2">
-        <StreakCard
-          label="Current monthly streak"
-          value={streak.current}
-          sub={streak.current ? "consecutive months with a show" : "log a show this month to start one"}
-          tone="brand"
-        />
-        <StreakCard
-          label="Avg shows / month"
-          value={Number(avgPerMonth.toFixed(2))}
-          sub={year === "all" ? "across your history" : `during ${year}`}
-          tone="pink"
-        />
-      </div>
+          <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <StreakCard
+              label="Current monthly streak"
+              value={streak.current}
+              sub={
+                streak.current
+                  ? "consecutive months with a show"
+                  : "log a show this month to start one"
+              }
+              tone="brand"
+            />
+            <StreakCard
+              label="Avg shows / month"
+              value={Number(avgPerMonth.toFixed(2))}
+              sub={year === "all" ? "across your history" : `during ${year}`}
+              tone="pink"
+            />
+          </div>
+
+          <AllTimeSections concerts={concerts} multiYear={years.length > 1} />
+        </>
+      ) : (
+        <YearSections summary={yearSummary(concerts, year)} year={year} />
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <ChartCard title="Genre mix" subtitle={scopeLabel}>
@@ -269,12 +314,22 @@ function Insights() {
                 style={{ cursor: "pointer" }}
               >
                 {genres.map((_, i) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} stroke="var(--card)" strokeWidth={2} />
+                  <Cell
+                    key={i}
+                    fill={CHART_COLORS[i % CHART_COLORS.length]}
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                  />
                 ))}
               </Pie>
               <Tooltip
                 content={<GenreTooltip />}
-                contentStyle={{ background: "var(--card)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12 }}
+                contentStyle={{
+                  background: "var(--card)",
+                  border: "1px solid var(--hairline)",
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -287,13 +342,18 @@ function Insights() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 transition hover:bg-surface-3 hover:ring-1 hover:ring-hairline"
                 title={`${plural(g.artists, "artist")} · ${plural(g.count, "show")} (${g.pct}%) · click to view`}
               >
-                <span className="h-2 w-2 rounded-full" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
+                />
                 {g.name} · {plural(g.count, "show")} ({g.pct}%)
               </button>
             ))}
           </div>
           {genres.length > 0 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">Click a slice or chip to see those shows.</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Click a slice or chip to see those shows.
+            </p>
           )}
         </ChartCard>
 
@@ -307,11 +367,28 @@ function Insights() {
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={byMonth} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  allowDecimals={false}
+                />
                 <Tooltip
                   cursor={{ fill: "var(--surface-2)" }}
-                  contentStyle={{ background: "var(--card)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12 }}
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--hairline)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
                 />
                 <Bar
                   dataKey="count"
@@ -325,7 +402,9 @@ function Insights() {
               </BarChart>
             </ResponsiveContainer>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Average: <span className="font-semibold text-foreground">{avgPerMonth.toFixed(2)}</span> shows / month
+              Average:{" "}
+              <span className="font-semibold text-foreground">{avgPerMonth.toFixed(2)}</span> shows
+              / month
               {year !== "all" && " · click a bar to see those shows"}
             </p>
           </div>
@@ -335,11 +414,28 @@ function Insights() {
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={byDay} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  allowDecimals={false}
+                />
                 <Tooltip
                   cursor={{ fill: "var(--surface-2)" }}
-                  contentStyle={{ background: "var(--card)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12 }}
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--hairline)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
                 />
                 <Bar
                   dataKey="count"
@@ -353,35 +449,9 @@ function Insights() {
               </BarChart>
             </ResponsiveContainer>
             {!friendId && (
-              <p className="mt-2 text-[11px] text-muted-foreground">Click a bar to see those shows.</p>
-            )}
-          </div>
-        </ChartCard>
-
-
-        <ChartCard className="lg:col-span-2" title="Top artists by shows" subtitle={scopeLabel}>
-          <div className="space-y-4">
-            {topArtists.map((a, i) => {
-              const max = topArtists[0]?.count || 1;
-              const share = showsInYear.length ? (a.count / showsInYear.length) * 100 : 0;
-              const pct = (a.count / max) * 100;
-              return (
-                <div key={a.name}>
-                  <div className="mb-1.5 flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-3">
-                      <span className="w-6 text-xs font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="font-medium">{a.name}</span>
-                    </span>
-                    <span className="font-mono text-xs text-muted-foreground">{plural(a.count, "show")} ({Math.round(share)}%)</span>
-                  </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full rounded-full bg-gradient-to-r from-brand to-teal transition-all" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-            {topArtists.length === 0 && (
-              <p className="text-sm text-muted-foreground">Add a few shows to unlock this.</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Click a bar to see those shows.
+              </p>
             )}
           </div>
         </ChartCard>
@@ -399,13 +469,20 @@ function Insights() {
                   <li key={c.name}>
                     <div className="mb-1 flex items-center justify-between text-sm">
                       <span className="flex items-center gap-3">
-                        <span className="w-6 text-xs font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="w-6 text-xs font-bold text-muted-foreground">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
                         <span>{c.name}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted-foreground">{plural(c.count, "show")} ({Math.round(share)}%)</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {plural(c.count, "show")} ({Math.round(share)}%)
+                      </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                      <div className="h-full rounded-full bg-gradient-to-r from-pink to-brand" style={{ width: `${pct}%` }} />
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-pink to-brand"
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </li>
                 );
@@ -427,13 +504,20 @@ function Insights() {
                   <li key={c.name}>
                     <div className="mb-1 flex items-center justify-between text-sm">
                       <span className="flex items-center gap-3">
-                        <span className="w-6 text-xs font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="w-6 text-xs font-bold text-muted-foreground">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
                         <span>{c.name}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted-foreground">{plural(c.count, "show")} ({Math.round(share)}%)</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {plural(c.count, "show")} ({Math.round(share)}%)
+                      </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                      <div className="h-full rounded-full bg-gradient-to-r from-teal to-brand" style={{ width: `${pct}%` }} />
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-teal to-brand"
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </li>
                 );
@@ -455,13 +539,20 @@ function Insights() {
                   <li key={v.name}>
                     <div className="mb-1 flex items-center justify-between text-sm">
                       <span className="flex items-center gap-3">
-                        <span className="w-6 text-xs font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="w-6 text-xs font-bold text-muted-foreground">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
                         <span>{v.name}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted-foreground">{plural(v.count, "show")} ({Math.round(share)}%)</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {plural(v.count, "show")} ({Math.round(share)}%)
+                      </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                      <div className="h-full rounded-full bg-gradient-to-r from-brand to-teal" style={{ width: `${pct}%` }} />
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-brand to-teal"
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </li>
                 );
@@ -485,7 +576,13 @@ function monthsBetween(list: { date: string }[]): number {
   return (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()) + 1;
 }
 
-function GenreTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: GenreBreakdownItem }> }) {
+function GenreTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: GenreBreakdownItem }>;
+}) {
   if (!active || !payload || !payload[0]) return null;
   const g = payload[0].payload;
   return (
@@ -498,7 +595,15 @@ function GenreTooltip({ active, payload }: { active?: boolean; payload?: Array<{
   );
 }
 
-function YearChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function YearChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -516,21 +621,36 @@ function YearChip({ active, onClick, children }: { active: boolean; onClick: () 
 }
 
 function StreakCard({
-  label, value, sub, tone,
-}: { label: string; value: number; sub: string; tone: "brand" | "teal" | "pink" }) {
-  const ring = tone === "brand" ? "from-brand/25" : tone === "teal" ? "from-teal/25" : "from-pink/25";
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: number;
+  sub: string;
+  tone: "brand" | "teal" | "pink";
+}) {
+  const ring =
+    tone === "brand" ? "from-brand/25" : tone === "teal" ? "from-teal/25" : "from-pink/25";
   return (
     <div className="relative overflow-hidden rounded-2xl border border-hairline bg-card p-5">
       <p className="eyebrow text-muted-foreground">{label}</p>
       <p className="mt-2 font-display text-4xl font-extrabold leading-tight">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
-      <div className={`pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-gradient-to-br ${ring} to-transparent blur-2xl`} />
+      <div
+        className={`pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-gradient-to-br ${ring} to-transparent blur-2xl`}
+      />
     </div>
   );
 }
 
 function ChartCard({
-  title, subtitle, children, className = "", right,
+  title,
+  subtitle,
+  children,
+  className = "",
+  right,
 }: {
   title: string;
   subtitle?: string;
@@ -543,7 +663,11 @@ function ChartCard({
       <header className="mb-5 flex items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold">{title}</h2>
-          {subtitle && <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{subtitle}</p>}
+          {subtitle && (
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
+              {subtitle}
+            </p>
+          )}
         </div>
         {right}
       </header>
@@ -580,9 +704,7 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
       </div>
       {s.perYear.length > 0 && (
         <div className="mt-8">
-          <p className="mb-3 eyebrow text-muted-foreground">
-            By year
-          </p>
+          <p className="mb-3 eyebrow text-muted-foreground">By year</p>
           <ul className="space-y-2.5">
             {s.perYear.map((y) => {
               const pct = maxYear ? (y.total / maxYear) * 100 : 0;
@@ -615,5 +737,266 @@ function SpendStat({ label, value, sub }: { label: string; value: string; sub?: 
       <p className="mt-1.5 font-display text-2xl font-extrabold">{value}</p>
       {sub && <p className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</p>}
     </div>
+  );
+}
+
+// ---------- Single year ----------
+
+function formatDate(
+  iso: string,
+  opts: Intl.DateTimeFormatOptions = { month: "short", year: "numeric" },
+) {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, opts);
+}
+
+function YearSections({ summary: y, year }: { summary: YearSummary; year: number }) {
+  if (y.shows === 0) {
+    return (
+      <p className="mb-6 rounded-2xl border border-hairline bg-card p-6 text-sm text-muted-foreground">
+        No shows logged in {year} yet.
+      </p>
+    );
+  }
+  return (
+    <>
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile
+          label="Shows"
+          value={String(y.shows)}
+          sub={`${plural(y.artists, "artist")} on stage`}
+        />
+        <StatTile
+          label="First-timers"
+          value={`${y.newArtistPct}%`}
+          sub={`${plural(y.newArtists, "artist")} you'd never seen before`}
+        />
+        <StatTile
+          label="New places"
+          value={String(y.newCities.length)}
+          sub={
+            y.newCities.length
+              ? `${y.newCities.slice(0, 3).join(", ")}${y.newCities.length > 3 ? "…" : ""}`
+              : `${plural(y.newVenues, "new venue")}`
+          }
+        />
+        <StatTile
+          label="Avg rating"
+          value={y.avgRating != null ? y.avgRating.toFixed(1) : "-"}
+          sub={
+            y.busiestMonth ? `Busiest month: ${y.busiestMonth.label} (${y.busiestMonth.count})` : ""
+          }
+        />
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <ChartCard title="Best shows" subtitle={`Highest rated in ${year}`}>
+          <ol className="space-y-3">
+            {y.topRated.map((c, i) => (
+              <li key={c.id}>
+                <Link
+                  to="/show/$id"
+                  params={{ id: c.id }}
+                  className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-surface-2"
+                >
+                  <span className="w-6 text-xs font-bold text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <ArtistAvatar url={c.artistImageUrl} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{c.artist}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {c.venue} · {formatDate(c.date, { day: "numeric", month: "short" })}
+                    </span>
+                  </span>
+                  <span className="font-mono text-sm font-bold">{c.rating.toFixed(1)}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </ChartCard>
+
+        <ChartCard title="Back again" subtitle="Artists you'd seen in an earlier year">
+          {y.returning.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Every artist you saw in {year} was a first.{" "}
+              {y.newArtists > 0 && "That's a lot of discovering."}
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {y.returning.slice(0, 6).map((r) => (
+                <li key={r.name} className="flex items-center gap-3">
+                  <ArtistAvatar url={r.imageUrl} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    last seen {formatDate(r.lastSeen)}
+                  </span>
+                </li>
+              ))}
+              {y.returning.length > 6 && (
+                <li className="text-xs text-muted-foreground">and {y.returning.length - 6} more</li>
+              )}
+            </ul>
+          )}
+          {(y.newCountries.length > 0 || y.longestGapDays != null) && (
+            <p className="mt-5 border-t border-hairline pt-4 text-xs text-muted-foreground">
+              {y.newCountries.length > 0 && (
+                <>
+                  First show in{" "}
+                  <span className="font-semibold text-foreground">{y.newCountries.join(", ")}</span>
+                  .{" "}
+                </>
+              )}
+              {y.longestGapDays != null && (
+                <>
+                  Longest wait between shows:{" "}
+                  <span className="font-semibold text-foreground">
+                    {plural(y.longestGapDays, "day")}
+                  </span>
+                  .
+                </>
+              )}
+            </p>
+          )}
+        </ChartCard>
+      </div>
+    </>
+  );
+}
+
+// ---------- All time ----------
+
+function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYear: boolean }) {
+  const loyal = loyalArtists(concerts);
+  const comebacks = longestComebacks(concerts);
+  const rows = yearByYear(concerts);
+  const marks = milestones(concerts);
+
+  return (
+    <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <ChartCard title="The ones you keep coming back to" subtitle="Seen in more than one year">
+        {!multiYear || loyal.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {multiYear
+              ? "No artist has made it into two different years yet."
+              : "This fills in once you have shows from more than one year: seeing the same act twice in a year is rare."}
+          </p>
+        ) : (
+          <ol className="space-y-3">
+            {loyal.map((a, i) => (
+              <li key={a.name} className="flex items-center gap-3">
+                <span className="w-6 text-xs font-bold text-muted-foreground">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <ArtistAvatar url={a.imageUrl} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{a.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {yearOfIso(a.first)} to {yearOfIso(a.last)}
+                  </span>
+                </span>
+                <span className="text-right font-mono text-xs text-muted-foreground">
+                  {plural(a.shows, "show")}
+                  <br />
+                  {plural(a.years, "year")}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {comebacks.length > 0 && (
+          <div className="mt-5 border-t border-hairline pt-4">
+            <p className="mb-2 eyebrow text-muted-foreground">Longest comebacks</p>
+            <ul className="space-y-1.5 text-sm">
+              {comebacks.map((c) => (
+                <li key={c.name} className="flex justify-between gap-3">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">
+                    {formatDate(c.from)} → {formatDate(c.to)} ({Math.round(c.days / 365)} yrs)
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ChartCard>
+
+      <ChartCard title="Year by year" subtitle="How your years compare">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-widest text-muted-foreground">
+                <th className="pb-2 font-semibold">Year</th>
+                <th className="pb-2 text-right font-semibold">Shows</th>
+                <th className="pb-2 text-right font-semibold">New artists</th>
+                <th className="pb-2 text-right font-semibold">Avg</th>
+                <th className="hidden pb-2 pl-4 font-semibold sm:table-cell">Top genre</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...rows].reverse().map((r) => (
+                <tr key={r.year} className="border-t border-hairline">
+                  <td className="py-2 font-semibold">{r.year}</td>
+                  <td className="py-2 text-right font-mono">{r.shows}</td>
+                  <td className="py-2 text-right font-mono">{r.newArtists}</td>
+                  <td className="py-2 text-right font-mono">
+                    {r.avgRating != null ? r.avgRating.toFixed(1) : "-"}
+                  </td>
+                  <td className="hidden truncate py-2 pl-4 text-muted-foreground sm:table-cell">
+                    {r.topGenre ?? "-"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {marks.length > 0 && (
+          <div className="mt-5 border-t border-hairline pt-4">
+            <p className="mb-2 eyebrow text-muted-foreground">Milestones</p>
+            <ul className="space-y-1.5 text-sm">
+              {marks.map((m) => (
+                <li key={m.n} className="flex justify-between gap-3">
+                  <span className="truncate">
+                    <span className="font-semibold">
+                      {m.n === 1 ? "First show" : `Show #${m.n}`}
+                    </span>{" "}
+                    · {m.show.artist}
+                  </span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">
+                    {formatDate(m.show.date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ChartCard>
+    </div>
+  );
+}
+
+function yearOfIso(iso: string): string {
+  return iso.slice(0, 4);
+}
+
+function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-card p-5">
+      <p className="eyebrow text-muted-foreground">{label}</p>
+      <p className="mt-2 font-display text-4xl font-extrabold leading-tight">{value}</p>
+      {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+function ArtistAvatar({ url }: { url: string | null }) {
+  return url ? (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      className="h-9 w-9 flex-shrink-0 rounded-full object-cover"
+    />
+  ) : (
+    <span className="h-9 w-9 flex-shrink-0 rounded-full bg-surface-2" />
   );
 }
