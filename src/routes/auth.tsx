@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ctaClass } from "@/components/cta";
 import { SITE_URL } from "@/lib/site";
+import { GOOGLE_CLIENT_ID, loadGoogleIdentity, makeNonce } from "@/lib/google-identity";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { next?: string } => ({
@@ -83,6 +84,61 @@ function AuthPage() {
     }
   }
 
+  // Google's own button (popup + ID token) when a client ID is configured;
+  // otherwise fall back to Supabase's redirect flow.
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const [googleButtonReady, setGoogleButtonReady] = useState(false);
+  const showGoogle = mode !== "forgot-password";
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || !showGoogle) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [gid, nonce] = await Promise.all([loadGoogleIdentity(), makeNonce()]);
+        const el = googleButtonRef.current;
+        if (cancelled || !el) return;
+        gid.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: nonce.hashed,
+          use_fedcm_for_button: true,
+          itp_support: true,
+          callback: async ({ credential }) => {
+            setLoading(true);
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: credential,
+              nonce: nonce.raw,
+            });
+            if (error) {
+              toast.error("Google sign-in failed");
+              setLoading(false);
+              return;
+            }
+            goNext();
+          },
+        });
+        el.innerHTML = "";
+        gid.renderButton(el, {
+          type: "standard",
+          theme: "filled_black",
+          size: "large",
+          shape: "pill",
+          text: "continue_with",
+          logo_alignment: "center",
+          width: Math.min(400, Math.max(200, el.clientWidth || 320)),
+        });
+        setGoogleButtonReady(true);
+      } catch {
+        // Script blocked or failed: the redirect button stays visible.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showGoogle]);
+
   async function signInWithGoogle() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
@@ -138,14 +194,22 @@ function AuthPage() {
 
           {mode !== "forgot-password" && (
             <>
-              <button
-                type="button"
-                onClick={signInWithGoogle}
-                disabled={loading}
-                className="mt-8 flex w-full items-center justify-center gap-3 rounded-full border border-hairline bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:opacity-60"
-              >
-                <GoogleIcon /> Continue with Google
-              </button>
+              {GOOGLE_CLIENT_ID && (
+                <div
+                  ref={googleButtonRef}
+                  className={googleButtonReady ? "mt-8 flex w-full justify-center" : "hidden"}
+                />
+              )}
+              {!googleButtonReady && (
+                <button
+                  type="button"
+                  onClick={signInWithGoogle}
+                  disabled={loading}
+                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-full border border-hairline bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:opacity-60"
+                >
+                  <GoogleIcon /> Continue with Google
+                </button>
+              )}
 
               <div className="my-6 flex items-center gap-3 eyebrow text-muted-foreground">
                 <span className="h-px flex-1 bg-hairline" /> or email <span className="h-px flex-1 bg-hairline" />

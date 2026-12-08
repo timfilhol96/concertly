@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowRight, BarChart3, Download, MapPin, Sparkles, Ticket, Users } from "lucide-react";
+import { ArrowRight, BarChart3, Download, ListMusic, Sparkles, Ticket, Users } from "lucide-react";
 import heroImg from "@/assets/hero-concert.jpg";
 import {
   genreBreakdown,
@@ -156,7 +156,7 @@ function Landing() {
             { icon: Ticket, title: "Log it in seconds", body: "Search artist, pick a date, done. We pull setlists, openers and tour name automatically." },
             { icon: BarChart3, title: "Stats that hit", body: "Top artists, top venues, attendance heatmaps, genre breakdowns and travel stats." },
             { icon: Sparkles, title: "Your Concertly Wrapped", body: "A beautiful, shareable year‑in‑review card of your concerts. Made for stories." },
-            { icon: MapPin, title: "Your concert map", body: "Every venue you've been to, pinned on a map. See how far the music has taken you." },
+            { icon: ListMusic, title: "Setlists to playlists", body: "Turn the setlist of any show you logged into a Spotify playlist and relive the night." },
             { icon: Users, title: "Friends", body: "Add friends, browse their shows, and discover the gigs you went to together." },
             { icon: Download, title: "Yours, forever", body: "Import your history from a CSV and export everything at any time. Your memories, your data." },
           ].map((f) => (

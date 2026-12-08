@@ -10,8 +10,6 @@ A progressive web app for logging the live shows you've been to, and seeing what
 
 **Stats and insights.** Top artists, most-visited venues, distance travelled, spend, attendance heatmaps and rating distributions across your whole history.
 
-**Concert map.** Every show plotted geographically, so tour runs and travel patterns are visible at a glance.
-
 **Year in review.** A shareable card summarising your year of gigs, with several visual themes to pick from.
 
 **Friends.** Follow other users, compare counts on a leaderboard, and browse each other's show histories.
@@ -29,7 +27,7 @@ A progressive web app for logging the live shows you've been to, and seeing what
 | Forms | React Hook Form + Zod |
 | Charts | Recharts |
 | Backend | Supabase (Postgres, Auth, RLS) |
-| External APIs | setlist.fm, Spotify, Google Maps |
+| External APIs | setlist.fm, Spotify |
 | Package manager | npm |
 
 ## Getting started
@@ -65,7 +63,7 @@ Only `VITE_`-prefixed values reach the browser (Vite inlines them into the clien
 src/
 ├── routes/
 │   ├── _authenticated/     Signed-in routes (dashboard, shows, add, insights,
-│   │                       map, wrapped, friends, profile)
+│   │                       wrapped, friends, profile)
 │   ├── api/                Server routes, e.g. the Spotify OAuth callback
 │   ├── auth.tsx            Sign in and sign up
 │   └── index.tsx           Landing page
@@ -105,7 +103,6 @@ Five tables in Postgres, all protected by row level security:
 
 **Spotify** turns a setlist into a playlist. Note that Spotify's extended quota mode is no longer open to individual developers: since 9 March 2026 it requires a registered organisation with 250,000+ monthly active users. Apps approved before that date keep their access. In practice this means a fresh Spotify app is capped at five users, so anyone self-hosting will want to register their own Spotify app and add their account to it.
 
-**Google Maps** renders the concert map. The browser key is referrer-restricted.
 
 ## Deployment
 
@@ -116,7 +113,7 @@ TanStack Start builds through Nitro, which detects Vercel at build time and emit
 Supabase Auth settings to match the deployment:
 
 - **Site URL** and **Redirect URLs**: the production URL, plus `http://localhost:8080/**` for development.
-- **Google provider**: enabled with your own Google OAuth client, whose authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+- **Google provider**: enabled with your own Google OAuth client, whose authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Set `VITE_GOOGLE_CLIENT_ID` to the same client ID and add the site (and `http://localhost:8080`) to the client's authorized JavaScript origins: sign-in then uses Google's own button, so Google's screen shows the site's address rather than the Supabase URL.
 - **OAuth server** (for the `/mcp` endpoint that lets AI assistants connect): authorization path `/oauth/consent`.
 
 ## Roadmap
