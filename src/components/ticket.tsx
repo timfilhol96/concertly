@@ -88,3 +88,92 @@ export function EmptyTicket({
     </div>
   );
 }
+
+/**
+ * A dialog or card laid out as a ticket: a band printed with a label (and an
+ * optional count or code on the right), a tear line with punched notches,
+ * then the body. `tone="danger"` prints the band red, for deletes.
+ */
+export function TicketFrame({
+  label,
+  meta,
+  tone = "brand",
+  className,
+  bodyClassName,
+  children,
+}: {
+  label: React.ReactNode;
+  meta?: React.ReactNode;
+  tone?: "brand" | "danger" | "spotify";
+  className?: string;
+  bodyClassName?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "ticket-notched w-full overflow-hidden rounded-2xl bg-card text-card-foreground",
+        className,
+      )}
+      style={{ "--notch-at": "38px", "--notch": "9px" } as React.CSSProperties}
+    >
+      <div
+        className={cn(
+          "flex h-[38px] items-center justify-between gap-3 border-b-2 border-dashed border-card px-5",
+          tone === "danger"
+            ? "bg-destructive text-destructive-foreground"
+            : tone === "spotify"
+              ? "bg-spotify text-black"
+              : "ticket-stock",
+        )}
+      >
+        <span className="ticket-label truncate">{label}</span>
+        {meta != null && <span className="ticket-label flex-none">{meta}</span>}
+      </div>
+      <div className={cn("p-6", bodyClassName)}>{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A voided ticket for dead ends (404, a page that failed, a broken link):
+ * an amber stub with a stamp across it, then the way out underneath.
+ */
+export function VoidTicket({
+  stamp,
+  label,
+  title,
+  body,
+  actions,
+  className,
+}: {
+  stamp: string;
+  label: string;
+  title: string;
+  body?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("mx-auto flex w-full max-w-md flex-col items-center text-center", className)}
+    >
+      <div
+        className="ticket-notched ticket-stock relative w-full -rotate-2 overflow-hidden rounded-2xl px-8 pb-6 pt-7 text-left shadow-[0_40px_80px_-30px_oklch(0_0_0/80%)]"
+        style={{ "--notch-at": "68%" } as React.CSSProperties}
+      >
+        <p className="ticket-label opacity-75">{label}</p>
+        <p className="mt-2 font-display text-3xl font-semibold leading-tight">{title}</p>
+        <Perforation className="mt-6" />
+        <div className="mt-4 flex items-center justify-between gap-4">
+          <Barcode className="h-8 w-32 opacity-70" />
+          <span className="font-marker -mb-1 rotate-[-10deg] rounded-md border-[3px] border-destructive px-2.5 py-1 text-xl uppercase leading-none text-destructive opacity-90 mix-blend-multiply">
+            {stamp}
+          </span>
+        </div>
+      </div>
+      {body && <div className="mt-8 text-sm text-muted-foreground">{body}</div>}
+      {actions && <div className="mt-6 flex flex-wrap justify-center gap-2">{actions}</div>}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ctaClass } from "@/components/cta";
+import { Barcode, Perforation, TicketField } from "@/components/ticket";
 import { SITE_URL } from "@/lib/site";
 import {
   GOOGLE_CLIENT_ID,
@@ -166,6 +167,7 @@ function AuthPage() {
         <Link to="/" aria-label="Concertly home" className="inline-flex">
             <Wordmark />
           </Link>
+        <AllAccessPass />
         <div className="relative z-10">
           <h2 className="font-display text-5xl font-semibold leading-[0.95] text-foreground">
             Track every show.
@@ -177,7 +179,7 @@ function AuthPage() {
             wraps and shareable cards for every gig you've ever attended.
           </p>
         </div>
-        <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-brand/10 blur-3xl" />
       </aside>
 
       {/* Right - form */}
@@ -186,6 +188,13 @@ function AuthPage() {
           <Link to="/" aria-label="Concertly home" className="mb-10 inline-block  md:hidden">
             <Wordmark />
           </Link>
+          <p className="ticket-label mb-3 text-brand">
+            {mode === "sign-in"
+              ? "Members entrance"
+              : mode === "sign-up"
+                ? "Box office · New member"
+                : "Lost ticket desk"}
+          </p>
           <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
             {mode === "sign-in" ? "Welcome back." : mode === "sign-up" ? "Start your archive." : "Reset password."}
           </h1>
@@ -296,6 +305,54 @@ function AuthPage() {
 
 const inputCls =
   "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand";
+
+// The sign-in page's picture: an all-access pass, with a pink "coming up"
+// ticket tucked behind it, like the landing page's hero.
+function AllAccessPass() {
+  return (
+    <div className="relative z-10 mx-auto my-12 w-full max-w-sm" aria-hidden="true">
+      <div
+        className="ticket-notched absolute inset-x-6 -top-8 rotate-[5deg] rounded-2xl bg-pink/90 px-6 py-5 text-brand-foreground"
+        style={{ "--notch-at": "70%" } as React.CSSProperties}
+      >
+        <p className="ticket-label">Coming up · Admit one</p>
+        <p className="mt-2 font-display text-2xl font-bold">Your next show</p>
+        <p className="h-14" />
+      </div>
+      <div
+        className="ticket-notched ticket-stock relative -rotate-2 overflow-hidden rounded-2xl shadow-[0_40px_80px_-30px_oklch(0_0_0/80%)]"
+        style={{ "--notch-at": "calc(100% - 4.5rem)" } as React.CSSProperties}
+      >
+        <div className="px-6 pb-5 pt-6">
+          <div className="flex justify-between">
+            <span className="ticket-label">Admit one · Members</span>
+            <span className="ticket-label">№ 0001</span>
+          </div>
+          <p className="mt-5 font-display text-5xl font-bold uppercase leading-[0.9] tracking-tight">
+            All access
+          </p>
+          <p className="mt-2 text-sm font-medium">Your diary · your stats · your Wrapped</p>
+          <div className="mt-5 grid grid-cols-3 gap-3 border-t-2 border-current/80 pt-3">
+            <TicketField label="Shows">
+              <span className="font-display text-2xl font-bold">∞</span>
+            </TicketField>
+            <TicketField label="Row">
+              <span className="font-display text-2xl font-bold">Front</span>
+            </TicketField>
+            <TicketField label="Gate">
+              <span className="font-display text-2xl font-bold">A</span>
+            </TicketField>
+          </div>
+        </div>
+        <Perforation className="mx-5" />
+        <div className="flex items-center gap-4 px-6 py-4">
+          <Barcode className="h-9 flex-1" />
+          <span className="font-mono text-[11px] font-bold">concertly.app</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function GoogleIcon() {
   return (

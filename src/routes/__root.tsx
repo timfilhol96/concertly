@@ -10,31 +10,32 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
+import { AlertTriangle, Check, Info, Loader2, X } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import appCss from "../styles.css?url";
 import { ctaClass } from "@/components/cta";
+import { VoidTicket } from "@/components/ticket";
 import { SITE_URL } from "@/lib/site";
 import { THEME_BOOT_SCRIPT, useColorScheme } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl font-semibold text-brand">404</h1>
-        <h2 className="mt-4 font-display text-2xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link to="/" className={ctaClass()}>
-            Go home
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
+      <VoidTicket
+        stamp="No entry"
+        label="Error 404 · Wrong door"
+        title="This page isn't on the lineup."
+        body="It doesn't exist, or it has moved to another venue."
+        actions={
+          <Link to="/" className={ctaClass({}, "rounded-full")}>
+            Back to Concertly
           </Link>
-        </div>
-      </div>
-    </div>
+        }
+      />
+    </main>
   );
 }
 
@@ -43,30 +44,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-2xl font-semibold text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className={ctaClass()}
-          >
-            Try again
-          </button>
-          <a href="/" className={ctaClass({ variant: "surface" })}>
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
+      <VoidTicket
+        stamp="Postponed"
+        label="Technical difficulties"
+        title="This page didn't load."
+        body="Something went wrong on our end. Try again, or head back home."
+        actions={
+          <>
+            <button
+              onClick={() => {
+                router.invalidate();
+                reset();
+              }}
+              className={ctaClass({}, "rounded-full")}
+            >
+              Try again
+            </button>
+            <a href="/" className={ctaClass({ variant: "surface" }, "rounded-full")}>
+              Go home
+            </a>
+          </>
+        }
+      />
+    </main>
   );
 }
 
@@ -152,7 +153,23 @@ function RootShell({ children }: { children: ReactNode }) {
 function ThemedToaster() {
   const { mode } = useColorScheme();
   // mobileOffset keeps toasts above the mobile tab bar
-  return <Toaster theme={mode} position="bottom-right" mobileOffset={{ bottom: 96 }} />;
+  // Toasts are little ticket stubs: the coloured stub holds the icon, the
+  // look lives in styles.css (.toast-ticket).
+  return (
+    <Toaster
+      theme={mode}
+      position="bottom-right"
+      mobileOffset={{ bottom: 96 }}
+      icons={{
+        success: <Check strokeWidth={3} />,
+        error: <X strokeWidth={3} />,
+        warning: <AlertTriangle strokeWidth={2.5} />,
+        info: <Info strokeWidth={2.5} />,
+        loading: <Loader2 className="animate-spin" strokeWidth={2.5} />,
+      }}
+      toastOptions={{ unstyled: true, classNames: { toast: "toast-ticket" } }}
+    />
+  );
 }
 
 function RootComponent() {

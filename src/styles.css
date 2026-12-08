@@ -442,6 +442,20 @@ body::before {
   transform: rotate(-2deg);
   box-shadow: 0 1px 2px oklch(0 0 0 / 15%);
 }
+/* Theme tokens re-pointed at ink on paper, so app components (buttons,
+   muted text, hairlines) read correctly on a paper sheet in either theme. */
+.paper-ink {
+  --foreground: #1f1a24;
+  --card-foreground: #1f1a24;
+  --muted-foreground: oklch(0.42 0.03 320);
+  --hairline: oklch(0.2 0.04 315 / 14%);
+  --surface: #fffdf6;
+  --surface-2: oklch(0.93 0.02 85);
+  --destructive: oklch(0.52 0.19 25);
+  --pink: oklch(0.52 0.17 10);
+  --brand: oklch(0.6 0.16 55);
+  color: var(--foreground);
+}
 /* Faint ruled lines and a margin line, like a notebook page. */
 .paper-ruled {
   background-color: #fbf8ef;
@@ -513,4 +527,94 @@ body::before {
 }
 .stub-past:hover {
   filter: brightness(1.08);
+}
+
+/* ---------- Toasts: little ticket stubs (sonner, unstyled; see __root.tsx) ---------- */
+.toast-ticket {
+  --stub: var(--brand);
+  --stub-ink: var(--brand-foreground);
+  --stub-w: 3rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.75rem 0.9rem 0.75rem calc(var(--stub-w) + 0.85rem);
+  border-radius: 0.75rem;
+  color: var(--card-foreground);
+  /* Punched notches top and bottom where the stub tears off, a dashed tear
+     line, the coloured stub, then the ticket body. */
+  background:
+    radial-gradient(circle 7px at var(--stub-w) 0, var(--background) 96%, #0000) no-repeat,
+    radial-gradient(circle 7px at var(--stub-w) 100%, var(--background) 96%, #0000) no-repeat,
+    repeating-linear-gradient(180deg, var(--card) 0 4px, #0000 4px 8px) calc(var(--stub-w) - 1px) 0 / 2px 100% no-repeat,
+    linear-gradient(var(--stub), var(--stub)) 0 0 / var(--stub-w) 100% no-repeat,
+    var(--card);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 18px 36px -18px oklch(0 0 0 / 65%);
+  font-family: var(--font-sans);
+}
+.toast-ticket[data-type="error"] {
+  --stub: var(--destructive);
+  --stub-ink: var(--destructive-foreground);
+}
+.toast-ticket[data-type="warning"] {
+  --stub: var(--pink);
+}
+.toast-ticket[data-type="info"] {
+  --stub: var(--chart-4);
+}
+.toast-ticket.toast-spotify {
+  --stub: var(--spotify);
+  --stub-ink: #000;
+}
+.toast-ticket [data-icon] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--stub-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--stub-ink);
+}
+.toast-ticket [data-icon] svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.toast-ticket [data-content] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.toast-ticket [data-title] {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.toast-ticket [data-description] {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
+.toast-ticket [data-button] {
+  flex: none;
+  border-radius: 9999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--stub);
+  color: var(--stub-ink);
+  cursor: pointer;
+}
+.toast-ticket [data-button]:hover {
+  filter: brightness(1.08);
+}
+.toast-ticket [data-button][data-cancel] {
+  background: transparent;
+  color: var(--muted-foreground);
 }
