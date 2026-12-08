@@ -20,6 +20,8 @@ export const CHANGELOG: Release[] = [
       "Delete confirmations, the setlist refresh and the artist picker are printed as tickets; deletes get a red band.",
       "Menus and pickers match the rest of the app.",
       "A wrong link shows a voided ticket instead of a bare 404, and the sign-in page hands you an all-access pass.",
+      "The home page has a Log in button next to Get started, on phones too, and Get started opens the sign-up form.",
+      "The Continue with Google button no longer sits in a white box on the dark sign-in page.",
       "Your profile is a member pass: each section is a ticket, and your name and username are written by hand.",
     ],
   },

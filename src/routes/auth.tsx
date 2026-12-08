@@ -14,8 +14,10 @@ import {
 } from "@/lib/google-identity";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { next?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { next?: string; mode?: "sign-up" } => ({
     next: typeof s.next === "string" && s.next.startsWith("/") && !s.next.startsWith("//") ? s.next : undefined,
+    // "Get started" opens the sign-up form; everything else opens sign in.
+    mode: s.mode === "sign-up" ? "sign-up" : undefined,
   }),
   head: () => ({
     meta: [
@@ -33,8 +35,10 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const nav = useNavigate();
-  const { next } = Route.useSearch();
-  const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot-password">("sign-in");
+  const { next, mode: initialMode } = Route.useSearch();
+  const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot-password">(
+    initialMode ?? "sign-in",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -209,8 +213,13 @@ function AuthPage() {
           {mode !== "forgot-password" && (
             <>
               {GOOGLE_CLIENT_ID && (
+                // Google's button is an iframe with a light page inside. On our
+                // dark page (color-scheme: dark) browsers paint a mismatched
+                // iframe on an opaque white backdrop, the white box around the
+                // button. A light color-scheme here keeps it transparent.
                 <div
                   ref={googleButtonRef}
+                  style={{ colorScheme: "light" }}
                   className={googleButtonReady ? "mt-8 flex w-full justify-center" : "hidden"}
                 />
               )}
