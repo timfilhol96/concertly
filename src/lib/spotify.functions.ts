@@ -65,6 +65,68 @@ export const disconnectSpotify = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// After "Sign in with Spotify", Supabase hands the browser Spotify's own
+// tokens once. Store them like a regular Spotify connection so playlists work
+// without connecting again. The token must belong to the Spotify identity
+// linked to this user, and an existing connection to another Spotify account
+// is left alone.
+export const saveSpotifyLoginTokens = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { accessToken: string; refreshToken: string }) =>
+    z
+      .object({
+        accessToken: z.string().min(10).max(2000),
+        refreshToken: z.string().min(10).max(2000),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ saved: boolean }> => {
+    const { SPOTIFY_SCOPES } = await import("./spotify.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const meRes = await fetch("https://api.spotify.com/v1/me", {
+      headers: { Authorization: `Bearer ${data.accessToken}` },
+    });
+    if (!meRes.ok) return { saved: false };
+    const me = (await meRes.json()) as { id?: string; display_name?: string };
+    if (!me.id) return { saved: false };
+
+    const { data: userRes } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    const linked = (userRes.user?.identities ?? []).some(
+      (i) =>
+        i.provider === "spotify" &&
+        (i.identity_data?.provider_id === me.id || i.identity_data?.sub === me.id || i.id === me.id),
+    );
+    if (!linked) return { saved: false };
+
+    const { data: existing } = await supabaseAdmin
+      .from("spotify_tokens")
+      .select("spotify_user_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (existing && existing.spotify_user_id && existing.spotify_user_id !== me.id) {
+      return { saved: false };
+    }
+
+    const { error } = await supabaseAdmin.from("spotify_tokens").upsert({
+      user_id: context.userId,
+      access_token: data.accessToken,
+      refresh_token: data.refreshToken,
+      scope: `user-read-email ${SPOTIFY_SCOPES}`,
+      token_type: "Bearer",
+      // Supabase doesn't pass the expiry on; Spotify tokens last an hour, so
+      // assume a little less and let getUserAccessToken refresh it.
+      expires_at: new Date(Date.now() + 50 * 60 * 1000).toISOString(),
+      spotify_user_id: me.id,
+      display_name: me.display_name ?? null,
+    });
+    if (error) {
+      console.error("[spotify] save login tokens failed", error.message);
+      return { saved: false };
+    }
+    return { saved: true };
+  });
+
 export type SpotifyTrackSummary = {
   uri: string;
   name: string;

@@ -153,6 +153,22 @@ function AuthPage() {
     // session from the URL when it lands back on returnUrl().
   }
 
+  async function signInWithSpotify() {
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "spotify",
+      options: {
+        redirectTo: returnUrl(),
+        // Same scopes as "Connect Spotify", so playlists work straight away.
+        scopes: "user-read-email playlist-modify-private playlist-modify-public",
+      },
+    });
+    if (error) {
+      toast.error("Spotify sign-in failed");
+      setLoading(false);
+    }
+  }
+
   return (
     <main className="grid min-h-screen bg-background text-foreground md:grid-cols-2">
       {/* Left - visual side */}
@@ -210,6 +226,14 @@ function AuthPage() {
                   <GoogleIcon /> Continue with Google
                 </button>
               )}
+              <button
+                type="button"
+                onClick={signInWithSpotify}
+                disabled={loading}
+                className="mt-3 flex w-full items-center justify-center gap-3 rounded-full bg-spotify px-4 py-3 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                <SpotifyIcon /> Continue with Spotify
+              </button>
 
               <div className="my-6 flex items-center gap-3 eyebrow text-muted-foreground">
                 <span className="h-px flex-1 bg-hairline" /> or email <span className="h-px flex-1 bg-hairline" />
@@ -299,6 +323,14 @@ function GoogleIcon() {
       <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-1.9 1.3-4.4 2.1-7.2 2.1-5.2 0-9.6-3.3-11.2-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/>
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.5l6.2 5.2C41 35.1 44 30 44 24c0-1.3-.1-2.3-.4-3.5z"/>
+    </svg>
+  );
+}
+
+function SpotifyIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+      <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.24-2.82-1.74-6.36-2.1-10.56-1.14-.42.12-.78-.18-.9-.54-.12-.42.18-.78.54-.9 4.56-1.02 8.52-.6 11.64 1.32.42.18.48.66.3 1.02zm1.44-3.3c-.3.42-.84.6-1.26.3-3.24-1.98-8.16-2.58-11.94-1.38-.48.12-1.02-.12-1.14-.6-.12-.48.12-1.02.6-1.14C9.6 9.9 15 10.56 18.72 12.84c.36.18.54.78.24 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.3c-.6.18-1.2-.18-1.38-.72-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.72 1.62.54.3.72 1.02.42 1.56-.3.42-1.02.6-1.56.3z" />
     </svg>
   );
 }

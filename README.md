@@ -114,6 +114,7 @@ Supabase Auth settings to match the deployment:
 
 - **Site URL** and **Redirect URLs**: the production URL, plus `http://localhost:8080/**` for development.
 - **Google provider**: enabled with your own Google OAuth client, whose authorized redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Set `VITE_GOOGLE_CLIENT_ID` to the same client ID and add the site (and `http://localhost:8080`) to the client's authorized JavaScript origins: sign-in then uses Google's own button, so Google's screen shows the site's address rather than the Supabase URL.
+- **Spotify provider** (for "Continue with Spotify"): enabled with the same Spotify app as `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET`, and `https://<project-ref>.supabase.co/auth/v1/callback` added to that app's Redirect URIs in the Spotify dashboard. Using the same app matters: the login's tokens are stored as the user's Spotify connection, and the server refreshes them with that app's credentials. While the Spotify app is in development mode, only accounts added under its User Management can sign in.
 - **OAuth server** (for the `/mcp` endpoint that lets AI assistants connect): authorization path `/oauth/consent`.
 
 ## Roadmap

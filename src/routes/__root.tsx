@@ -145,6 +145,22 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+// After "Sign in with Spotify" the session carries Spotify's own tokens.
+// Hand them to the server once per refresh token, so playlists work without a
+// separate "Connect Spotify" step.
+async function storeSpotifyLoginTokens(accessToken: string, refreshToken: string) {
+  const marker = "concertly:spotify-login-saved";
+  const tag = refreshToken.slice(-12);
+  try {
+    if (localStorage.getItem(marker) === tag) return;
+    const { saveSpotifyLoginTokens } = await import("@/lib/spotify.functions");
+    const res = await saveSpotifyLoginTokens({ data: { accessToken, refreshToken } });
+    if (res.saved) localStorage.setItem(marker, tag);
+  } catch {
+    // Not fatal: the user can still connect Spotify from their profile.
+  }
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -153,7 +169,10 @@ function RootComponent() {
     // Lazy import keeps the supabase client out of SSR module init.
     let unsub: (() => void) | undefined;
     import("@/integrations/supabase/client").then(({ supabase }) => {
-      const { data } = supabase.auth.onAuthStateChange((event) => {
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (session?.provider_token && session.provider_refresh_token) {
+          void storeSpotifyLoginTokens(session.provider_token, session.provider_refresh_token);
+        }
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
         router.invalidate();
         if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
