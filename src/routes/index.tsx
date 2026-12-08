@@ -81,10 +81,10 @@ function Landing() {
       <section className="relative isolate overflow-hidden">
         <img
           src={heroImg}
-          alt="Concert crowd silhouetted against vibrant purple and teal stage lights"
+          alt="Concert crowd silhouetted against stage lights"
           width={1920}
           height={1080}
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-50"
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 grayscale"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/60 via-background/40 to-background" />
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_50%_at_50%_0%,transparent_0%,var(--background)_85%)]" />

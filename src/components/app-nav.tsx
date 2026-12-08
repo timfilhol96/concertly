@@ -4,9 +4,12 @@ import {
   LayoutDashboard,
   ListMusic,
   LogOut,
+  Moon,
   MoreHorizontal,
   Plus,
   Sparkles,
+  Sun,
+  SunMoon,
   User,
   Users,
 } from "lucide-react";
@@ -22,6 +25,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
+import { useColorScheme, type ColorScheme } from "@/lib/theme";
+
+const NEXT_SCHEME: Record<ColorScheme, ColorScheme> = {
+  dark: "light",
+  light: "system",
+  system: "dark",
+};
+
+// Cycles dark → light → system, the same control Spinsight has.
+function SchemeToggle() {
+  const { scheme, setScheme } = useColorScheme();
+  const Icon = scheme === "light" ? Sun : scheme === "dark" ? Moon : SunMoon;
+  return (
+    <button
+      type="button"
+      onClick={() => setScheme(NEXT_SCHEME[scheme])}
+      aria-label={`Colour scheme: ${scheme}. Switch to ${NEXT_SCHEME[scheme]}.`}
+      title={`Theme: ${scheme}`}
+      className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+    >
+      <Icon className="h-4 w-4" />
+    </button>
+  );
+}
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard" },
@@ -81,7 +108,9 @@ export function AppNav() {
                   to={n.to}
                   className={
                     "text-sm font-medium transition-colors " +
-                    (active ? "text-foreground" : "text-muted-foreground hover:text-foreground")
+                    (active
+                      ? "text-foreground underline decoration-brand decoration-2 underline-offset-8"
+                      : "text-muted-foreground hover:text-foreground")
                   }
                 >
                   {n.label}
@@ -91,6 +120,7 @@ export function AppNav() {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <SchemeToggle />
           <Link
             to="/add"
             className={ctaClass({}, "hidden md:inline-flex")}

@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Concertly design system - dark-first.
- * Vibrant violet + teal accents over near-black with zinc cards.
+ * Concertly design system - dark-first and sober.
+ * Graphite surfaces, off-white text, one dusty violet accent.
  *
  * Corner radius scale:
  *   rounded-3xl  page-level panels and hero blocks
@@ -18,6 +18,7 @@
 @theme inline {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -67,48 +68,101 @@
 :root {
   --radius: 1rem;
 
-  /* dark by default - Concertly is a night-time product */
-  --background: oklch(0.14 0.01 280);
-  --foreground: oklch(0.98 0.005 280);
+  /* House lights down: graphite and ticket-stock off-white, one dusty violet
+     accent. Sober like Spinsight's walnut room; colour comes from the artists'
+     photos, not the chrome. Dark is the default. */
+  --background: oklch(0.165 0.004 285);
+  --foreground: oklch(0.94 0.006 85);
 
-  --surface: oklch(0.17 0.012 280);
-  --surface-2: oklch(0.21 0.015 280);
-  --surface-3: oklch(0.25 0.017 280);
+  --surface: oklch(0.19 0.004 285);
+  --surface-2: oklch(0.225 0.005 285);
+  --surface-3: oklch(0.26 0.006 285);
   --hairline: oklch(1 0 0 / 8%);
 
-  --card: oklch(0.18 0.012 280);
-  --card-foreground: oklch(0.98 0.005 280);
-  --popover: oklch(0.18 0.012 280);
-  --popover-foreground: oklch(0.98 0.005 280);
+  --card: oklch(0.195 0.004 285);
+  --card-foreground: oklch(0.94 0.006 85);
+  --popover: oklch(0.21 0.005 285);
+  --popover-foreground: oklch(0.94 0.006 85);
 
-  --brand: oklch(0.78 0.17 310);          /* violet */
-  --brand-foreground: oklch(0.16 0.02 280);
-  --teal: oklch(0.82 0.14 185);            /* teal */
-  --pink: oklch(0.76 0.21 5);              /* hot pink */
+  --brand: oklch(0.74 0.075 300);          /* dusty violet, the one accent */
+  --brand-foreground: oklch(0.17 0.01 290);
+  --teal: oklch(0.72 0.045 195);           /* muted sage-teal, second series */
+  --pink: oklch(0.7 0.075 25);             /* faded rose, warnings */
 
-  --primary: oklch(0.78 0.17 310);
-  --primary-foreground: oklch(0.16 0.02 280);
-  --secondary: oklch(0.24 0.015 280);
-  --secondary-foreground: oklch(0.98 0.005 280);
-  --muted: oklch(0.24 0.015 280);
-  --muted-foreground: oklch(0.66 0.02 280);
-  --accent: oklch(0.82 0.14 185);
-  --accent-foreground: oklch(0.16 0.02 280);
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.98 0.005 280);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.24 0.005 285);
+  --secondary-foreground: oklch(0.94 0.006 85);
+  --muted: oklch(0.24 0.005 285);
+  --muted-foreground: oklch(0.68 0.01 85);
+  --accent: oklch(0.26 0.006 285);
+  --accent-foreground: oklch(0.94 0.006 85);
+  --destructive: oklch(0.64 0.14 25);
+  --destructive-foreground: oklch(0.98 0.005 85);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.78 0.17 310);
+  --ring: var(--brand);
 
-  --chart-1: oklch(0.78 0.17 310);
-  --chart-2: oklch(0.82 0.14 185);
-  --chart-3: oklch(0.76 0.21 5);
-  --chart-4: oklch(0.78 0.16 70);
-  --chart-5: oklch(0.7 0.18 250);
-  --chart-6: oklch(0.74 0.15 150);
+  /* Muted, evenly weighted series: violet, sage, sand, slate, rose, moss. */
+  --chart-1: oklch(0.74 0.075 300);
+  --chart-2: oklch(0.72 0.045 195);
+  --chart-3: oklch(0.8 0.06 80);
+  --chart-4: oklch(0.68 0.05 250);
+  --chart-5: oklch(0.7 0.075 25);
+  --chart-6: oklch(0.72 0.05 140);
 
   /* Spotify's brand green, required by their branding guidelines for Spotify actions */
   --spotify: #1db954;
+
+  /* A faint wash of the accent behind every page and the grain over it (see body). */
+  --stage-1: var(--brand);
+  --stage-2: var(--brand);
+  --stage-strength: 7%;
+  --grain-opacity: 0.14;
+  --lift: 0 1px 0 oklch(1 0 0 / 4%) inset, 0 14px 32px -18px oklch(0 0 0 / 80%);
+}
+
+/* Matinée: ticket stock by daylight. */
+:root.light {
+  --background: oklch(0.968 0.005 85);
+  --foreground: oklch(0.22 0.008 285);
+
+  --surface: oklch(0.948 0.006 85);
+  --surface-2: oklch(0.925 0.007 85);
+  --surface-3: oklch(0.9 0.008 85);
+  --hairline: oklch(0.22 0.008 285 / 11%);
+
+  --card: oklch(0.99 0.003 85);
+  --card-foreground: oklch(0.22 0.008 285);
+  --popover: oklch(0.99 0.003 85);
+  --popover-foreground: oklch(0.22 0.008 285);
+
+  --brand: oklch(0.47 0.1 300);
+  --brand-foreground: oklch(0.985 0.004 85);
+  --teal: oklch(0.5 0.05 195);
+  --pink: oklch(0.52 0.1 25);
+
+  --secondary: oklch(0.925 0.007 85);
+  --secondary-foreground: oklch(0.22 0.008 285);
+  --muted: oklch(0.925 0.007 85);
+  --muted-foreground: oklch(0.48 0.01 285);
+  --accent: oklch(0.9 0.008 85);
+  --accent-foreground: oklch(0.22 0.008 285);
+  --destructive: oklch(0.52 0.16 25);
+  --destructive-foreground: oklch(0.985 0.004 85);
+  --border: oklch(0.22 0.008 285 / 11%);
+  --input: oklch(0.22 0.008 285 / 16%);
+
+  --chart-1: oklch(0.47 0.1 300);
+  --chart-2: oklch(0.5 0.05 195);
+  --chart-3: oklch(0.62 0.08 75);
+  --chart-4: oklch(0.5 0.06 250);
+  --chart-5: oklch(0.52 0.1 25);
+  --chart-6: oklch(0.52 0.06 140);
+
+  --stage-strength: 5%;
+  --grain-opacity: 0.22;
+  --lift: 0 1px 0 oklch(1 0 0 / 60%) inset, 0 12px 28px -18px oklch(0.25 0.02 285 / 40%);
 }
 
 @layer base {
@@ -122,6 +176,14 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  /* Stage light: a faint accent wash from the top right and the left,
+     fixed behind the page like Spinsight's record glow. */
+  body {
+    background-image:
+      radial-gradient(900px 520px at 85% -10%, color-mix(in oklab, var(--stage-1) var(--stage-strength), transparent), transparent 65%),
+      radial-gradient(700px 480px at -10% 30%, color-mix(in oklab, var(--stage-2) calc(var(--stage-strength) * 0.7), transparent), transparent 70%);
+    background-attachment: fixed;
+  }
   ::selection {
     background-color: color-mix(in oklab, var(--brand) 35%, transparent);
     color: var(--foreground);
@@ -133,23 +195,49 @@
   letter-spacing: -0.02em;
 }
 
-/* Small uppercase label above a stat or section ("SHOWS IN 2026"). 11px is the smallest text size in the app. */
+/* Small uppercase label above a stat or section ("SHOWS IN 2026"), set in
+   mono like Spinsight's kicker. 11px is the smallest text size in the app. */
 @utility eyebrow {
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.16em;
 }
 
+/* A ticket-stub chip for years, counts and ratings: Concertly's take on
+   Spinsight's price sticker. */
+@utility stub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 0 oklch(0 0 0 / 15%);
+  -webkit-mask: radial-gradient(circle 3px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 3px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 3px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 3px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* Soft depth for panels and cards, in both themes. */
+@utility lift {
+  box-shadow: var(--lift);
+}
+
+/* Kept for existing markup: now a plain accent, no rainbow. */
 @utility gradient-text {
-  background-image: linear-gradient(110deg, var(--brand) 0%, var(--teal) 60%, var(--pink) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--brand);
 }
 
 @utility glow-brand {
-  box-shadow: 0 0 60px -10px color-mix(in oklab, var(--brand) 50%, transparent);
+  box-shadow: var(--lift);
 }
 
 @keyframes count-up {
@@ -165,4 +253,30 @@
 }
 @utility animate-count {
   animation: count-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Film grain over everything, very faint: takes the flat digital edge off
+   the dark, like the paper grain in Spinsight. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Every page-level panel and card gets the same soft depth. */
+.bg-card.rounded-3xl,
+.bg-card.rounded-2xl {
+  box-shadow: var(--lift);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reveal,
+  .animate-count {
+    animation: none;
+  }
 }
