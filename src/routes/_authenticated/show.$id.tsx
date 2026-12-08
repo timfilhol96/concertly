@@ -23,6 +23,8 @@ import {
 } from "@/lib/concert-media";
 import { ctaClass } from "@/components/cta";
 import { IconTip } from "@/components/icon-tip";
+import { SpotifyAccessNote } from "@/components/spotify-access-note";
+import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -393,7 +395,9 @@ function SpotifyPlaylistButton({
       else toast.success(`Playlist created with ${res.added} tracks`, toastOptions);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't create playlist");
+      toast.error(err instanceof Error ? err.message : "Couldn't create playlist", {
+        description: `If your Spotify account isn't on Concertly's approved list yet, email ${SPOTIFY_ACCESS_EMAIL} to be added.`,
+      });
     } finally {
       setCreating(false);
     }
@@ -466,6 +470,7 @@ function SpotifyPlaylistButton({
               {matchError ? (
                 <div className="space-y-3 p-4 text-sm">
                   <p className="text-destructive">{matchError}</p>
+                  <SpotifyAccessNote />
                   <button
                     type="button"
                     onClick={() => void startMatching()}

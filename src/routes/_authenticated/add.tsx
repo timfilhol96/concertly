@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Calendar, MapPin, Music, Sparkles, Star, Ticket, Trash2 } from "lucide-react";
+import { Calendar, ListMusic, MapPin, Music, Star, Ticket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useAddConcert,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/concerts";
 import {
   lookupArtistImageFn,
+  getSpotifyArtist,
   lookupCoPerformers,
   lookupSetlist,
   type ArtistSuggestion,
@@ -26,15 +27,17 @@ import { PageTitle } from "@/components/page-title";
 import { nameKey, samePlace } from "@/lib/music-match";
 import { useArtistSearch } from "@/hooks/use-artist-search";
 
-
-
 type Search = { id?: string };
 
 export const Route = createFileRoute("/_authenticated/add")({
   head: () => ({
     meta: [
       { title: "Log a show · Concertly" },
-      { name: "description", content: "Log a concert on Concertly in seconds: artist, date and venue, with setlists and artwork pulled in automatically." },
+      {
+        name: "description",
+        content:
+          "Log a concert on Concertly in seconds: artist, date and venue, with setlists and artwork pulled in automatically.",
+      },
     ],
   }),
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -64,6 +67,11 @@ function AddShow() {
   const fetchCoPerformers = useServerFn(lookupCoPerformers);
   const fetchArtistImage = useServerFn(lookupArtistImageFn);
   const fetchArtistSuggestions = useArtistSearch();
+  const fetchArtistDetails = useServerFn(getSpotifyArtist);
+  // The Spotify artist the user confirmed (picked from the list, or the only
+  // exact match for what they typed). Image and genre come from it right away.
+  const [confirmedArtist, setConfirmedArtist] = useState<ArtistSuggestion | null>(null);
+  const [artistLoading, setArtistLoading] = useState(false);
 
   const [rating, setRating] = useState(8);
   const [openers, setOpeners] = useState<string[] | null>(null);
@@ -139,7 +147,6 @@ function AddShow() {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
-
   function pickArtist(
     title: string,
     description: string,
@@ -150,6 +157,52 @@ function AddShow() {
     });
   }
 
+  // Fill the artist's image and genre as soon as the artist is confirmed.
+  // A search hit usually carries both; otherwise fetch the full artist.
+  async function confirmArtist(a: ArtistSuggestion) {
+    setDirty(true);
+    setConfirmedArtist(a);
+    setForm((f) => ({ ...f, artist: a.name, genre: a.genre ?? "" }));
+    setArtistImageUrl(a.image);
+    if ((a.image && a.genre) || !a.id) return;
+    setArtistLoading(true);
+    try {
+      const full = await fetchArtistDetails({ data: { id: a.id } });
+      setArtistImageUrl((img) => img ?? full.image);
+      setForm((f) => (f.artist === a.name && !f.genre ? { ...f, genre: full.genre ?? "" } : f));
+    } catch {
+      // Image and genre are optional.
+    } finally {
+      setArtistLoading(false);
+    }
+  }
+
+  // Typing a new name drops the previous confirmation and its image.
+  function onArtistTyped(v: string) {
+    set("artist", v);
+    const current = confirmedArtist?.name ?? existing?.artist;
+    if (current && v.trim() !== current) {
+      setConfirmedArtist(null);
+      setArtistImageUrl(null);
+    }
+  }
+
+  // Leaving the field with a typed name: confirm it when exactly one Spotify
+  // artist has that exact name. Otherwise "Fetch setlist" asks which one.
+  async function onArtistBlur() {
+    const name = form.artist.trim();
+    if (!name || confirmedArtist?.name === name) return;
+    // Editing a show without renaming the artist keeps what's saved.
+    if (existing && name === existing.artist) return;
+    try {
+      const suggestions = await fetchArtistSuggestions(name);
+      const exact = suggestions.filter((s) => s.name.toLowerCase() === name.toLowerCase());
+      if (exact.length === 1) await confirmArtist(exact[0]);
+    } catch {
+      // Non-fatal: the user can still fetch the setlist, which asks.
+    }
+  }
+
   async function onAutoFill() {
     if (!form.artist.trim() || !form.date) {
       toast.error("Add an artist and date first");
@@ -158,17 +211,20 @@ function AddShow() {
     setLooking(true);
     try {
       const name = form.artist.trim();
-      const suggestions = await fetchArtistSuggestions(name).catch(
-        () => [] as ArtistSuggestion[],
-      );
+      const alreadyConfirmed = confirmedArtist?.name === name ? confirmedArtist : null;
+      const suggestions = alreadyConfirmed
+        ? []
+        : await fetchArtistSuggestions(name).catch(() => [] as ArtistSuggestion[]);
 
       // Artist disambiguation: ask the user to pick when there isn't a single
       // clean match in Spotify. Done before the setlist lookup so the server
       // can use that exact artist for the image + genre in the same request.
       const lc = name.toLowerCase();
       const exact = suggestions.filter((s) => s.name.toLowerCase() === lc);
-      let chosenArtist: ArtistSuggestion | null = null;
-      if (exact.length === 1) {
+      let chosenArtist: ArtistSuggestion | null = alreadyConfirmed;
+      if (alreadyConfirmed) {
+        // Picked already; no need to ask again.
+      } else if (exact.length === 1) {
         chosenArtist = exact[0];
       } else if (exact.length > 1) {
         chosenArtist = await pickArtist(
@@ -183,6 +239,7 @@ function AddShow() {
           suggestions.slice(0, 6),
         );
       }
+      if (chosenArtist && !alreadyConfirmed) void confirmArtist(chosenArtist);
 
       const r = await fetchSetlist({
         data: {
@@ -201,13 +258,13 @@ function AddShow() {
         setForm((f) => ({
           ...f,
           artist: chosenArtist?.name ?? f.artist,
-          genre: genre ?? f.genre,
+          genre: f.genre || genre || "",
         }));
-        setArtistImageUrl(image);
+        setArtistImageUrl((img) => img ?? image);
         toast.message("No setlist found", {
           description:
             image || genre
-              ? "Filled in the artist image and genre instead."
+              ? "The artist's image and genre are still filled in."
               : "Try the exact artist spelling, or fill the details manually.",
         });
         return;
@@ -232,12 +289,12 @@ function AddShow() {
         venue: conflict ? f.venue : (r.venue ?? f.venue),
         city: conflict ? f.city : (r.city ?? f.city),
         country: conflict ? f.country : (r.country ?? f.country),
-        genre: artistGenre ?? f.genre,
+        genre: f.genre || artistGenre || "",
       }));
       setOpeners(r.openers.length ? r.openers : null);
       setSongsSeen(r.songsSeen);
       setSetlist(r.songs.length ? r.songs : null);
-      setArtistImageUrl(artistImage);
+      setArtistImageUrl((img) => img ?? artistImage);
       setOpenerSetlists(r.openerSetlists.length ? r.openerSetlists : null);
       if (conflict) {
         toast.warning("Venue doesn't match setlist.fm", {
@@ -251,7 +308,6 @@ function AddShow() {
               r.openers.length ? `${r.openers.length} opener(s)` : null,
               r.openerSetlists.length ? `${r.openerSetlists.length} opener setlists` : null,
               r.songs.length ? `${r.songs.length} songs` : null,
-              artistGenre,
             ]
               .filter(Boolean)
               .join(" · ") || "Details filled in.",
@@ -366,7 +422,6 @@ function AddShow() {
     }
   }
 
-
   async function onLogSelectedCoPerformers() {
     if (!coPerformers || selectedCo.size === 0) return;
     const targets = coPerformers.filter((c) => selectedCo.has(c.artist));
@@ -401,9 +456,7 @@ function AddShow() {
           headlinerName.length > 0 && c.artist.toLowerCase() === headlinerName.toLowerCase();
         const supportNote = isHeadliner ? null : `Support act for ${headlinerName}`;
         const openersForRow = isHeadliner
-          ? allArtistsInGroup.filter(
-              (a) => a && a.toLowerCase() !== c.artist.toLowerCase(),
-            )
+          ? allArtistsInGroup.filter((a) => a && a.toLowerCase() !== c.artist.toLowerCase())
           : null;
         await add.mutateAsync({
           artist: c.artist,
@@ -427,10 +480,7 @@ function AddShow() {
 
       // If user picked a co-performer as the headliner, the main form's artist
       // is actually a support act - reflect that in the main form before submit.
-      if (
-        headlinerName &&
-        headlinerName.toLowerCase() !== form.artist.trim().toLowerCase()
-      ) {
+      if (headlinerName && headlinerName.toLowerCase() !== form.artist.trim().toLowerCase()) {
         setForm((f) => ({
           ...f,
           notes: f.notes?.trim() ? f.notes : `Support act for ${headlinerName}`,
@@ -447,7 +497,6 @@ function AddShow() {
       setLoggingCo(false);
     }
   }
-
 
   const pending = add.isPending || update.isPending;
 
@@ -486,15 +535,21 @@ function AddShow() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10 md:py-14">
-
       <PageTitle
         className="mb-8"
         eyebrow={isEdit ? "Edit entry" : "New entry"}
         title={<>{isEdit ? "Edit" : "Log a"} show.</>}
-        description={isEdit ? "Update the details of this gig." : "Capture the basics. It stays in your archive forever."}
+        description={
+          isEdit
+            ? "Update the details of this gig."
+            : "Capture the basics. It stays in your archive forever."
+        }
       />
 
-      <form onSubmit={onSubmit} className="space-y-6 rounded-3xl border border-hairline bg-card p-6 md:p-8">
+      <form
+        onSubmit={onSubmit}
+        className="space-y-6 rounded-3xl border border-hairline bg-card p-6 md:p-8"
+      >
         <div>
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
             Status
@@ -523,7 +578,7 @@ function AddShow() {
             {status === "attended"
               ? "A show you've been to. Counts in stats."
               : status === "upcoming"
-                ? "A show you've got tickets for. Not counted in stats until you mark it attended."
+                ? "A show you've got tickets for. It moves to your attended shows the day after it happens."
                 : "A show you'd like to see. Not counted in stats."}
           </p>
         </div>
@@ -531,14 +586,41 @@ function AddShow() {
         <Field icon={Music} label="Artist / Headliner">
           <ArtistAutocomplete
             value={form.artist}
-            onChange={(v) => set("artist", v)}
+            onChange={onArtistTyped}
+            onPick={(a) => void confirmArtist(a)}
+            onBlur={() => void onArtistBlur()}
             inputClassName={inputCls}
           />
+          {(confirmedArtist || artistImageUrl) && form.artist.trim() && (
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3">
+              {artistImageUrl ? (
+                <img
+                  src={artistImageUrl}
+                  alt=""
+                  className="h-12 w-12 flex-shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div className="h-12 w-12 flex-shrink-0 animate-pulse rounded-full bg-surface-2" />
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{form.artist}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {form.genre || (artistLoading ? "Looking up genre…" : "No genre on Spotify")}
+                </p>
+              </div>
+            </div>
+          )}
         </Field>
 
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <Field icon={Calendar} label="Date">
-            <input required type="date" value={form.date} onChange={(e) => set("date", e.target.value)} className={inputCls} />
+            <input
+              required
+              type="date"
+              value={form.date}
+              onChange={(e) => set("date", e.target.value)}
+              className={inputCls}
+            />
           </Field>
           <button
             type="button"
@@ -546,24 +628,25 @@ function AddShow() {
             disabled={looking}
             className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand/20 disabled:opacity-60"
           >
-            <Sparkles className="h-4 w-4" />
-            {looking ? "Searching setlist.fm…" : "Auto-fill from setlist.fm"}
+            <ListMusic className="h-4 w-4" />
+            {looking ? "Searching setlist.fm…" : "Fetch setlist"}
           </button>
         </div>
 
         <Field icon={Ticket} label="Tour (optional)">
-          <input value={form.tour} onChange={(e) => set("tour", e.target.value)} className={inputCls} placeholder="e.g. Ten Days Tour" />
+          <input
+            value={form.tour}
+            onChange={(e) => set("tour", e.target.value)}
+            className={inputCls}
+            placeholder="e.g. Ten Days Tour"
+          />
         </Field>
 
-        {(artistImageUrl || openers?.length || songsSeen || setlist?.length || openerSetlists?.length) && (
+        {(openers?.length || songsSeen || setlist?.length || openerSetlists?.length) && (
           <div className="rounded-2xl border border-hairline bg-surface p-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">From setlist.fm</p>
-            {artistImageUrl && (
-              <div className="mb-3 flex items-center gap-3">
-                <img src={artistImageUrl} alt={form.artist} className="h-14 w-14 rounded-full object-cover" />
-                <span className="text-sm font-semibold">{form.artist}</span>
-              </div>
-            )}
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              From setlist.fm
+            </p>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {openers?.map((o) => (
                 <span key={o} className="rounded-full border border-hairline px-3 py-1 text-xs">
@@ -571,14 +654,18 @@ function AddShow() {
                 </span>
               ))}
               {songsSeen ? (
-                <span className="rounded-full border border-hairline px-3 py-1 text-xs">{songsSeen} songs played</span>
+                <span className="rounded-full border border-hairline px-3 py-1 text-xs">
+                  {songsSeen} songs played
+                </span>
               ) : null}
             </div>
             {setlist?.length ? (
               <ol className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {setlist.map((s, i) => (
                   <li key={`${s}-${i}`} className="flex items-center gap-2 text-xs">
-                    <span className="w-6 font-mono text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="w-6 font-mono text-muted-foreground">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
                     <span className="truncate">{s}</span>
                   </li>
                 ))}
@@ -587,13 +674,19 @@ function AddShow() {
             {openerSetlists?.length ? (
               <div className="mt-5 space-y-3">
                 {openerSetlists.map((o) => (
-                  <details key={`${o.artist}-${o.songs.length}`} className="rounded-xl border border-hairline bg-card/40 p-3">
+                  <details
+                    key={`${o.artist}-${o.songs.length}`}
+                    className="rounded-xl border border-hairline bg-card/40 p-3"
+                  >
                     <summary className="cursor-pointer text-xs font-semibold">
                       {o.artist} · {o.songs.length} songs
                     </summary>
                     <ol className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
                       {o.songs.map((s, i) => (
-                        <li key={`${o.artist}-${i}`} className="flex gap-2 text-xs text-muted-foreground">
+                        <li
+                          key={`${o.artist}-${i}`}
+                          className="flex gap-2 text-xs text-muted-foreground"
+                        >
                           <span className="w-5 font-mono">{String(i + 1).padStart(2, "0")}</span>
                           <span className="truncate">{s}</span>
                         </li>
@@ -612,10 +705,12 @@ function AddShow() {
               <Users className="mt-0.5 h-5 w-5 text-brand" />
               <div className="flex-1">
                 <p className="text-sm font-bold">
-                  {coPerformers.length} other {coPerformers.length === 1 ? "artist" : "artists"} performed at {form.venue} on this date
+                  {coPerformers.length} other {coPerformers.length === 1 ? "artist" : "artists"}{" "}
+                  performed at {form.venue} on this date
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Log them as separate shows. Pick which artist headlined and the rest will be marked as support.
+                  Log them as separate shows. Pick which artist headlined and the rest will be
+                  marked as support.
                 </p>
               </div>
               <button
@@ -629,7 +724,10 @@ function AddShow() {
             <div className="space-y-2">
               {/* Main form artist row - always present, always "logged" via main submit */}
               <div className="flex items-center gap-3 rounded-xl border border-hairline bg-card/60 p-3">
-                <span className="inline-flex h-4 w-4 items-center justify-center text-muted-foreground" title="Logged via main form">
+                <span
+                  className="inline-flex h-4 w-4 items-center justify-center text-muted-foreground"
+                  title="Logged via main form"
+                >
                   ✓
                 </span>
                 <div className="flex-1">
@@ -705,7 +803,6 @@ function AddShow() {
           </div>
         )}
 
-
         {venueConflict && (
           <div className="rounded-2xl border border-pink/40 bg-pink/5 p-4">
             <div className="flex items-start gap-3">
@@ -756,24 +853,54 @@ function AddShow() {
 
         <div className="grid gap-6 md:grid-cols-2">
           <Field icon={MapPin} label="Venue">
-            <input required value={form.venue} onChange={(e) => set("venue", e.target.value)} className={inputCls} placeholder="e.g. Alexandra Palace" />
+            <input
+              required
+              value={form.venue}
+              onChange={(e) => set("venue", e.target.value)}
+              className={inputCls}
+              placeholder="e.g. Alexandra Palace"
+            />
           </Field>
           <Field icon={MapPin} label="City">
-            <input required value={form.city} onChange={(e) => set("city", e.target.value)} className={inputCls} placeholder="e.g. London" />
+            <input
+              required
+              value={form.city}
+              onChange={(e) => set("city", e.target.value)}
+              className={inputCls}
+              placeholder="e.g. London"
+            />
           </Field>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Field icon={MapPin} label="Country (optional)">
-            <input value={form.country} onChange={(e) => set("country", e.target.value)} className={inputCls} placeholder="e.g. UK" />
+            <input
+              value={form.country}
+              onChange={(e) => set("country", e.target.value)}
+              className={inputCls}
+              placeholder="e.g. UK"
+            />
           </Field>
           <Field icon={Music} label="Genre (optional)">
-            <input value={form.genre} onChange={(e) => set("genre", e.target.value)} className={inputCls} placeholder="e.g. Electronic" />
+            <input
+              value={form.genre}
+              onChange={(e) => set("genre", e.target.value)}
+              className={inputCls}
+              placeholder="e.g. Electronic"
+            />
           </Field>
         </div>
 
         <Field icon={Ticket} label="Ticket price (optional)">
-          <input type="number" min={0} step="0.01" value={form.ticketPrice} onChange={(e) => set("ticketPrice", e.target.value)} className={inputCls} placeholder="0.00" />
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={form.ticketPrice}
+            onChange={(e) => set("ticketPrice", e.target.value)}
+            className={inputCls}
+            placeholder="0.00"
+          />
         </Field>
 
         <div>
@@ -782,16 +909,34 @@ function AddShow() {
           </label>
           <div className="rounded-2xl border border-hairline bg-surface p-5">
             <div className="flex items-baseline justify-between">
-              <span className="font-display text-5xl font-extrabold text-brand">{rating.toFixed(1)}</span>
+              <span className="font-display text-5xl font-extrabold text-brand">
+                {rating.toFixed(1)}
+              </span>
               <span className="text-xs text-muted-foreground">/ 10</span>
             </div>
-            <input type="range" min={0} max={10} step={0.1} value={rating} onChange={(e) => setRating(Number(e.target.value))} className="mt-3 w-full accent-brand" />
+            <input
+              type="range"
+              min={0}
+              max={10}
+              step={0.1}
+              value={rating}
+              onChange={(e) => setRating(Number(e.target.value))}
+              className="mt-3 w-full accent-brand"
+            />
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Notes</label>
-          <textarea rows={4} value={form.notes} onChange={(e) => set("notes", e.target.value)} className={inputCls + " resize-none"} placeholder="Best moment? Crowd energy? Setlist surprises?" />
+          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            Notes
+          </label>
+          <textarea
+            rows={4}
+            value={form.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            className={inputCls + " resize-none"}
+            placeholder="Best moment? Crowd energy? Setlist surprises?"
+          />
         </div>
 
         <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
@@ -808,14 +953,14 @@ function AddShow() {
             )}
           </div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => nav({ to: "/shows" })} className="rounded-full px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <button
+              type="button"
+              onClick={() => nav({ to: "/shows" })}
+              className="rounded-full px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className={ctaClass({ size: "lg" })}
-            >
+            <button type="submit" disabled={pending} className={ctaClass({ size: "lg" })}>
               {pending ? "Saving…" : isEdit ? "Save changes" : "Add to archive"}
             </button>
           </div>
@@ -845,9 +990,7 @@ function AddShow() {
       <ConfirmDialog
         open={!!duplicateWarn}
         title="Looks like a duplicate"
-        description={
-          (duplicateWarn?.reason ?? "") + " Add this show anyway?"
-        }
+        description={(duplicateWarn?.reason ?? "") + " Add this show anyway?"}
         confirmLabel="Add anyway"
         loading={add.isPending}
         onConfirm={async () => {
@@ -860,7 +1003,6 @@ function AddShow() {
         }}
       />
     </main>
-
   );
 }
 
@@ -868,8 +1010,14 @@ const inputCls =
   "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand";
 
 function Field({
-  icon: Icon, label, children,
-}: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
@@ -883,10 +1031,14 @@ function Field({
 function ArtistAutocomplete({
   value,
   onChange,
+  onPick,
+  onBlur,
   inputClassName,
 }: {
   value: string;
   onChange: (v: string) => void;
+  onPick: (a: ArtistSuggestion) => void;
+  onBlur: () => void;
   inputClassName: string;
 }) {
   const search = useArtistSearch();
@@ -929,8 +1081,8 @@ function ArtistAutocomplete({
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  function pick(name: string) {
-    onChange(name);
+  function pick(a: ArtistSuggestion) {
+    onPick(a);
     setOpen(false);
     setSuggestions([]);
   }
@@ -947,6 +1099,7 @@ function ArtistAutocomplete({
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onBlur={onBlur}
         onKeyDown={(e) => {
           if (!showList) return;
           if (e.key === "ArrowDown") {
@@ -957,7 +1110,7 @@ function ArtistAutocomplete({
             setHighlight((h) => Math.max(h - 1, 0));
           } else if (e.key === "Enter" && highlight >= 0) {
             e.preventDefault();
-            pick(suggestions[highlight].name);
+            pick(suggestions[highlight]);
           } else if (e.key === "Escape") {
             setOpen(false);
           }
@@ -970,12 +1123,11 @@ function ArtistAutocomplete({
         <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-hairline bg-card shadow-xl">
           {suggestions.map((s, i) => (
             <li key={`${s.name}-${s.id ?? i}`}>
-
               <button
                 type="button"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  pick(s.name);
+                  pick(s);
                 }}
                 onMouseEnter={() => setHighlight(i)}
                 className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm ${
@@ -983,11 +1135,20 @@ function ArtistAutocomplete({
                 }`}
               >
                 {s.image ? (
-                  <img src={s.image} alt="" className="h-7 w-7 flex-shrink-0 rounded-full object-cover" />
+                  <img
+                    src={s.image}
+                    alt=""
+                    className="h-7 w-7 flex-shrink-0 rounded-full object-cover"
+                  />
                 ) : (
                   <div className="h-7 w-7 flex-shrink-0 rounded-full bg-surface-2" />
                 )}
-                <span className="font-medium">{s.name}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{s.name}</span>
+                  {s.genre && (
+                    <span className="block truncate text-xs text-muted-foreground">{s.genre}</span>
+                  )}
+                </span>
               </button>
             </li>
           ))}
@@ -1039,9 +1200,7 @@ function ArtistPickerModal({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{a.name}</p>
                   {typeof a.nbFan === "number" && a.nbFan > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {a.nbFan.toLocaleString()} fans
-                    </p>
+                    <p className="text-xs text-muted-foreground">{a.nbFan.toLocaleString()} fans</p>
                   )}
                 </div>
               </button>
