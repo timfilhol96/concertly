@@ -96,5 +96,8 @@
   "resolutions": {
     "seroval": "^1.6.0",
     "seroval-plugins": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
