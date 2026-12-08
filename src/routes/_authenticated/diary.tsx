@@ -49,7 +49,7 @@ import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
 import { RatingBadge } from "@/components/rating-badge";
-import { EmptyTicket } from "@/components/ticket";
+import { EmptyTicket, TicketFrame } from "@/components/ticket";
 
 type Search = {
   month?: string;
@@ -666,18 +666,14 @@ function WizardModal({
   progress: { done: number; total: number };
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-hairline bg-card shadow-2xl">
-        <div className="flex items-center justify-between border-b border-hairline bg-surface px-5 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          <span>Setlist refresh</span>
-          <span>
-            {progress.done + 1} / {progress.total}
-          </span>
-        </div>
-        <div className="p-6">
-          <VenuePane prompt={prompt} />
-        </div>
-      </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+      <TicketFrame
+        label="Setlist refresh"
+        meta={`${progress.done + 1} / ${progress.total}`}
+        className="max-w-2xl"
+      >
+        <VenuePane prompt={prompt} />
+      </TicketFrame>
     </div>
   );
 }
@@ -693,15 +689,15 @@ function VenuePane({ prompt }: { prompt: VenuePrompt }) {
       </p>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl border border-hairline bg-surface p-4 text-sm">
-          <p className="eyebrow text-muted-foreground">You logged</p>
+        <div className="rounded-xl border-2 border-dashed border-hairline bg-surface p-4 text-sm">
+          <p className="ticket-label text-muted-foreground">You logged</p>
           <p className="mt-1 font-semibold">{concert.venue}</p>
           <p className="text-muted-foreground">
             {[concert.city, concert.country].filter(Boolean).join(", ")}
           </p>
         </div>
-        <div className="rounded-xl border border-brand/40 bg-brand/5 p-4 text-sm">
-          <p className="eyebrow text-brand">setlist.fm</p>
+        <div className="rounded-xl border-2 border-dashed border-brand/50 bg-brand/5 p-4 text-sm">
+          <p className="ticket-label text-brand">setlist.fm</p>
           <p className="mt-1 font-semibold">{found.venue}</p>
           <p className="text-muted-foreground">
             {[found.city, found.country].filter(Boolean).join(", ")}
@@ -713,18 +709,22 @@ function VenuePane({ prompt }: { prompt: VenuePrompt }) {
         <button
           type="button"
           onClick={() => resolve("cancel")}
-          className="rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-destructive/10 hover:text-destructive"
+          className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           Cancel refresh
         </button>
         <button
           type="button"
           onClick={() => resolve("mine")}
-          className="rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+          className={ctaClass({ variant: "surface", size: "sm" }, "rounded-full")}
         >
           Keep mine
         </button>
-        <button type="button" onClick={() => resolve("found")} className={ctaClass({ size: "sm" })}>
+        <button
+          type="button"
+          onClick={() => resolve("found")}
+          className={ctaClass({ size: "sm" }, "rounded-full")}
+        >
           Use setlist.fm's venue
         </button>
       </div>
@@ -742,24 +742,23 @@ function FetchingOverlay({
   progress: { done: number; total: number };
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-hairline bg-card shadow-2xl">
-        <div className="flex items-center justify-between border-b border-hairline bg-surface px-5 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          <span>Fetching info</span>
-          {progress.total > 1 && (
-            <span>
-              {Math.min(progress.done + 1, progress.total)} / {progress.total}
-            </span>
-          )}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+      <TicketFrame
+        label="Fetching info"
+        meta={
+          progress.total > 1
+            ? `${Math.min(progress.done + 1, progress.total)} / ${progress.total}`
+            : undefined
+        }
+        className="max-w-sm"
+        bodyClassName="flex items-center gap-4"
+      >
+        <RefreshCw className="h-6 w-6 flex-shrink-0 animate-spin text-brand" />
+        <div className="min-w-0">
+          <div className="truncate font-display text-lg font-semibold">{artist}</div>
+          <div className="truncate text-sm text-muted-foreground">{step}</div>
         </div>
-        <div className="flex items-center gap-4 p-6">
-          <RefreshCw className="h-6 w-6 flex-shrink-0 animate-spin text-brand" />
-          <div className="min-w-0">
-            <div className="truncate font-display text-lg font-semibold">{artist}</div>
-            <div className="truncate text-sm text-muted-foreground">{step}</div>
-          </div>
-        </div>
-      </div>
+      </TicketFrame>
     </div>
   );
 }

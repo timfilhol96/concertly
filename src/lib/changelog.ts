@@ -13,6 +13,17 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "No more plain pop-ups",
+    items: [
+      "Making a Spotify playlist from a setlist happens on a taped-up sheet of paper, songs in marker, like the setlist itself.",
+      "Notifications are little ticket stubs: amber when something worked, red when it didn't, green when a playlist lands in Spotify (with a button to open it).",
+      "Delete confirmations, the setlist refresh and the artist picker are printed as tickets; deletes get a red band.",
+      "Menus and pickers match the rest of the app.",
+      "A wrong link shows a voided ticket instead of a bare 404, and the sign-in page hands you an all-access pass.",
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Where your artists are from",
     items: [
       "Each show's ticket says where the artist is from, and Stats shows which countries your artists come from.",

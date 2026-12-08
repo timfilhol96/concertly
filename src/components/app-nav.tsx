@@ -154,7 +154,7 @@ export function AppNav() {
               )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-xl p-0">
-              <DropdownMenuLabel className="border-b border-hairline px-4 py-3 font-normal">
+              <DropdownMenuLabel className="border-b-2 border-dashed border-hairline px-4 py-3 font-normal">
                 <p className="truncate text-sm font-semibold">{profile?.displayName}</p>
                 <p className="truncate font-mono text-xs text-muted-foreground">
                   {profile?.username ? `@${profile.username}` : profile?.email}

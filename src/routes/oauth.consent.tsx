@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ctaClass } from "@/components/cta";
+import { TicketFrame, VoidTicket } from "@/components/ticket";
 
 type AuthDetails = {
   client?: { name?: string | null } | null;
@@ -45,9 +46,12 @@ export const Route = createFileRoute("/oauth/consent")({
   component: Consent,
   errorComponent: ({ error }) => (
     <main className="grid min-h-screen place-items-center bg-background p-6 text-foreground">
-      <p className="max-w-md text-center text-sm text-muted-foreground">
-        Could not load this authorization request: {String((error as Error)?.message ?? error)}
-      </p>
+      <VoidTicket
+        stamp="Void"
+        label="Connect an app"
+        title="This request didn't load."
+        body={`Could not load this authorization request: ${String((error as Error)?.message ?? error)}`}
+      />
     </main>
   ),
 });
@@ -82,7 +86,7 @@ function Consent() {
 
   return (
     <main className="grid min-h-screen place-items-center bg-background p-6 text-foreground">
-      <div className="w-full max-w-md rounded-2xl border border-hairline bg-surface p-8 shadow-xl">
+      <TicketFrame label="Connect an app · Access pass" className="max-w-md" bodyClassName="p-8">
         <h1 className="font-display text-2xl font-semibold tracking-tight">
           Connect {clientName} to Concertly
         </h1>
@@ -99,7 +103,7 @@ function Consent() {
           <button
             disabled={busy}
             onClick={() => decide(true)}
-            className={ctaClass({}, "flex-1 py-3")}
+            className={ctaClass({}, "h-auto flex-1 rounded-full py-3")}
           >
             Approve
           </button>
@@ -111,7 +115,7 @@ function Consent() {
             Deny
           </button>
         </div>
-      </div>
+      </TicketFrame>
     </main>
   );
 }

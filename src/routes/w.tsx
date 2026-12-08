@@ -7,6 +7,7 @@ import { formatDuration, plural } from "@/lib/utils";
 import { getWrappedTheme } from "@/lib/wrapped-themes";
 import { WrappedStatCard } from "@/components/wrapped-card";
 import { ctaClass } from "@/components/cta";
+import { VoidTicket } from "@/components/ticket";
 
 const searchSchema = z.object({
   d: z.coerce.string().optional(),
@@ -68,14 +69,18 @@ function SharedWrapped() {
 
   if (!p) {
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 text-center">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand">Concertly Wrapped</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">
-          This Wrapped link is missing data.
-        </h1>
-        <Link to="/" className={ctaClass({ size: "lg" }, "mt-6")}>
-          Go home
-        </Link>
+      <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 py-16">
+        <VoidTicket
+          stamp="Void"
+          label="Concertly Wrapped"
+          title="This Wrapped link is missing data."
+          body="The link may have been cut off when it was shared. Ask for it again."
+          actions={
+            <Link to="/" className={ctaClass({ size: "lg" }, "rounded-full")}>
+              Go home
+            </Link>
+          }
+        />
       </main>
     );
   }

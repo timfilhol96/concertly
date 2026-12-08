@@ -585,16 +585,22 @@ function SpotifyPlaylistButton({
     setCreating(true);
     try {
       const res = await createSpotifyPlaylist({ data: { concertId, name: name.trim(), uris } });
-      const toastOptions = res.playlistUrl
-        ? {
-            action: {
-              label: "Open",
+      const spotifyToast = {
+        className: "toast-spotify",
+        icon: <ListMusic />,
+        action: res.playlistUrl
+          ? {
+              label: "Open in Spotify",
               onClick: () => window.open(res.playlistUrl!, "_blank", "noopener"),
-            },
-          }
-        : undefined;
-      if (res.warning) toast.warning(res.warning, toastOptions);
-      else toast.success(`Playlist created with ${res.added} tracks`, toastOptions);
+            }
+          : undefined,
+      };
+      if (res.warning) toast.warning(res.warning, spotifyToast);
+      else
+        toast.success("Playlist added to Spotify", {
+          ...spotifyToast,
+          description: `${res.added} ${res.added === 1 ? "track" : "tracks"} · ${name.trim()}`,
+        });
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create playlist", {
@@ -637,61 +643,88 @@ function SpotifyPlaylistButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-[2px]"
           onClick={() => !creating && setOpen(false)}
         >
+          {/* The playlist is made from the setlist, so it looks like one: a
+              sheet of paper taped up, songs in marker. */}
           <div
-            className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl border border-hairline bg-card p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="playlist-dialog-title"
+            className="paper paper-ink flex max-h-[90vh] w-full max-w-lg -rotate-[0.4deg] flex-col rounded-sm px-6 pb-6 pt-9 md:px-8"
             onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !creating) setOpen(false);
+            }}
           >
-            <h3 className="font-display text-xl font-semibold">Create Spotify playlist</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Check each song's match before the private playlist is created.
-            </p>
-            <label className="mt-5 block text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="ticket-label text-muted-foreground">Side A · for Spotify</p>
+                <h3
+                  id="playlist-dialog-title"
+                  className="font-marker mt-1 text-[26px] uppercase leading-none"
+                >
+                  Make the playlist
+                </h3>
+                <p className="font-hand mt-1.5 text-lg leading-tight text-muted-foreground">
+                  Check each song before the private playlist is made.
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="grid h-11 w-11 flex-none rotate-6 place-items-center rounded-full bg-spotify text-black shadow-[0_3px_6px_-2px_rgb(0_0_0/0.4)]"
+              >
+                <ListMusic className="h-5 w-5" />
+              </span>
+            </div>
+
+            <label
+              htmlFor="playlist-name"
+              className="ticket-label mt-6 block text-muted-foreground"
+            >
               Playlist name
             </label>
             <input
+              id="playlist-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
-              className="mt-2 w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-brand"
+              className="font-hand mt-1 w-full border-0 border-b-2 border-dashed border-foreground/30 bg-transparent px-0 py-1 text-2xl leading-tight outline-none focus:border-foreground/70"
             />
 
-            <div className="mt-5 flex items-baseline justify-between gap-3">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                Tracks
-              </p>
+            <div className="mt-6 flex items-baseline justify-between gap-3">
+              <p className="ticket-label text-muted-foreground">Tracks</p>
               {rows && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="font-hand text-lg leading-none text-muted-foreground">
                   {rows.filter((r) => r.track && !r.skip).length} of {rows.length} matched
                 </p>
               )}
             </div>
-            <div className="mt-2 min-h-0 flex-1 overflow-y-auto rounded-xl border border-hairline">
+            <div className="-mx-2 mt-1 min-h-0 flex-1 overflow-y-auto px-2">
               {matchError ? (
-                <div className="space-y-3 p-4 text-sm">
-                  <p className="text-destructive">{matchError}</p>
+                <div className="space-y-3 py-3 text-sm">
+                  <p className="font-hand text-xl leading-tight text-destructive">{matchError}</p>
                   <SpotifyAccessNote />
                   <button
                     type="button"
                     onClick={() => void startMatching()}
-                    className="rounded-lg border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
+                    className="rounded-full border-2 border-foreground/70 px-4 py-1.5 text-xs font-bold hover:bg-foreground/5"
                   >
                     Try again
                   </button>
                 </div>
               ) : !rows ? (
-                <div className="space-y-2 p-3" aria-label="Finding songs on Spotify">
-                  <p className="px-1 text-xs text-muted-foreground">
+                <div className="space-y-2 py-2" aria-label="Finding songs on Spotify">
+                  <p className="font-hand text-lg text-muted-foreground">
                     Finding each song on Spotify…
                   </p>
                   {Array.from({ length: 5 }, (_, i) => (
-                    <div key={i} className="h-10 animate-pulse rounded-lg bg-surface-2" />
+                    <div key={i} className="h-9 animate-pulse rounded-sm bg-foreground/[0.06]" />
                   ))}
                 </div>
               ) : (
-                <ol className="divide-y divide-hairline">
+                <ol className="divide-y divide-dashed divide-foreground/15">
                   {rows.map((row, i) => (
                     <PlaylistTrackRow
                       key={i}
@@ -712,19 +745,21 @@ function SpotifyPlaylistButton({
             </div>
 
             {unresolved > 0 && (
-              <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none text-pink" />
-                {unresolved === 1 ? "1 song isn't" : `${unresolved} songs aren't`} matched yet. Find
-                {unresolved === 1 ? " it" : " them"} on Spotify or skip to continue.
+              <p className="font-hand mt-3 flex items-start gap-1.5 text-lg leading-tight text-pink">
+                <AlertTriangle className="mt-1 h-4 w-4 flex-none" />
+                <span>
+                  {unresolved === 1 ? "1 song isn't" : `${unresolved} songs aren't`} matched yet.
+                  Find {unresolved === 1 ? "it" : "them"} on Spotify or skip to continue.
+                </span>
               </p>
             )}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex items-center justify-end gap-2 border-t-2 border-dashed border-foreground/20 pt-4">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={creating}
-                className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+                className="rounded-full px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -732,11 +767,12 @@ function SpotifyPlaylistButton({
                 type="button"
                 onClick={onCreate}
                 disabled={creating || !canCreate}
-                className="rounded-lg bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-full bg-spotify px-5 py-2 text-xs font-bold text-black shadow-[0_3px_0_0_rgb(0_0_0/0.25)] transition hover:-translate-y-px disabled:translate-y-0 disabled:opacity-50"
               >
+                <ListMusic className="h-3.5 w-3.5" />
                 {creating
-                  ? "Creating…"
-                  : `Create playlist${uris.length ? ` (${uris.length})` : ""}`}
+                  ? "Adding to Spotify…"
+                  : `Add to Spotify${uris.length ? ` (${uris.length})` : ""}`}
               </button>
             </div>
           </div>
@@ -765,30 +801,34 @@ function PlaylistTrackRow({
 }) {
   const { song, track, skip } = row;
   return (
-    <li className={`px-3 py-2.5 ${skip ? "opacity-50" : ""}`}>
-      <div className="flex items-center gap-3">
-        <span className="w-5 flex-none text-right font-mono text-[11px] text-muted-foreground">
+    <li className="py-2.5">
+      <div className={`flex items-center gap-3 ${skip ? "opacity-45" : ""}`}>
+        <span className="font-marker w-6 flex-none text-right text-base text-muted-foreground">
           {index + 1}
         </span>
-        <div className="grid h-9 w-9 flex-none place-items-center overflow-hidden rounded-md bg-surface-2">
+        <div className="grid h-9 w-9 flex-none place-items-center overflow-hidden rounded-[3px] bg-white p-0.5 shadow-[0_2px_4px_-1px_rgb(0_0_0/0.3)]">
           {track?.image ? (
-            <img src={track.image} alt="" className="h-full w-full object-cover" />
+            <img src={track.image} alt="" className="h-full w-full rounded-[2px] object-cover" />
           ) : (
             <Music className="h-4 w-4 text-muted-foreground" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{song}</p>
+          <p
+            className={`font-marker truncate text-[17px] leading-snug ${skip ? "line-through decoration-2" : ""}`}
+          >
+            {song}
+          </p>
           {track ? (
             <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
-              <Check className="h-3 w-3 flex-none text-spotify" />
+              <Check className="h-3 w-3 flex-none text-[#11823b]" />
               <span className="truncate">
                 {track.name} · {track.artists}
               </span>
             </p>
           ) : (
-            <p className="text-[11px] font-semibold text-pink">
-              {skip ? "Skipped" : "Not found on Spotify"}
+            <p className="font-hand text-base leading-tight text-pink">
+              {skip ? "skipped" : "not found on Spotify"}
             </p>
           )}
         </div>
@@ -798,8 +838,8 @@ function PlaylistTrackRow({
               type="button"
               onClick={onFix}
               aria-label={track ? "Change match" : "Find on Spotify"}
-              className={`grid h-8 w-8 place-items-center rounded-full border border-hairline hover:bg-surface-2 ${
-                fixing ? "bg-surface-2" : ""
+              className={`grid h-8 w-8 place-items-center rounded-full border-2 border-foreground/20 hover:border-foreground/60 ${
+                fixing ? "border-foreground/60 bg-foreground/5" : ""
               }`}
             >
               <Search className="h-3.5 w-3.5" />
@@ -810,7 +850,7 @@ function PlaylistTrackRow({
               type="button"
               onClick={onToggleSkip}
               aria-label={skip ? "Include song" : "Skip song"}
-              className="grid h-8 w-8 place-items-center rounded-full border border-hairline hover:bg-surface-2"
+              className="grid h-8 w-8 place-items-center rounded-full border-2 border-foreground/20 hover:border-foreground/60"
             >
               {skip ? <Plus className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
             </button>
@@ -843,7 +883,7 @@ function TrackSearch({
   });
 
   return (
-    <div className="mt-2 ml-8 space-y-2">
+    <div className="mt-2 ml-9 space-y-2">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -855,12 +895,12 @@ function TrackSearch({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
-          className="min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs outline-none focus:border-brand"
+          className="font-hand min-w-0 flex-1 border-0 border-b-2 border-dashed border-foreground/30 bg-transparent px-0 py-0.5 text-lg outline-none focus:border-foreground/70"
           placeholder="Song and artist"
         />
         <button
           type="submit"
-          className="rounded-lg border border-hairline px-3 py-1.5 text-xs font-semibold hover:bg-surface-2"
+          className="rounded-full border-2 border-foreground/70 px-3 py-1 text-xs font-bold hover:bg-foreground/5"
         >
           Search
         </button>
@@ -880,9 +920,9 @@ function TrackSearch({
               <button
                 type="button"
                 onClick={() => onPick(t)}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-foreground/5"
               >
-                <div className="h-7 w-7 flex-none overflow-hidden rounded bg-surface-2">
+                <div className="h-7 w-7 flex-none overflow-hidden rounded-[2px] bg-foreground/10">
                   {t.image && <img src={t.image} alt="" className="h-full w-full object-cover" />}
                 </div>
                 <div className="min-w-0">
