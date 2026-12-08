@@ -27,7 +27,6 @@ import {
 import {
   lookupCoPerformers,
   lookupSetlist,
-  searchArtists,
   type ArtistSuggestion,
   type CoPerformer,
 } from "@/lib/setlistfm.functions";
@@ -36,6 +35,7 @@ import { PageTitle } from "@/components/page-title";
 import { RowSkeletons } from "@/components/page-skeleton";
 import { IconTip } from "@/components/icon-tip";
 import { sameArtist, samePlace } from "@/lib/music-match";
+import { useArtistSearch } from "@/hooks/use-artist-search";
 
 type Search = {
   month?: string;
@@ -131,7 +131,7 @@ function Shows() {
   const update = useUpdateConcert();
   const add = useAddConcert();
   const fetchSetlist = useServerFn(lookupSetlist);
-  const fetchSearchArtists = useServerFn(searchArtists);
+  const fetchSearchArtists = useArtistSearch();
   const fetchCoPerformers = useServerFn(lookupCoPerformers);
   const qc = useQueryClient();
 
@@ -378,7 +378,7 @@ function Shows() {
     if (cached) return cached;
     let suggestions: ArtistSuggestion[] = [];
     try {
-      suggestions = await fetchSearchArtists({ data: { query: concert.artist } });
+      suggestions = await fetchSearchArtists(concert.artist);
     } catch (e) {
       // A failed search (e.g. Spotify rate limit) is not "artist not found" -
       // stop the refresh and say what happened instead of prompting to skip.
@@ -587,16 +587,21 @@ function Shows() {
       for (const extra of extraConcerts) {
         try {
           setFetching({ artist: extra.performer.artist, step: "Adding co-performer…" });
-          let image: string | null = null;
-          let genre: string | null = null;
-          try {
-            const sug = await fetchSearchArtists({ data: { query: extra.performer.artist } });
-            // Search results already carry image + genre; no second lookup.
-            const hit = sug.find((s) => sameArtist(s.name, extra.performer.artist));
-            image = hit?.image ?? null;
-            genre = hit?.genre ?? null;
-          } catch {
-            // ignore image/genre failure
+          // Reuse the image and genre from another show by the same artist;
+          // only search Spotify when one of them is missing.
+          const known = concerts.find((k) => sameArtist(k.artist, extra.performer.artist));
+          let image: string | null = known?.artistImageUrl ?? null;
+          let genre: string | null = known?.genre ?? null;
+          if (!image || !genre) {
+            try {
+              const sug = await fetchSearchArtists(extra.performer.artist);
+              // Search results already carry image + genre; no second lookup.
+              const hit = sug.find((s) => sameArtist(s.name, extra.performer.artist));
+              image = image ?? hit?.image ?? null;
+              genre = genre ?? hit?.genre ?? null;
+            } catch {
+              // ignore image/genre failure
+            }
           }
           await add.mutateAsync({
             artist: extra.performer.artist,

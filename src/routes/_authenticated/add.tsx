@@ -15,7 +15,6 @@ import {
   lookupArtistImageFn,
   lookupCoPerformers,
   lookupSetlist,
-  searchArtists,
   type ArtistSuggestion,
   type CoPerformer,
 } from "@/lib/setlistfm.functions";
@@ -24,7 +23,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
-import { samePlace } from "@/lib/music-match";
+import { nameKey, samePlace } from "@/lib/music-match";
+import { useArtistSearch } from "@/hooks/use-artist-search";
 
 
 
@@ -63,7 +63,7 @@ function AddShow() {
   const fetchSetlist = useServerFn(lookupSetlist);
   const fetchCoPerformers = useServerFn(lookupCoPerformers);
   const fetchArtistImage = useServerFn(lookupArtistImageFn);
-  const fetchArtistSuggestions = useServerFn(searchArtists);
+  const fetchArtistSuggestions = useArtistSearch();
 
   const [rating, setRating] = useState(8);
   const [openers, setOpeners] = useState<string[] | null>(null);
@@ -158,7 +158,7 @@ function AddShow() {
     setLooking(true);
     try {
       const name = form.artist.trim();
-      const suggestions = await fetchArtistSuggestions({ data: { query: name } }).catch(
+      const suggestions = await fetchArtistSuggestions(name).catch(
         () => [] as ArtistSuggestion[],
       );
 
@@ -373,9 +373,16 @@ function AddShow() {
     setLoggingCo(true);
     let ok = 0;
     try {
-      // Fetch profile images for all selected co-performers in parallel.
+      // Reuse images already saved on the user's other shows; only look up
+      // the rest, in parallel.
+      const known = new Map<string, string>();
+      for (const k of concerts ?? []) {
+        if (k.artistImageUrl) known.set(nameKey(k.artist), k.artistImageUrl);
+      }
       const images = await Promise.all(
         targets.map(async (c) => {
+          const saved = known.get(nameKey(c.artist));
+          if (saved) return [c.artist, saved] as const;
           try {
             const { url } = await fetchArtistImage({ data: { artist: c.artist } });
             return [c.artist, url] as const;
@@ -882,7 +889,7 @@ function ArtistAutocomplete({
   onChange: (v: string) => void;
   inputClassName: string;
 }) {
-  const search = useServerFn(searchArtists);
+  const search = useArtistSearch();
   const [suggestions, setSuggestions] = useState<ArtistSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
@@ -900,7 +907,7 @@ function ArtistAutocomplete({
     debounceRef.current = window.setTimeout(async () => {
       const seq = ++seqRef.current;
       try {
-        const res = await search({ data: { query: q } });
+        const res = await search(q);
         if (seq === seqRef.current) {
           setSuggestions(res);
           setHighlight(-1);
@@ -908,7 +915,7 @@ function ArtistAutocomplete({
       } catch {
         // ignore
       }
-    }, 200);
+    }, 350);
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };

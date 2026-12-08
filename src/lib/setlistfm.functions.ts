@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getSpotifyAppToken } from "@/lib/spotify.server";
 import { nameKey, sameArtist, similarity } from "@/lib/music-match";
+import { titleCase } from "@/lib/text-case";
 import { SITE_URL } from "@/lib/site";
 
 const InputSchema = z.object({
@@ -39,13 +39,6 @@ function toSetlistDate(iso: string): string {
   return `${d}-${m}-${y}`;
 }
 
-function titleCase(s: string): string {
-  return s
-    .split(/\s+/)
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
-    .join(" ");
-}
-
 async function lookupGenre(mbid: string | undefined): Promise<string | null> {
   if (!mbid) return null;
   try {
@@ -71,113 +64,6 @@ async function lookupGenre(mbid: string | undefined): Promise<string | null> {
     return null;
   }
 }
-
-// Use Spotify's Web API for artist images + genre (client-credentials flow).
-type SpotifyImage = { url?: string; width?: number; height?: number };
-type SpotifyArtist = {
-  id?: string;
-  name?: string;
-  images?: SpotifyImage[];
-  genres?: string[];
-  followers?: { total?: number };
-};
-
-function pickSpotifyImage(images: SpotifyImage[] | undefined): string | null {
-  if (!images || images.length === 0) return null;
-  // Spotify returns images sorted largest-first.
-  return images[0]?.url ?? null;
-}
-
-function pickSpotifyGenre(genres: string[] | undefined): string | null {
-  const g = genres?.[0];
-  return g ? titleCase(g) : null;
-}
-
-// Thrown when Spotify rate-limits the app (429). Callers that treat "no data"
-// as acceptable should catch this; searchArtists lets it propagate so the
-// client can tell "Spotify is busy" apart from "artist not found".
-export class SpotifyRateLimitError extends Error {
-  constructor() {
-    super("Spotify is rate-limiting requests right now. Wait a moment and try again.");
-    this.name = "SpotifyRateLimitError";
-  }
-}
-
-async function spotifyGet(path: string): Promise<unknown | null> {
-  try {
-    const token = await getSpotifyAppToken();
-    for (let attempt = 0; ; attempt++) {
-      const res = await fetch(`https://api.spotify.com/v1${path}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-      });
-      if (res.ok) return await res.json();
-      if (res.status === 429) {
-        const retryAfter = Math.min(Number(res.headers.get("Retry-After")) || 2, 8);
-        if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, retryAfter * 1000));
-          continue;
-        }
-        console.error("[spotify] rate limited (429) after retries", path);
-        throw new SpotifyRateLimitError();
-      }
-      console.error("[spotify] GET failed", path, res.status);
-      return null;
-    }
-  } catch (e) {
-    if (e instanceof SpotifyRateLimitError) throw e;
-    return null;
-  }
-}
-
-async function getSpotifyArtistById(
-  id: string,
-): Promise<{ image: string | null; genre: string | null } | null> {
-  try {
-    const json = (await spotifyGet(`/artists/${encodeURIComponent(id)}`)) as
-      | SpotifyArtist
-      | null;
-    if (!json) return null;
-    return {
-      image: pickSpotifyImage(json.images),
-      genre: pickSpotifyGenre(json.genres),
-    };
-  } catch {
-    // Image/genre are optional enrichments; a rate limit must not fail the lookup.
-    return null;
-  }
-}
-
-// Search Spotify by name and only accept an artist whose name actually matches.
-// Taking the first hit blindly gave unrelated artists (and their genre) when
-// the spelling differed slightly.
-async function lookupSpotifyArtist(
-  name: string,
-): Promise<{ image: string | null; genre: string | null }> {
-  const json = (await spotifyGet(
-    `/search?type=artist&limit=10&q=${encodeURIComponent(name)}`,
-  ).catch(() => null)) as { artists?: { items?: SpotifyArtist[] } } | null;
-  const items = (json?.artists?.items ?? []).filter((a) => a.name);
-  const key = nameKey(name);
-  const exact = items.filter((a) => nameKey(a.name!) === key);
-  // Among same-name artists prefer one with genres, i.e. the established act.
-  const a =
-    exact.find((x) => x.genres?.length) ??
-    exact[0] ??
-    items.find((x) => sameArtist(x.name!, name));
-  if (!a) return { image: null, genre: null };
-  const image = pickSpotifyImage(a.images);
-  const genre = pickSpotifyGenre(a.genres);
-  if (image && genre) return { image, genre };
-  // Only fetch the full artist when the search hit lacked something.
-  const full = a.id ? await getSpotifyArtistById(a.id) : null;
-  return { image: image ?? full?.image ?? null, genre: genre ?? full?.genre ?? null };
-}
-
-async function lookupArtistImage(name: string): Promise<string | null> {
-  const { image } = await lookupSpotifyArtist(name);
-  return image;
-}
-
 
 type SetlistFmSetlist = {
   url?: string;
@@ -335,7 +221,8 @@ export const lookupSetlist = createServerFn({ method: "POST" })
     if (!found) {
       // No setlist, but still return the picked artist's image + genre so the
       // caller doesn't need a second round trip for them.
-      const a = data.spotifyArtistId ? await getSpotifyArtistById(data.spotifyArtistId) : null;
+      const { getArtistById } = await import("./spotify-catalog.server");
+      const a = data.spotifyArtistId ? await getArtistById(data.spotifyArtistId) : null;
       return { ...empty, genre: a?.genre ?? null, artistImageUrl: a?.image ?? null };
     }
     const { headliner } = found;
@@ -364,15 +251,14 @@ export const lookupSetlist = createServerFn({ method: "POST" })
 
     // In parallel: Spotify artist (image + genre), MusicBrainz genre (only
     // used when Spotify has none for this artist), opener setlists.
+    const { getArtistById, lookupArtistByName } = await import("./spotify-catalog.server");
     const [spotify, mbGenre, openerSetlistsRaw] = await Promise.all([
       data.spotifyArtistId
-        ? getSpotifyArtistById(data.spotifyArtistId).then(
-            (r) => r ?? lookupSpotifyArtist(data.artist),
-          )
-        : lookupSpotifyArtist(data.artist).then((r) =>
+        ? getArtistById(data.spotifyArtistId).then((r) => r ?? lookupArtistByName(data.artist))
+        : lookupArtistByName(data.artist).then((r) =>
             r.image || r.genre || !headlinerName || sameArtist(headlinerName, data.artist)
               ? r
-              : lookupSpotifyArtist(headlinerName),
+              : lookupArtistByName(headlinerName),
           ),
       lookupGenre(headliner.artist?.mbid),
       Promise.all(
@@ -421,27 +307,15 @@ export const searchArtists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ArtistSearchInput.parse(input))
   .handler(async ({ data }): Promise<ArtistSuggestion[]> => {
-    const json = (await spotifyGet(
-      `/search?type=artist&limit=8&q=${encodeURIComponent(data.query)}`,
-    )) as { artists?: { items?: SpotifyArtist[] } } | null;
-    const items = json?.artists?.items ?? [];
-    const seen = new Set<string>();
-    const out: ArtistSuggestion[] = [];
-    for (const a of items) {
-      const name = a.name?.trim();
-      if (!name) continue;
-      const key = `${name.toLowerCase()}::${a.id ?? ""}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({
-        id: typeof a.id === "string" ? a.id : null,
-        name,
-        image: pickSpotifyImage(a.images),
-        genre: pickSpotifyGenre(a.genres),
-        nbFan: typeof a.followers?.total === "number" ? a.followers.total : null,
-      });
-    }
-    return out;
+    const { searchArtistsCached } = await import("./spotify-catalog.server");
+    const artists = (await searchArtistsCached(data.query)) ?? [];
+    return artists.slice(0, 8).map((a) => ({
+      id: a.id,
+      name: a.name,
+      image: a.image,
+      genre: a.genre,
+      nbFan: a.followers,
+    }));
   });
 
 const CoPerformersInput = z.object({
@@ -528,7 +402,8 @@ export const lookupArtistImageFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ArtistImageInput.parse(input))
   .handler(async ({ data }): Promise<{ url: string | null }> => {
-    const url = await lookupArtistImage(data.artist);
-    return { url };
+    const { lookupArtistByName } = await import("./spotify-catalog.server");
+    const { image } = await lookupArtistByName(data.artist);
+    return { url: image };
   });
 
