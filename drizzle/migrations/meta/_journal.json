@@ -15,6 +15,13 @@
       "when": 1796688000000,
       "tag": "0001_spotify_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0002_auto_attend_upcoming",
+      "breakpoints": true
     }
   ]
 }

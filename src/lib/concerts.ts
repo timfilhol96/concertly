@@ -277,6 +277,33 @@ export function useUpdateConcert() {
   });
 }
 
+// Setlist-only refresh: writes just the given fields, so nothing else the
+// user set on the show can be overwritten. Undefined fields are left alone.
+export function useUpdateSetlist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (u: {
+      id: string;
+      setlist: string[];
+      songsSeen: number | null;
+      openerSetlists?: OpenerSetlist[];
+      tour?: string | null;
+      openers?: string[];
+    }) => {
+      const patch: Partial<Omit<InsertPayload, "user_id">> = {
+        setlist: u.setlist,
+        songs_seen: u.songsSeen,
+      };
+      if (u.openerSetlists !== undefined) patch.opener_setlists = u.openerSetlists;
+      if (u.tour !== undefined && u.tour !== null) patch.tour = u.tour;
+      if (u.openers !== undefined) patch.openers = u.openers;
+      const { error } = await supabase.from("concerts").update(patch).eq("id", u.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
+  });
+}
+
 export function useDeleteConcert() {
   const qc = useQueryClient();
   return useMutation({

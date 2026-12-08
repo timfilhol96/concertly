@@ -13,6 +13,8 @@ const InputSchema = z.object({
   // When the caller already resolved the artist on Spotify, use that exact
   // artist for the image + genre instead of a name search.
   spotifyArtistId: z.string().min(1).max(64).optional(),
+  // Refresh only wants the setlist: skip the Spotify and MusicBrainz lookups.
+  setlistOnly: z.boolean().optional(),
 });
 
 export type OpenerSetlist = { artist: string; songs: string[] };
@@ -218,6 +220,7 @@ export const lookupSetlist = createServerFn({ method: "POST" })
     };
 
     const found = await findHeadlinerSetlist(data.artist, data.date, data.city, apiKey);
+    if (!found && data.setlistOnly) return empty;
     if (!found) {
       // No setlist, but still return the picked artist's image + genre so the
       // caller doesn't need a second round trip for them.
@@ -252,15 +255,18 @@ export const lookupSetlist = createServerFn({ method: "POST" })
     // In parallel: Spotify artist (image + genre), MusicBrainz genre (only
     // used when Spotify has none for this artist), opener setlists.
     const { getArtistById, lookupArtistByName } = await import("./spotify-catalog.server");
+    const noArtist = { image: null, genre: null };
     const [spotify, mbGenre, openerSetlistsRaw] = await Promise.all([
-      data.spotifyArtistId
+      data.setlistOnly
+        ? noArtist
+        : data.spotifyArtistId
         ? getArtistById(data.spotifyArtistId).then((r) => r ?? lookupArtistByName(data.artist))
         : lookupArtistByName(data.artist).then((r) =>
             r.image || r.genre || !headlinerName || sameArtist(headlinerName, data.artist)
               ? r
               : lookupArtistByName(headlinerName),
           ),
-      lookupGenre(headliner.artist?.mbid),
+      data.setlistOnly ? null : lookupGenre(headliner.artist?.mbid),
       Promise.all(
         openers.slice(0, 3).map(async (name) => ({
           artist: name,
@@ -407,3 +413,16 @@ export const lookupArtistImageFn = createServerFn({ method: "POST" })
     return { url: image };
   });
 
+
+const ArtistByIdInput = z.object({ id: z.string().min(1).max(64) });
+
+// Image and genre for an artist picked in the autocomplete, when the search
+// result lacked one of them. Served from the artist cache when possible.
+export const getSpotifyArtist = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ArtistByIdInput.parse(input))
+  .handler(async ({ data }): Promise<{ image: string | null; genre: string | null }> => {
+    const { getArtistById } = await import("./spotify-catalog.server");
+    const a = await getArtistById(data.id);
+    return { image: a?.image ?? null, genre: a?.genre ?? null };
+  });
