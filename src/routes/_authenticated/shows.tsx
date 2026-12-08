@@ -334,7 +334,7 @@ function Shows() {
     : "My Shows";
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+    <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       {friendProfile && (
         <Link
           to="/friend/$id"
@@ -364,7 +364,7 @@ function Shows() {
             <button
               type="button"
               onClick={() => nav({ to: "/shows", search: friendId ? { friendId } : {} })}
-              className="mt-2 inline-flex items-center gap-1 rounded-full border border-hairline bg-surface px-3 py-1 text-xs font-semibold hover:bg-surface-2"
+              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface px-3 py-1 text-xs font-semibold hover:bg-surface-2"
             >
               <X className="h-3 w-3" /> Clear filters
             </button>
@@ -383,7 +383,7 @@ function Shows() {
           <Select value={sort} onValueChange={(v) => setSort(v as "date" | "rating")}>
             <SelectTrigger
               aria-label="Sort shows"
-              className="h-auto w-auto gap-2 rounded-full border-hairline bg-surface px-3 py-2 text-xs shadow-none"
+              className="h-auto w-auto gap-2 rounded-lg border-hairline bg-surface px-3 py-2 text-xs shadow-none"
             >
               <SelectValue />
             </SelectTrigger>
@@ -401,7 +401,7 @@ function Shows() {
               type="button"
               onClick={requestRefreshAll}
               disabled={refresh.running || concerts.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
               title="Fetch setlists for shows that don't have one yet"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refresh.running ? "animate-spin" : ""}`} />
@@ -562,7 +562,7 @@ function Shows() {
                 <td className="px-4 py-4 md:px-6">
                   <div className="flex items-center justify-end gap-1">
                     <Star className="h-3.5 w-3.5 fill-teal text-teal" />
-                    <span className="font-display text-lg font-extrabold">
+                    <span className="font-display text-lg font-semibold">
                       {c.rating.toFixed(1)}
                     </span>
                   </div>
@@ -686,7 +686,7 @@ function VenuePane({ prompt }: { prompt: VenuePrompt }) {
   const { concert, found, resolve } = prompt;
   return (
     <div>
-      <h2 className="font-display text-xl font-bold">Different venue on setlist.fm</h2>
+      <h2 className="font-display text-xl font-semibold">Different venue on setlist.fm</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {concert.artist} · {concert.date}. Which venue is right? If you were somewhere else, the
         setlist may be from another show.
@@ -713,14 +713,14 @@ function VenuePane({ prompt }: { prompt: VenuePrompt }) {
         <button
           type="button"
           onClick={() => resolve("cancel")}
-          className="rounded-full border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-destructive/10 hover:text-destructive"
+          className="rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-destructive/10 hover:text-destructive"
         >
           Cancel refresh
         </button>
         <button
           type="button"
           onClick={() => resolve("mine")}
-          className="rounded-full border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+          className="rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
         >
           Keep mine
         </button>
@@ -755,7 +755,7 @@ function FetchingOverlay({
         <div className="flex items-center gap-4 p-6">
           <RefreshCw className="h-6 w-6 flex-shrink-0 animate-spin text-brand" />
           <div className="min-w-0">
-            <div className="truncate font-display text-lg font-extrabold">{artist}</div>
+            <div className="truncate font-display text-lg font-semibold">{artist}</div>
             <div className="truncate text-sm text-muted-foreground">{step}</div>
           </div>
         </div>
@@ -814,7 +814,7 @@ function UpcomingList({
     <div className={cn("rounded-2xl border p-4 md:p-5", accentClass)}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold">
+          <h2 className="font-display text-lg font-semibold">
             {title} <span className="text-muted-foreground">· {items.length}</span>
           </h2>
           <p className="text-xs text-muted-foreground">{hint}</p>

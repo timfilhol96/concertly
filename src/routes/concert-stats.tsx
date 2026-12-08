@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Wordmark } from "@/components/logo";
 import {
   ArrowRight,
   BarChart3,
@@ -113,9 +114,9 @@ function ConcertStatsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-hairline bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link to="/" className="font-display text-2xl font-extrabold tracking-tighter text-brand">
-            CONCERTLY
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-6">
+          <Link to="/" aria-label="Concertly home" className="inline-flex">
+            <Wordmark />
           </Link>
           <Link
             to="/auth"
@@ -144,7 +145,7 @@ function ConcertStatsPage() {
         </nav>
 
         <section>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h1 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
             Your live music stats, from every show you log
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
@@ -161,7 +162,7 @@ function ConcertStatsPage() {
             </Link>
             <Link
               to="/blog/best-concert-trackers"
-              className="inline-flex items-center gap-2 rounded-full border border-hairline px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-surface-2"
+              className="inline-flex items-center gap-2 rounded-lg border border-hairline px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-surface-2"
             >
               Compare concert trackers
             </Link>
@@ -169,7 +170,7 @@ function ConcertStatsPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="font-display text-2xl font-bold tracking-tight">
+          <h2 className="font-display text-2xl font-semibold tracking-tight">
             The stats Concertly calculates
           </h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -179,7 +180,7 @@ function ConcertStatsPage() {
                   <s.icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-display font-bold">{s.label}</h3>
+                  <h3 className="font-display font-semibold">{s.label}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
                 </div>
               </div>
@@ -188,7 +189,7 @@ function ConcertStatsPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="font-display text-2xl font-bold tracking-tight">How concert tracking works</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">How concert tracking works</h2>
           <ol className="mt-6 grid gap-4 md:grid-cols-2">
             {STEPS.map((s, i) => (
               <li key={s.title} className="rounded-2xl border border-hairline bg-surface p-5">
@@ -200,7 +201,7 @@ function ConcertStatsPage() {
                     Step {i + 1}
                   </span>
                 </div>
-                <h3 className="font-display font-bold">{s.title}</h3>
+                <h3 className="font-display font-semibold">{s.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
               </li>
             ))}
@@ -208,7 +209,7 @@ function ConcertStatsPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="font-display text-2xl font-bold tracking-tight">Beyond the numbers</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">Beyond the numbers</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {[
               { icon: Trophy, title: "Badges and milestones", body: "First shows, venue streaks, and country counts unlock as you log." },
@@ -219,7 +220,7 @@ function ConcertStatsPage() {
                 <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
                   <c.icon className="h-4 w-4" />
                 </div>
-                <h3 className="font-display font-bold">{c.title}</h3>
+                <h3 className="font-display font-semibold">{c.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{c.body}</p>
               </div>
             ))}
@@ -227,7 +228,7 @@ function ConcertStatsPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="font-display text-2xl font-bold tracking-tight">Frequently asked questions</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
           <dl className="mt-6 space-y-5">
             {FAQ.map((f) => (
               <div key={f.q}>
@@ -241,7 +242,7 @@ function ConcertStatsPage() {
         <section className="mt-16">
           <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand/25 via-surface to-surface p-8 md:p-12">
             <div className="relative z-10 max-w-2xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight">
+              <h2 className="font-display text-3xl font-semibold tracking-tight">
                 Start your live music stats today
               </h2>
               <p className="mt-3 text-muted-foreground">
@@ -261,8 +262,8 @@ function ConcertStatsPage() {
       </main>
 
       <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
-          <span className="font-display text-xl font-extrabold tracking-tighter text-brand">CONCERTLY</span>
+        <div className="mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
+          <Wordmark />
           <div className="flex flex-wrap gap-6 text-xs text-muted-foreground">
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link to="/terms" className="hover:text-foreground">Terms</Link>

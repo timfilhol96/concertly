@@ -97,7 +97,7 @@ function Profile() {
               {avatarUrl ? (
                 <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
               ) : (
-                <div className="grid h-full w-full place-items-center font-display text-3xl font-extrabold text-muted-foreground">
+                <div className="grid h-full w-full place-items-center font-display text-3xl font-semibold text-muted-foreground">
                   {(profile?.displayName ?? "U")
                     .split(/\s+/)
                     .map((w) => w[0])
@@ -134,7 +134,7 @@ function Profile() {
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={uploading}
-              className="mt-3 inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
+              className="mt-3 inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
             >
               <Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Upload new picture"}
             </button>
@@ -273,7 +273,7 @@ function DataSection() {
           <Database className="h-5 w-5" />
         </div>
         <div className="flex-1">
-          <h2 className="font-display text-xl font-bold">Your data</h2>
+          <h2 className="font-display text-xl font-semibold">Your data</h2>
           <p className="text-sm text-muted-foreground">
             Export your archive as CSV, or import from a previous export.
           </p>
@@ -283,7 +283,7 @@ function DataSection() {
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+          className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
         >
           <Download className="h-3.5 w-3.5" /> Export CSV
         </button>
@@ -291,7 +291,7 @@ function DataSection() {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={importing}
-          className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
         >
           <Upload className="h-3.5 w-3.5" /> {importing ? "Importing…" : "Import CSV"}
         </button>
@@ -368,7 +368,7 @@ function SpotifySection() {
             <Music2 className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold">Spotify</h2>
+            <h2 className="font-display text-xl font-semibold">Spotify</h2>
             <p className="text-sm text-muted-foreground">
               {isLoading
                 ? "Checking status…"
@@ -383,7 +383,7 @@ function SpotifySection() {
             type="button"
             onClick={onDisconnect}
             disabled={disconnecting}
-            className="rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+            className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
           >
             {disconnecting ? "Disconnecting…" : "Disconnect"}
           </button>
@@ -392,7 +392,7 @@ function SpotifySection() {
             type="button"
             onClick={onConnect}
             disabled={connecting || isLoading}
-            className="rounded-full bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
+            className="rounded-lg bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
           >
             {connecting ? "Redirecting…" : "Connect Spotify"}
           </button>

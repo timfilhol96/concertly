@@ -84,7 +84,7 @@ function FriendsPage() {
   const hasUsername = !!profile?.username;
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+    <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       <div className="mb-8">
         <PageTitle
           title="Friends"
@@ -93,7 +93,7 @@ function FriendsPage() {
         {profile?.username && (
           <p className="mt-3 text-xs text-muted-foreground">
             Your username:{" "}
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono font-semibold text-foreground">
+            <span className="rounded-lg bg-surface-2 px-2 py-0.5 font-mono font-semibold text-foreground">
               @{profile.username}
             </span>
           </p>
@@ -111,24 +111,24 @@ function FriendsPage() {
         {/* LEFT: add + lists */}
         <section className="space-y-4 lg:col-span-1">
           <div className="rounded-2xl border border-hairline bg-card p-5">
-            <h2 className="font-display text-lg font-bold">Add a friend</h2>
+            <h2 className="font-display text-lg font-semibold">Add a friend</h2>
             <p className="mt-1 text-xs text-muted-foreground">Enter their username.</p>
             <form
               onSubmit={(e) => { e.preventDefault(); onSend(); }}
               className="mt-3 flex items-stretch gap-2"
             >
-              <div className="flex items-center rounded-xl border border-hairline bg-surface/60 px-3 text-sm text-muted-foreground">@</div>
+              <div className="flex items-center rounded-lg border border-hairline bg-surface/60 px-3 text-sm text-muted-foreground">@</div>
               <input
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
                 placeholder="username"
                 maxLength={20}
-                className="flex-1 rounded-xl border border-hairline bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+                className="min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
               />
               <button
                 type="submit"
                 disabled={sendReq.isPending || !usernameInput}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-brand-foreground disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-brand-foreground disabled:opacity-50"
               >
                 <UserPlus className="h-3.5 w-3.5" /> Send
               </button>
@@ -137,7 +137,7 @@ function FriendsPage() {
 
           {incoming.length > 0 && (
             <div className="rounded-2xl border border-hairline bg-card p-5">
-              <h3 className="font-display text-sm font-bold uppercase tracking-widest text-muted-foreground">
+              <h3 className="font-display text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                 Incoming requests
               </h3>
               <ul className="mt-3 space-y-2">
@@ -171,7 +171,7 @@ function FriendsPage() {
 
           {outgoing.length > 0 && (
             <div className="rounded-2xl border border-hairline bg-card p-5">
-              <h3 className="font-display text-sm font-bold uppercase tracking-widest text-muted-foreground">
+              <h3 className="font-display text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                 Sent · pending
               </h3>
               <ul className="mt-3 space-y-2">
@@ -192,7 +192,7 @@ function FriendsPage() {
           )}
 
           <div className="rounded-2xl border border-hairline bg-card p-5">
-            <h3 className="font-display text-sm font-bold uppercase tracking-widest text-muted-foreground">
+            <h3 className="font-display text-sm font-semibold uppercase tracking-widest text-muted-foreground">
               Your friends
             </h3>
             {friends.length === 0 ? (
@@ -251,7 +251,7 @@ function FriendsPage() {
           {!selectedFriend ? (
             <div className="grid h-full min-h-[280px] place-items-center rounded-3xl border border-dashed border-hairline bg-card/50 p-10 text-center">
               <div>
-                <p className="font-display text-xl font-extrabold">Pick a friend to compare</p>
+                <p className="font-display text-xl font-semibold">Pick a friend to compare</p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Their stats appear next to yours: totals, shows per year, genre mix, and top lists.
                 </p>
@@ -373,7 +373,7 @@ function Comparison({
     <div className="space-y-6">
       <header className="rounded-3xl border border-hairline bg-card p-6">
         <p className="eyebrow text-muted-foreground">Comparing</p>
-        <h2 className="mt-1 font-display text-2xl font-bold">
+        <h2 className="mt-1 font-display text-2xl font-semibold">
           <span className="text-brand">{meLabel}</span>{" "}
           <span className="text-muted-foreground">vs</span>{" "}
           <span className="text-teal">{friendLabel}</span>
@@ -401,7 +401,7 @@ function Comparison({
 
       {/* Shows per year overlay */}
       <section className="rounded-3xl border border-hairline bg-card p-6">
-        <h3 className="font-display text-lg font-bold">Shows per year</h3>
+        <h3 className="font-display text-lg font-semibold">Shows per year</h3>
         {yearData.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">No shows logged yet.</p>
         ) : (
@@ -488,7 +488,7 @@ function GenrePanel({
   const max = items[0]?.count ?? 1;
   return (
     <div className="rounded-2xl border border-hairline bg-card p-5">
-      <h3 className="font-display text-sm font-bold">{title}</h3>
+      <h3 className="font-display text-sm font-semibold">{title}</h3>
       {items.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">No genres logged.</p>
       ) : (
@@ -520,7 +520,7 @@ function RankPanel({
 }) {
   return (
     <div className="rounded-2xl border border-hairline bg-card p-5">
-      <h3 className="font-display text-sm font-bold">{title}</h3>
+      <h3 className="font-display text-sm font-semibold">{title}</h3>
       <div className="mt-3 grid grid-cols-2 gap-4">
         {[a, b].map((side, idx) => (
           <div key={idx}>

@@ -1,4 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Wordmark } from "@/components/logo";
 import { useEffect } from "react";
 import { ArrowRight, BarChart3, Download, ListMusic, Sparkles, Ticket, Users } from "lucide-react";
 import heroImg from "@/assets/hero-concert.jpg";
@@ -56,9 +57,9 @@ function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
       <header className="absolute inset-x-0 top-0 z-30">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link to="/" className="font-display text-2xl font-extrabold tracking-tighter text-brand">
-            CONCERTLY
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-6">
+          <Link to="/" aria-label="Concertly home" className="inline-flex">
+            <Wordmark />
           </Link>
           <div className="flex items-center gap-3">
             <Link
@@ -89,13 +90,13 @@ function Landing() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/60 via-background/40 to-background" />
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_50%_at_50%_0%,transparent_0%,var(--background)_85%)]" />
 
-        <div className="mx-auto max-w-7xl px-6 pb-32 pt-40 md:pb-48 md:pt-56">
+        <div className="mx-auto max-w-[1180px] px-6 pb-32 pt-40 md:pb-48 md:pt-56">
           <div className="max-w-4xl animate-reveal">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-md">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
               Open beta · Free forever
             </div>
-            <h1 className="font-display text-5xl font-extrabold leading-[0.95] tracking-tight md:text-7xl lg:text-8xl">
+            <h1 className="font-display text-5xl font-semibold leading-[0.98] tracking-tight md:text-6xl lg:text-7xl">
               Track every show.
               <br />
               <span className="gradient-text">Discover your live music story.</span>
@@ -135,7 +136,7 @@ function Landing() {
             ].map((s, i) => (
               <div key={s.k} className="bg-surface/70 p-6 animate-count" style={{ animationDelay: `${i * 80}ms` }}>
                 <p className="eyebrow text-muted-foreground">{s.k}</p>
-                <p className="mt-2 font-display text-4xl font-extrabold md:text-5xl">{s.v}</p>
+                <p className="mt-2 font-display text-4xl font-semibold md:text-5xl">{s.v}</p>
               </div>
             ))}
           </div>
@@ -143,8 +144,8 @@ function Landing() {
       </section>
 
       {/* Features */}
-      <section id="features" className="mx-auto max-w-7xl scroll-mt-8 px-6 py-24">
-        <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+      <section id="features" className="mx-auto max-w-[1180px] scroll-mt-8 px-6 py-24">
+        <h2 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
           A diary for the <span className="text-brand">front row</span>.
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -167,7 +168,7 @@ function Landing() {
               <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand/15 text-brand">
                 <f.icon className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-xl font-bold">{f.title}</h3>
+              <h3 className="font-display text-xl font-semibold">{f.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
               <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-brand/20 opacity-0 blur-3xl transition-opacity group-hover:opacity-100" />
             </div>
@@ -176,8 +177,8 @@ function Landing() {
       </section>
 
       {/* Product preview built from the sample data */}
-      <section className="mx-auto max-w-7xl px-6 pb-24">
-        <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">A look inside.</h2>
+      <section className="mx-auto max-w-[1180px] px-6 pb-24">
+        <h2 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">A look inside.</h2>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           This is what your dashboard looks like once a few years of shows are logged. Sample data shown.
         </p>
@@ -185,10 +186,10 @@ function Landing() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto max-w-7xl px-6 pb-32">
+      <section className="mx-auto max-w-[1180px] px-6 pb-32">
         <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand/25 via-surface to-surface p-10 md:p-16">
           <div className="relative z-10 max-w-2xl">
-            <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-6xl">
+            <h2 className="font-display text-4xl font-semibold tracking-tight md:text-6xl">
               Start your live music archive tonight.
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
@@ -209,9 +210,9 @@ function Landing() {
       </section>
 
       <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-6 px-6 py-10 md:flex-row md:items-center">
           <div>
-            <span className="font-display text-xl font-extrabold tracking-tighter text-brand">CONCERTLY</span>
+            <Wordmark />
             <p className="mt-1 text-xs text-muted-foreground">Made for the front row · © {new Date().getFullYear()}</p>
           </div>
           <div className="flex flex-wrap gap-6 text-xs text-muted-foreground">
@@ -264,7 +265,7 @@ function AppPreview() {
           <ol className="mt-4 space-y-3">
             {artists.map((a, i) => (
               <li key={a.name} className="flex items-center gap-3 text-sm">
-                <span className="w-4 font-display font-bold text-muted-foreground">{i + 1}</span>
+                <span className="w-4 font-display font-semibold text-muted-foreground">{i + 1}</span>
                 <span className="flex-1 truncate font-semibold">{a.name}</span>
                 <span className="text-xs text-muted-foreground">{a.count}×</span>
               </li>
@@ -296,7 +297,7 @@ function AppPreview() {
             {recent.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="truncate font-display font-bold">{c.artist}</p>
+                  <p className="truncate font-display font-semibold">{c.artist}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {c.venue} · {c.city}
                   </p>

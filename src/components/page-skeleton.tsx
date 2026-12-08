@@ -7,7 +7,7 @@ export function PageSkeleton({ className, tiles = 4 }: { className?: string; til
     <main
       aria-busy="true"
       aria-label="Loading"
-      className={cn("mx-auto max-w-7xl px-6 py-10 md:py-14", className)}
+      className={cn("mx-auto max-w-[1180px] px-6 py-10 md:py-14", className)}
     >
       <div className="animate-pulse space-y-6">
         <div className="space-y-3">
