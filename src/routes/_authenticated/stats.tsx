@@ -26,7 +26,7 @@ import {
   type GenreBreakdownItem,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay, spendStats } from "@/lib/badges";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Concert } from "@/lib/concerts";
 import { useFriendConcerts, useFriendships } from "@/lib/friends";
@@ -833,9 +833,13 @@ function YearSections({
           <Link
             to="/wrapped"
             search={{ year }}
-            className={ctaClass({ variant: "surface" }, "flex-none")}
+            className={ctaClass(
+              { size: "lg" },
+              "ticket-notched flex-none px-7 transition-transform hover:-translate-y-0.5",
+            )}
           >
-            Your year card <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            <Ticket className="h-4 w-4" aria-hidden="true" /> Your {year} Wrapped
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
       </section>
