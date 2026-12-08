@@ -58,18 +58,22 @@ function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
       <header className="absolute inset-x-0 top-0 z-30">
-        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-6">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-5 sm:px-6">
           <Link to="/" aria-label="Concertly home" className="inline-flex">
-            <Wordmark />
+            <Wordmark className="[&>span:last-child]:max-[359px]:hidden" />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               to="/auth"
-              className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
+              className={ctaClass({ variant: "surface", size: "sm" }, "sm:h-9 sm:px-4 sm:text-sm")}
             >
-              Sign in
+              Log in
             </Link>
-            <Link to="/auth" className={ctaClass()}>
+            <Link
+              to="/auth"
+              search={{ mode: "sign-up" }}
+              className={ctaClass({ size: "sm" }, "sm:h-9 sm:px-4 sm:text-sm")}
+            >
               Get started
             </Link>
           </div>
