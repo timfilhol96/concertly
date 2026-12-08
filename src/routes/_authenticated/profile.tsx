@@ -14,6 +14,8 @@ import {
 } from "@/lib/spotify.functions";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
+import { SpotifyAccessNote } from "@/components/spotify-access-note";
+import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -322,7 +324,10 @@ function SpotifySection() {
     const s = url.searchParams.get("spotify");
     if (!s) return;
     if (s === "connected") toast.success("Spotify connected");
-    else toast.error(`Spotify: ${url.searchParams.get("spotify_message") || "error"}`);
+    else
+      toast.error(`Spotify: ${url.searchParams.get("spotify_message") || "error"}`, {
+        description: `If your account isn't on Concertly's approved list yet, email ${SPOTIFY_ACCESS_EMAIL} to be added.`,
+      });
     url.searchParams.delete("spotify");
     url.searchParams.delete("spotify_message");
     window.history.replaceState({}, "", url.pathname + (url.search ? `?${url.searchParams}` : ""));
@@ -393,6 +398,7 @@ function SpotifySection() {
           </button>
         )}
       </div>
+      {!status?.connected && !isLoading && <SpotifyAccessNote className="mt-4" />}
     </section>
   );
 }
