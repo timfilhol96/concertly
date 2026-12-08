@@ -1,7 +1,17 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal, Music, Pencil, RefreshCw, Search, Trash2, Users, X } from "lucide-react";
+import {
+  MoreHorizontal,
+  Music,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -424,6 +434,12 @@ function Shows() {
               <SelectItem value="rating">Top rated</SelectItem>
             </SelectContent>
           </Select>
+          {!readOnly && (
+            <Link to="/add" className={ctaClass({}, "hidden flex-none md:inline-flex")}>
+              <Plus className="h-3.5 w-3.5" />
+              Log a show
+            </Link>
+          )}
           {!readOnly && (
             <DropdownMenu>
               <DropdownMenuTrigger

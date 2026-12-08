@@ -24,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { ctaClass } from "@/components/cta";
 import { Wordmark } from "@/components/logo";
 import { useColorScheme, type ColorScheme } from "@/lib/theme";
 
@@ -115,10 +114,6 @@ export function AppNav() {
         </div>
         <div className="flex items-center gap-2">
           <SchemeToggle />
-          <Link to="/add" className={ctaClass({ size: "sm" }, "hidden md:inline-flex")}>
-            <Plus className="h-3.5 w-3.5" />
-            Log a show
-          </Link>
           <DropdownMenu>
             <DropdownMenuTrigger
               className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-semibold outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
