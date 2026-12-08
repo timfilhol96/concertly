@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/site";
+import { BackButton } from "@/components/back-button";
 
 export const Route = createFileRoute("/trust")({
   head: () => ({
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/trust")({
 function TrustPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12 md:py-16">
+      <BackButton />
       <div className="mb-10">
         <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Trust Center</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight md:text-5xl">

@@ -68,6 +68,7 @@ import { WRAPPED_THEMES, type WrappedThemeId } from "@/lib/wrapped-themes";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { BackButton } from "@/components/back-button";
 
 const GRADIENTS = WRAPPED_THEMES;
 type GradientId = WrappedThemeId;
@@ -213,6 +214,7 @@ function Wrapped() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10 md:py-14">
+      <BackButton />
       <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <PageTitle
           eyebrow="Concertly Wrapped"
