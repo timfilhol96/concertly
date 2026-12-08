@@ -2,7 +2,7 @@
 
 A progressive web app for logging the live shows you've been to, and seeing what your concert history actually looks like once it's all in one place.
 
-**Live app:** [concertly-app.vercel.app](https://concertly-app.vercel.app/)
+**Live app:** [concertly.vercel.app](https://concertly.vercel.app/)
 
 ## What it does
 
