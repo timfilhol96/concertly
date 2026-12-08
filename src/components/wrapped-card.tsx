@@ -1,5 +1,6 @@
 import { formatDuration, plural } from "@/lib/utils";
 import type { WrappedTheme } from "@/lib/wrapped-themes";
+import { ratingColor } from "@/lib/rating-color";
 
 const COUNTRY_FLAGS: Record<string, string> = {
   "United States": "🇺🇸",
@@ -78,9 +79,10 @@ export type WrappedCardData = {
   topGenres?: Array<{ name: string; count: number; pct: number }>;
 };
 
-// The year as a ticket stub: amber ticket stock (tinted by the chosen theme),
-// ink type, a perforated stub with a barcode. Wide screens get the classic
-// landscape ticket with the stub on the right; phones stack it.
+// The year as a ticket stub, filled in by hand: amber ticket stock (tinted by
+// the chosen theme), marker headline, handwritten fields, polaroids of the
+// three best nights and a perforated stub with a barcode. Wide screens get
+// the landscape ticket with the stub on the right; phones stack it.
 export function WrappedStatCard({
   data,
   theme,
@@ -92,7 +94,7 @@ export function WrappedStatCard({
 }) {
   const genres = (data.topGenres ?? []).slice(0, 5);
   const showsDiff = data.prevYearShows != null ? data.shows - data.prevYearShows : null;
-  const best = data.bestRatedArtists?.[0];
+  const top3 = (data.bestRatedArtists ?? []).slice(0, 3);
   const home = data.topVenues?.[0];
   const ticket = `oklch(0.83 ${Math.min(Math.max(theme.chroma, 0.02), 0.15).toFixed(3)} ${theme.hue})`;
   const ink = "oklch(0.18 0.035 320)";
@@ -108,89 +110,105 @@ export function WrappedStatCard({
       aria-label={`Concertly ${data.year} wrapped`}
     >
       <div
-        className="relative flex flex-col overflow-hidden rounded-[18px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] md:flex-row"
+        className="font-hand relative flex flex-col overflow-hidden rounded-[18px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] md:flex-row"
         style={{ background: ticket, color: ink }}
       >
         {/* Main part of the ticket */}
         <div className="min-w-0 flex-1">
-          <div className="px-6 pb-5 pt-6 md:px-8 md:pt-7">
-            <div className="flex justify-between font-mono text-[11px] tracking-[0.08em]">
-              <span>ADMIT ONE</span>
+          <div className="px-6 pb-4 pt-5 md:px-8 md:pt-6">
+            <div className="flex justify-between text-lg leading-none">
+              <span>Admit one</span>
               <span>№ {serial}</span>
             </div>
-            <h2 className="mt-3 font-display text-5xl font-bold uppercase leading-[0.92] tracking-tight md:text-6xl">
+            <h2 className="font-marker mt-3 text-5xl uppercase leading-[0.95] md:text-6xl">
               My {data.year}
               <br />
               on tour
             </h2>
-            <p className="mt-3 text-sm font-medium">
+            <p className="mt-2 text-xl leading-tight">
               {plural(data.shows, "show")} · {plural(data.artists, "artist")} ·{" "}
               {plural(data.venues, "venue")} · {formatDuration(data.hours)} live
             </p>
           </div>
 
-          <div className="grid grid-cols-2 border-y-2" style={{ borderColor: ink }}>
-            <TicketField label="Best night" className="border-r-2" ink={ink}>
-              {best ? (
-                <>
-                  <span className="block break-words text-lg font-bold leading-tight">
-                    {best.name}
-                  </span>
-                  <span className="text-xs">rated {best.rating}</span>
-                </>
-              ) : (
-                <span className="text-lg font-bold">-</span>
-              )}
-            </TicketField>
-            <TicketField label="Home venue" ink={ink}>
+          {top3.length > 0 && (
+            <div
+              className="border-t-2 border-dashed px-6 pb-5 pt-4 md:px-8"
+              style={{ borderColor: ink }}
+            >
+              <p className="text-lg leading-none opacity-80">Best nights of the year</p>
+              <ol className="mt-4 grid grid-cols-3 gap-3 sm:gap-5">
+                {top3.map((a, i) => (
+                  <li key={a.name} className="min-w-0">
+                    <Snapshot artist={a.name} image={a.image} index={i} />
+                    <p className="font-marker mt-2 line-clamp-3 text-sm leading-tight [overflow-wrap:anywhere] sm:text-lg">
+                      <span className="opacity-60">#{i + 1}</span> {a.name}
+                    </p>
+                    <HandRating rating={a.rating} ink={ink} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 border-y-2 sm:grid-cols-3" style={{ borderColor: ink }}>
+            <TicketField
+              label="Home venue"
+              className="border-b-2 sm:border-b-0 sm:border-r-2"
+              ink={ink}
+            >
               {home ? (
                 <>
-                  <span className="block break-words text-lg font-bold leading-tight">
+                  <span className="block break-words text-2xl font-bold leading-none">
                     {countryFlag(home.country)} {home.name}
                   </span>
-                  <span className="text-xs">{plural(home.count, "visit")}</span>
+                  <span className="text-lg">{plural(home.count, "visit")}</span>
                 </>
               ) : (
-                <span className="text-lg font-bold">-</span>
+                <span className="text-2xl font-bold">-</span>
               )}
             </TicketField>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 px-6 py-4 md:px-8">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] tracking-[0.08em]">LONGEST SET</p>
+            <TicketField
+              label="Longest set"
+              className="border-b-2 sm:border-b-0 sm:border-r-2"
+              ink={ink}
+            >
               {data.longest ? (
                 <>
-                  <p className="mt-1 break-words text-sm font-bold leading-tight">
+                  <span className="block break-words text-2xl font-bold leading-none">
                     {data.longest.artist}
-                  </p>
-                  <p className="text-xs">{formatDuration(data.longest.hours)}</p>
+                  </span>
+                  <span className="text-lg">{formatDuration(data.longest.hours)}</span>
                 </>
               ) : (
-                <p className="mt-1 text-sm font-bold">-</p>
+                <span className="text-2xl font-bold">-</span>
               )}
-            </div>
-            <div className="min-w-0 text-right">
-              <p className="font-mono text-[10px] tracking-[0.08em]">VS {data.year - 1}</p>
-              <p className="mt-1 text-sm font-bold">
+            </TicketField>
+            <TicketField label={`vs ${data.year - 1}`} ink={ink}>
+              <span className="block text-2xl font-bold leading-none">
                 {showsDiff == null
                   ? "-"
                   : data.prevYearShows === 0
-                    ? "First year on record"
+                    ? "First year!"
                     : `${showsDiff > 0 ? "+" : ""}${plural(showsDiff, "show")}`}
-              </p>
-            </div>
+              </span>
+            </TicketField>
           </div>
 
           {genres.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 px-6 pb-6 md:px-8">
-              {genres.map((g) => (
+            <div className="flex flex-wrap gap-2 px-6 pb-6 pt-4 md:px-8">
+              {genres.map((g, i) => (
                 <span
                   key={g.name}
-                  className="rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold"
-                  style={{ borderColor: ink }}
+                  className="border-2 px-3 py-0.5 text-lg font-bold leading-snug"
+                  style={{
+                    borderColor: ink,
+                    // A wobbly, hand-drawn outline.
+                    borderRadius: "255px 15px 225px 15px / 15px 225px 15px 255px",
+                    transform: `rotate(${i % 2 ? 1.2 : -1.2}deg)`,
+                  }}
                 >
-                  {g.name} · {g.pct}%
+                  {g.name} · {Math.round(g.pct)}%
                 </span>
               ))}
             </div>
@@ -218,8 +236,8 @@ export function WrappedStatCard({
         {/* The stub */}
         <div className="flex items-center gap-4 px-6 py-5 md:w-44 md:flex-col md:justify-between md:px-5 md:py-7">
           <div className="text-left md:text-center">
-            <p className="font-mono text-[10px] tracking-[0.08em]">SHOWS</p>
-            <p className="font-display text-4xl font-bold leading-none">{data.shows}</p>
+            <p className="text-lg leading-none">Shows</p>
+            <p className="font-marker text-5xl leading-none">{data.shows}</p>
           </div>
           <div
             aria-hidden="true"
@@ -228,10 +246,67 @@ export function WrappedStatCard({
               background: `repeating-linear-gradient(90deg, ${ink} 0 2px, transparent 2px 4px, ${ink} 4px 7px, transparent 7px 9px, ${ink} 9px 10px, transparent 10px 13px)`,
             }}
           />
-          <span className="font-mono text-[11px] font-bold">concertly.app</span>
+          <span className="text-lg font-bold">concertly.app</span>
         </div>
       </div>
     </section>
+  );
+}
+
+const SNAP_TILTS = [-3, 2, -1.5];
+
+// An artist photo as a little taped-on snapshot.
+function Snapshot({
+  artist,
+  image,
+  index,
+}: {
+  artist: string;
+  image?: string | null;
+  index: number;
+}) {
+  return (
+    <div
+      className="relative bg-[#faf6ec] p-1.5 pb-1.5 shadow-[0_10px_18px_-10px_rgba(0,0,0,0.6)]"
+      style={{ transform: `rotate(${SNAP_TILTS[index % SNAP_TILTS.length]}deg)` }}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute -top-2 left-1/2 z-[1] h-4 w-12 -translate-x-1/2 rotate-[4deg] bg-[oklch(0.88_0.08_90/75%)] shadow-[0_1px_2px_rgba(0,0,0,0.15)]"
+      />
+      {image ? (
+        <img src={image} alt={artist} className="aspect-square w-full object-cover" />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="font-marker grid aspect-square w-full place-items-center bg-[#e9e3d4] text-3xl text-[#1f1a24]"
+        >
+          {artist
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase())
+            .join("")}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// "9.4/10" written by hand and circled in the rating's colour.
+function HandRating({ rating, ink }: { rating: number; ink: string }) {
+  return (
+    <span
+      className="mt-1 inline-block border-[2.5px] px-2 text-xl font-bold leading-snug"
+      style={{
+        borderColor: ratingColor(rating),
+        borderRadius: "50% 45% 55% 40% / 55% 45% 50% 45%",
+        color: ink,
+        transform: "rotate(-3deg)",
+      }}
+    >
+      {Number.isInteger(rating) ? rating : rating.toFixed(1)}
+      <span className="text-base opacity-70">/10</span>
+    </span>
   );
 }
 
@@ -247,9 +322,9 @@ function TicketField({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`min-w-0 px-6 py-3.5 md:px-8 ${className}`} style={{ borderColor: ink }}>
-      <p className="font-mono text-[10px] uppercase tracking-[0.08em]">{label}</p>
-      <div className="mt-1">{children}</div>
+    <div className={`min-w-0 px-4 py-3 md:px-6 ${className}`} style={{ borderColor: ink }}>
+      <p className="text-base leading-none opacity-75">{label}</p>
+      <div className="mt-1.5">{children}</div>
     </div>
   );
 }

@@ -20,6 +20,7 @@ export const CHANGELOG: Release[] = [
       "Add a show's setlist to Spotify as a playlist, right from the setlist.",
       "Shared shows on the Friends page are ticket stubs, like your diary.",
       "Stats highlight cards show your genre mix, your busiest month and your streak at a glance.",
+      "Your Wrapped card is filled in by hand, with snapshots of your three best nights, and the Wrapped page now matches the rest of the app.",
     ],
   },
   {
