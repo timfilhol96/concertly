@@ -459,34 +459,6 @@ function Wrapped() {
         ))}
       </div>
 
-      {/* #1s */}
-      <Section title="Your #1s">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <GradientCard
-            gradient="var(--grad-sunset)"
-            label="Favourite venue"
-            value={topVenue?.name ?? "-"}
-            sub={topVenue ? plural(topVenue.count, "visit") : ""}
-          />
-          <GradientCard
-            gradient="var(--grad-aurora)"
-            label="Favourite city"
-            value={topCity?.name ?? "-"}
-            sub={topCity ? plural(topCity.count, "show") : ""}
-          />
-          <GradientCard
-            gradient="var(--grad-neon)"
-            label="Longest show"
-            value={longestShow?.artist ?? "-"}
-            sub={
-              longestShow
-                ? `${plural(longestShow.setlist?.length ?? longestShow.songsSeen ?? 0, "song")} · ~${formatDuration(longestMins / 60)}`
-                : ""
-            }
-          />
-        </div>
-      </Section>
-
       {/* Taste & genre */}
       <Section title="Taste & genre">
         <div className="grid grid-cols-1 gap-10 pt-4 md:grid-cols-2">
@@ -611,32 +583,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       {children}
     </section>
-  );
-}
-
-// A bold gradient card, like the highlights on Stats.
-function GradientCard({
-  gradient,
-  label,
-  value,
-  sub,
-}: {
-  gradient: string;
-  label: string;
-  value: string;
-  sub: string;
-}) {
-  return (
-    <div
-      className="flex min-h-[170px] min-w-0 flex-col rounded-2xl p-5 text-[var(--grad-ink)] shadow-[0_18px_40px_-24px_oklch(0_0_0/70%)]"
-      style={{ background: gradient }}
-    >
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] opacity-75">{label}</p>
-      <p className="mt-auto break-words pt-6 font-display text-3xl font-semibold leading-tight">
-        {value}
-      </p>
-      <p className="mt-1 text-sm opacity-80">{sub}</p>
-    </div>
   );
 }
 
