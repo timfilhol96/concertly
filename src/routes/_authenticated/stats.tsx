@@ -14,7 +14,13 @@ import {
   useConcerts,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay, spendStats } from "@/lib/badges";
-import { ArrowUpRight, Ticket } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Ticket } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { Concert } from "@/lib/concerts";
 import { useFriendConcerts, useFriendships } from "@/lib/friends";
@@ -880,11 +886,7 @@ function YearSections({
           <Link
             to="/wrapped"
             search={{ year }}
-            className={ctaClass(
-              { size: "lg" },
-              "ticket-notched flex-none px-7 text-white transition-transform hover:-translate-y-0.5",
-            )}
-            style={{ background: "var(--grad-neon)" }}
+            className="ticket-notched sheen inline-flex h-11 flex-none items-center gap-2 whitespace-nowrap rounded-lg bg-brand/15 px-7 text-sm font-semibold text-brand transition-colors hover:bg-brand/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Ticket className="h-4 w-4" aria-hidden="true" /> Your {year} Wrapped
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -1060,9 +1062,9 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
               <tr className="text-left text-[11px] uppercase tracking-widest text-muted-foreground">
                 <th className="pb-2 font-semibold">Year</th>
                 <th className="pb-2 text-right font-semibold">Shows</th>
-                <th className="pb-2 text-right font-semibold">New artists</th>
-                <th className="pb-2 text-right font-semibold">Avg</th>
-                <th className="hidden pb-2 pl-4 font-semibold sm:table-cell">Top genre</th>
+                <th className="pb-2 pl-4 text-right font-semibold">New artists</th>
+                <th className="pb-2 pl-6 text-center font-semibold">Avg</th>
+                <th className="hidden pb-2 pl-6 font-semibold sm:table-cell">Top genre</th>
               </tr>
             </thead>
             <tbody>
@@ -1070,12 +1072,12 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
                 <tr key={r.year} className="border-t border-hairline">
                   <td className="py-2 font-semibold">{r.year}</td>
                   <td className="py-2 text-right font-mono">{r.shows}</td>
-                  <td className="py-2 text-right font-mono">{r.newArtists}</td>
-                  <td className="py-2 text-right">
+                  <td className="py-2 pl-4 text-right font-mono">{r.newArtists}</td>
+                  <td className="py-2 pl-6 text-center">
                     <RatingBadge rating={r.avgRating} size="sm" />
                   </td>
-                  <td className="hidden truncate py-2 pl-4 text-muted-foreground sm:table-cell">
-                    {r.topGenre ?? "-"}
+                  <td className="hidden max-w-[16rem] truncate py-2 pl-6 text-muted-foreground sm:table-cell">
+                    <span title={r.topGenre ?? undefined}>{r.topGenre ?? "-"}</span>
                   </td>
                 </tr>
               ))}
@@ -1501,7 +1503,34 @@ function YearSwitch({
   value: YearSel;
   onChange: (y: YearSel) => void;
 }) {
-  const opts: YearSel[] = [...years, "all"];
+  // Only the latest years get a tab; earlier ones go in an "Older" menu so
+  // the switcher stays the same width however many years there are.
+  const RECENT = 3;
+  const recent = years.slice(0, RECENT);
+  const older = years.slice(RECENT);
+  const olderSelected = typeof value === "number" && older.includes(value);
+  const tab = (y: YearSel) => (
+    <button
+      key={y}
+      type="button"
+      role="tab"
+      aria-selected={value === y}
+      onClick={() => onChange(y)}
+      className={cn(
+        "whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
+        y === "all"
+          ? value === y
+            ? "text-[var(--grad-ink)]"
+            : "text-teal hover:bg-surface-2"
+          : value === y
+            ? "bg-brand text-brand-foreground"
+            : "text-muted-foreground hover:text-foreground",
+      )}
+      style={y === "all" && value === y ? { background: "var(--grad-aurora)" } : undefined}
+    >
+      {y === "all" ? "All years" : y}
+    </button>
+  );
   return (
     <div className="-mx-6 overflow-x-auto px-6 md:mx-0 md:px-0">
       <div
@@ -1509,28 +1538,34 @@ function YearSwitch({
         aria-label="Time frame"
         className="inline-flex rounded-lg border border-hairline p-0.5 text-[13px] font-semibold"
       >
-        {opts.map((y) => (
-          <button
-            key={y}
-            type="button"
-            role="tab"
-            aria-selected={value === y}
-            onClick={() => onChange(y)}
-            className={cn(
-              "whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
-              y === "all"
-                ? value === y
-                  ? "text-[var(--grad-ink)]"
-                  : "text-teal hover:bg-surface-2"
-                : value === y
+        {recent.map((y) => tab(y))}
+        {older.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                olderSelected
                   ? "bg-brand text-brand-foreground"
                   : "text-muted-foreground hover:text-foreground",
-            )}
-            style={y === "all" && value === y ? { background: "var(--grad-aurora)" } : undefined}
-          >
-            {y === "all" ? "All years" : y}
-          </button>
-        ))}
+              )}
+            >
+              {olderSelected ? value : "Older"}
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-72 w-32 overflow-y-auto">
+              {older.map((y) => (
+                <DropdownMenuItem
+                  key={y}
+                  onSelect={() => onChange(y)}
+                  className={cn("font-semibold", value === y && "text-brand")}
+                >
+                  {y}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {tab("all")}
       </div>
     </div>
   );

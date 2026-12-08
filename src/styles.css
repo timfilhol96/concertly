@@ -289,10 +289,35 @@ body::before {
 /* Panels stay flat: a hairline border on the card colour, like Spinsight.
    Depth (the lift utility) is kept for artwork. */
 
+/* A slow, faint sheen that crosses an element now and then (the Wrapped
+   ticket on Stats): enough to catch the eye, never enough to distract. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 16%) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: sheen 8s ease-in-out 2s infinite;
+}
+@keyframes sheen {
+  0%, 80% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-reveal,
   .animate-count {
     animation: none;
+  }
+  .sheen::after {
+    animation: none;
+    display: none;
   }
 }
 
