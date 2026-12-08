@@ -107,10 +107,7 @@ async function searchSetlists(
   return json.setlist ?? [];
 }
 
-function findArtistSetlist(
-  list: SetlistFmSetlist[],
-  artist: string,
-): SetlistFmSetlist | undefined {
+function findArtistSetlist(list: SetlistFmSetlist[], artist: string): SetlistFmSetlist | undefined {
   const key = nameKey(artist);
   return (
     list.find((s) => s.artist?.name && nameKey(s.artist.name) === key) ??
@@ -260,12 +257,12 @@ export const lookupSetlist = createServerFn({ method: "POST" })
       data.setlistOnly
         ? noArtist
         : data.spotifyArtistId
-        ? getArtistById(data.spotifyArtistId).then((r) => r ?? lookupArtistByName(data.artist))
-        : lookupArtistByName(data.artist).then((r) =>
-            r.image || r.genre || !headlinerName || sameArtist(headlinerName, data.artist)
-              ? r
-              : lookupArtistByName(headlinerName),
-          ),
+          ? getArtistById(data.spotifyArtistId).then((r) => r ?? lookupArtistByName(data.artist))
+          : lookupArtistByName(data.artist).then((r) =>
+              r.image || r.genre || !headlinerName || sameArtist(headlinerName, data.artist)
+                ? r
+                : lookupArtistByName(headlinerName),
+            ),
       data.setlistOnly ? null : lookupGenre(headliner.artist?.mbid),
       Promise.all(
         openers.slice(0, 3).map(async (name) => ({
@@ -278,17 +275,13 @@ export const lookupSetlist = createServerFn({ method: "POST" })
     const artistImageUrl = spotify.image;
     const openerSetlists = openerSetlistsRaw.filter((o: { songs: string[] }) => o.songs.length > 0);
 
-
     return {
       found: true,
       artist: headliner.artist?.name ?? null,
       tour,
       venue: headliner.venue?.name ?? null,
       city: headliner.venue?.city?.name ?? null,
-      country:
-        headliner.venue?.city?.country?.name ??
-        headliner.venue?.city?.country?.code ??
-        null,
+      country: headliner.venue?.city?.country?.name ?? headliner.venue?.city?.country?.code ?? null,
       openers,
       openerSetlists,
       songs,
@@ -395,8 +388,7 @@ export const lookupCoPerformers = createServerFn({ method: "POST" })
         tour: s.tour?.name ?? null,
         venue: s.venue?.name ?? data.venue,
         city: s.venue?.city?.name ?? null,
-        country:
-          s.venue?.city?.country?.name ?? s.venue?.city?.country?.code ?? null,
+        country: s.venue?.city?.country?.name ?? s.venue?.city?.country?.code ?? null,
       });
     }
     return out;
@@ -413,7 +405,6 @@ export const lookupArtistImageFn = createServerFn({ method: "POST" })
     return { url: image };
   });
 
-
 const ArtistByIdInput = z.object({ id: z.string().min(1).max(64) });
 
 // Image and genre for an artist picked in the autocomplete, when the search
@@ -425,4 +416,98 @@ export const getSpotifyArtist = createServerFn({ method: "POST" })
     const { getArtistById } = await import("./spotify-catalog.server");
     const a = await getArtistById(data.id);
     return { image: a?.image ?? null, genre: a?.genre ?? null };
+  });
+
+const ArtistGigsInput = z.object({
+  artist: z.string().min(1).max(120),
+  page: z.number().int().min(1).max(50).default(1),
+  year: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
+  city: z.string().max(120).optional(),
+});
+
+export type ArtistGig = {
+  /** YYYY-MM-DD */
+  date: string;
+  venue: string | null;
+  city: string | null;
+  country: string | null;
+  tour: string | null;
+  songs: number;
+};
+
+export type ArtistGigsResult = {
+  /** The artist as setlist.fm names it, when found. */
+  artist: string | null;
+  gigs: ArtistGig[];
+  page: number;
+  hasMore: boolean;
+};
+
+function fromSetlistDate(d: string | undefined): string | null {
+  const m = d?.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+// The artist's gigs on setlist.fm, newest first, so the log flow can offer
+// "which night?" instead of a blank date + venue form.
+export const listArtistGigs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ArtistGigsInput.parse(input))
+  .handler(async ({ data }): Promise<ArtistGigsResult> => {
+    const apiKey = process.env.SETLISTFM_API_KEY;
+    if (!apiKey) throw new Error("Setlist.fm API key is not configured");
+    const empty: ArtistGigsResult = { artist: null, gigs: [], page: data.page, hasMore: false };
+
+    // Resolve the artist's MBID so we only list this act (artistName search is fuzzy).
+    const res = await setlistFmGet(
+      "/search/artists",
+      { artistName: data.artist, sort: "relevance", p: "1" },
+      apiKey,
+    );
+    if (res.status === 404) return empty;
+    if (!res.ok) throw new Error(`Setlist.fm request failed (${res.status})`);
+    const json = (await res.json()) as { artist?: Array<{ mbid?: string; name?: string }> };
+    const key = nameKey(data.artist);
+    const best = (json.artist ?? [])
+      .filter((a): a is { mbid: string; name: string } => !!a.mbid && !!a.name)
+      .map((a) => ({ ...a, score: nameKey(a.name) === key ? 2 : similarity(nameKey(a.name), key) }))
+      .filter((a) => a.score >= 0.75)
+      .sort((a, b) => b.score - a.score)[0];
+    if (!best) return empty;
+
+    const params: Record<string, string> = { artistMbid: best.mbid, p: String(data.page) };
+    if (data.year) params.year = data.year;
+    if (data.city?.trim()) params.cityName = data.city.trim();
+    const listRes = await setlistFmGet("/search/setlists", params, apiKey);
+    if (listRes.status === 404) return { ...empty, artist: best.name };
+    if (!listRes.ok) throw new Error(`Setlist.fm request failed (${listRes.status})`);
+    const list = (await listRes.json()) as {
+      setlist?: Array<SetlistFmSetlist & { eventDate?: string }>;
+      total?: number;
+      page?: number;
+      itemsPerPage?: number;
+    };
+    const gigs: ArtistGig[] = [];
+    for (const s of list.setlist ?? []) {
+      const date = fromSetlistDate(s.eventDate);
+      if (!date) continue;
+      gigs.push({
+        date,
+        venue: s.venue?.name ?? null,
+        city: s.venue?.city?.name ?? null,
+        country: s.venue?.city?.country?.name ?? s.venue?.city?.country?.code ?? null,
+        tour: s.tour?.name ?? null,
+        songs: songsOf(s).length,
+      });
+    }
+    const per = list.itemsPerPage ?? 20;
+    return {
+      artist: best.name,
+      gigs,
+      page: data.page,
+      hasMore: (list.total ?? 0) > data.page * per,
+    };
   });
