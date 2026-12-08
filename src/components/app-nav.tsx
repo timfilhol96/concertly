@@ -56,7 +56,7 @@ function SchemeToggle() {
 // page is part of Friends.
 const NAV = [
   { to: "/diary", label: "Diary", icon: ListMusic, match: ["/diary", "/show/"] },
-  { to: "/insights", label: "Stats", icon: BarChart3, match: ["/insights", "/wrapped"] },
+  { to: "/stats", label: "Stats", icon: BarChart3, match: ["/stats", "/insights", "/wrapped"] },
   { to: "/friends", label: "Friends", icon: Users, match: ["/friends", "/friend/"] },
 ] as const;
 
