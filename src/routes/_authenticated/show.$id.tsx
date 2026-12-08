@@ -416,9 +416,13 @@ function SpotifyPlaylistButton({
       <button
         type="button"
         onClick={() => {
-          setName(defaultName);
           setOpen(true);
-          void startMatching();
+          // Reopening keeps the earlier matches and the user's edits; only
+          // match again when there is nothing to show or the last run failed.
+          if (rows === null || matchError) {
+            setName(defaultName);
+            void startMatching();
+          }
         }}
         className="inline-flex items-center gap-1.5 rounded-full bg-spotify px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-90"
       >

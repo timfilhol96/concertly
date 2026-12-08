@@ -172,6 +172,24 @@ function pick(cands: Candidate[], preferredArtistId: string | null): SpotifyTrac
   return best?.t ?? null;
 }
 
+// The cached shape: only what summarize() and pick() read, and only the
+// smallest album image.
+function trimCandidate(c: Candidate): Candidate {
+  const t = c.track;
+  const images = t.album?.images ?? [];
+  const last = images[images.length - 1];
+  return {
+    title: c.title,
+    artistMatch: c.artistMatch,
+    track: {
+      uri: t.uri,
+      name: t.name,
+      artists: (t.artists ?? []).map((a) => ({ id: a.id, name: a.name })),
+      album: { name: t.album?.name, images: last ? [{ url: last.url }] : [] },
+    },
+  };
+}
+
 async function mapWithConcurrency<T, R>(
   items: T[],
   limit: number,
@@ -218,10 +236,27 @@ export const matchSetlistOnSpotify = createServerFn({ method: "POST" })
     const { accessToken } = await getUserAccessToken(context.userId);
 
     // Search each distinct title once; setlists can repeat a song (reprises).
-    const distinct = [...new Set(songs)];
-    const cands = await mapWithConcurrency(distinct, 4, (song) =>
-      findCandidates(accessToken, song, concert.artist),
+    // Matches are cached per artist and song across users, so only songs
+    // missing from the cache cost Spotify searches. Each result is saved as
+    // soon as it lands, so a run cut short by a rate limit resumes on retry.
+    const { trackArtistKey, songKey, readTrackMatches, writeTrackMatch } = await import(
+      "./spotify-catalog.server"
     );
+    const distinct = [...new Set(songs)];
+    const artistKey = trackArtistKey(concert.artist);
+    const cached = await readTrackMatches<Candidate>(
+      artistKey,
+      [...new Set(distinct.map(songKey))],
+    );
+    const cands = await mapWithConcurrency(distinct, 4, async (song) => {
+      const key = songKey(song);
+      const hit = cached.get(key);
+      if (hit) return hit;
+      const found = (await findCandidates(accessToken, song, concert.artist)).map(trimCandidate);
+      cached.set(key, found);
+      await writeTrackMatch(artistKey, key, found);
+      return found;
+    });
 
     // Several artists can share a name ("Nothing"); the one that most of the
     // setlist resolves to is the act that played, so favour it everywhere.
