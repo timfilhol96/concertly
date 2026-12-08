@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { Wordmark } from "@/components/logo";
 import { ArrowRight, BarChart3, Calendar, Check, Music, Share2, Smartphone, Ticket, X } from "lucide-react";
 import { ctaClass } from "@/components/cta";
+import { TicketFrame } from "@/components/ticket";
 import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/blog/best-concert-trackers")({
@@ -147,6 +148,7 @@ function BestConcertTrackers() {
         </nav>
 
         <article>
+          <p className="ticket-label mb-5 inline-flex rounded-md border-2 border-dashed border-brand/50 px-3 py-1.5 text-brand">Guide · Updated for 2026</p>
           <h1 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
             Best concert tracker apps in 2026
           </h1>
@@ -163,8 +165,8 @@ function BestConcertTrackers() {
               { icon: Calendar, title: "Log shows fast", body: "Add a date, artist, and venue. Import from CSV or Spotify." },
               { icon: Share2, title: "Shareable recaps", body: "A Wrapped-style card for every year you went to shows." },
             ].map((item) => (
-              <div key={item.title} className="rounded-2xl border border-hairline bg-surface p-5">
-                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
+              <div key={item.title} className="ticket-torn stub-past rounded-r-2xl py-5 pl-7 pr-5">
+                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
                   <item.icon className="h-4 w-4" />
                 </div>
                 <h2 className="font-display text-base font-semibold">{item.title}</h2>
@@ -180,18 +182,18 @@ function BestConcertTrackers() {
               We compared the leading apps across the features that matter most to live music fans.
             </p>
 
-            <div className="mt-6 overflow-hidden rounded-2xl border border-hairline">
+            <div className="ticket-notched mt-6 overflow-hidden rounded-2xl bg-card">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-hairline bg-surface text-left">
-                      <th className="px-4 py-3 font-semibold">App</th>
-                      <th className="px-4 py-3 font-semibold">Log shows</th>
-                      <th className="px-4 py-3 font-semibold">Setlists</th>
-                      <th className="px-4 py-3 font-semibold">Personal stats</th>
-                      <th className="px-4 py-3 font-semibold">Year-in-review</th>
-                      <th className="px-4 py-3 font-semibold">Export</th>
-                      <th className="px-4 py-3 font-semibold">Price</th>
+                    <tr className="ticket-stock border-b-2 border-dashed border-card text-left">
+                      <th className="ticket-label px-4 py-3 font-medium">App</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Log shows</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Setlists</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Personal stats</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Year-in-review</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Export</th>
+                      <th className="ticket-label px-4 py-3 font-medium">Price</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hairline">
@@ -269,8 +271,8 @@ function BestConcertTrackers() {
                 { icon: Smartphone, title: "Mobile-friendly", body: "Most logging happens at the venue or on the way home, so the interface must work on a phone." },
                 { icon: Check, title: "Data portability", body: "CSV export means your concert history stays yours even if the app changes." },
               ].map((item) => (
-                <div key={item.title} className="flex gap-4 rounded-2xl border border-hairline bg-surface p-5">
-                  <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+                <div key={item.title} className="ticket-torn stub-past flex gap-4 rounded-r-2xl py-5 pl-7 pr-5">
+                  <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
                     <item.icon className="h-4 w-4" />
                   </div>
                   <div>
@@ -285,30 +287,30 @@ function BestConcertTrackers() {
           {/* FAQ */}
           <section className="mt-16">
             <h2 className="font-display text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
-            <dl className="mt-6 space-y-5">
+            <dl className="paper paper-ink mt-8 -rotate-[0.3deg] space-y-6 rounded-sm px-7 pb-8 pt-10 md:px-10">
               <div>
-                <dt className="font-semibold">What is the best app for tracking concerts I've attended?</dt>
+                <dt className="font-marker text-lg leading-snug">What is the best app for tracking concerts I've attended?</dt>
                 <dd className="mt-1 text-muted-foreground">
                   For personal archiving, stats, and recaps, Concertly is designed specifically for that
                   use case. For pure setlist lookup, Setlist.fm remains the gold standard.
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold">Is Setlist.fm good for tracking my own shows?</dt>
+                <dt className="font-marker text-lg leading-snug">Is Setlist.fm good for tracking my own shows?</dt>
                 <dd className="mt-1 text-muted-foreground">
                   Setlist.fm is primarily a reference database. You can mark shows you attended, but it
                   does not generate personal stats, year-in-review cards, or friend comparisons.
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold">Can I import my existing concert data?</dt>
+                <dt className="font-marker text-lg leading-snug">Can I import my existing concert data?</dt>
                 <dd className="mt-1 text-muted-foreground">
                   Concertly supports CSV import, so you can bring in spreadsheets from Setlist.fm
                   exports, Songkick lists, or your own notes.
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold">What makes a concert tracker different from a music journal?</dt>
+                <dt className="font-marker text-lg leading-snug">What makes a concert tracker different from a music journal?</dt>
                 <dd className="mt-1 text-muted-foreground">
                   A music journal is narrative. A concert tracker is structured: dates, venues,
                   setlists, artists, ratings, and stats that can be compared and shared.
@@ -319,25 +321,24 @@ function BestConcertTrackers() {
 
           {/* CTA */}
           <section className="mt-16">
-            <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand/25 via-surface to-surface p-8 md:p-12">
+            <div className="ticket-notched md-stub-right ticket-stock relative overflow-hidden rounded-3xl p-8 md:p-12">
               <div className="relative z-10 max-w-2xl">
+<p className="ticket-label mb-4 opacity-75">Admit one · Free entry</p>
                 <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
                   Start your live music archive
                 </h2>
-                <p className="mt-3 text-lg text-muted-foreground">
+                <p className="mt-3 text-lg opacity-80">
                   Log your first show, import your history, and see your personal touring stats in
                   seconds.
                 </p>
                 <Link
                   to="/auth"
-                  className={ctaClass({ variant: "inverse", size: "lg" }, "mt-6 group")}
+                  className={ctaClass({ variant: "inverse", size: "lg" }, "mt-6 group rounded-full")}
                 >
                   Try Concertly free
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
-              <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-brand/30 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-brand/15 blur-3xl" />
             </div>
           </section>
         </article>
@@ -374,7 +375,7 @@ function AppSection({
   cta?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-hairline bg-surface p-6">
+    <TicketFrame label={cta ? "Our pick · Admit one" : "Reviewed"} meta={name}>
       <h3 className="font-display text-xl font-semibold">{name}</h3>
       <p className="mt-2 text-muted-foreground">{summary}</p>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
@@ -404,11 +405,11 @@ function AppSection({
       {cta && (
         <Link
           to="/auth"
-          className={ctaClass({}, "mt-6")}
+          className={ctaClass({}, "mt-6 rounded-full")}
         >
           Try Concertly free <ArrowRight className="h-4 w-4" />
         </Link>
       )}
-    </div>
+    </TicketFrame>
   );
 }

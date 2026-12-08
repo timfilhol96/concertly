@@ -145,6 +145,7 @@ function ConcertStatsPage() {
         </nav>
 
         <section>
+          <p className="ticket-label mb-5 inline-flex rounded-md border-2 border-dashed border-brand/50 px-3 py-1.5 text-brand">Concert stats · Free</p>
           <h1 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
             Your live music stats, from every show you log
           </h1>
@@ -175,8 +176,8 @@ function ConcertStatsPage() {
           </h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {STATS.map((s) => (
-              <div key={s.label} className="flex gap-4 rounded-2xl border border-hairline bg-surface p-5">
-                <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+              <div key={s.label} className="ticket-torn stub-past flex gap-4 rounded-r-2xl py-5 pl-7 pr-5">
+                <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
                   <s.icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -192,12 +193,12 @@ function ConcertStatsPage() {
           <h2 className="font-display text-2xl font-semibold tracking-tight">How concert tracking works</h2>
           <ol className="mt-6 grid gap-4 md:grid-cols-2">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="rounded-2xl border border-hairline bg-surface p-5">
+              <li key={s.title} className="ticket-torn stub-past rounded-r-2xl py-5 pl-7 pr-5">
                 <div className="mb-3 flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
                     <s.icon className="h-4 w-4" />
                   </span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                  <span className="ticket-label text-muted-foreground">
                     Step {i + 1}
                   </span>
                 </div>
@@ -216,8 +217,8 @@ function ConcertStatsPage() {
               { icon: Users, title: "Friends and shared nights", body: "Compare stats and see who else was in the room that night." },
               { icon: Share2, title: "Yearly Wrapped card", body: "A shareable recap of your standout venue, top artists, and genre mix." },
             ].map((c) => (
-              <div key={c.title} className="rounded-2xl border border-hairline bg-surface p-5">
-                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand">
+              <div key={c.title} className="ticket-torn stub-past rounded-r-2xl py-5 pl-7 pr-5">
+                <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
                   <c.icon className="h-4 w-4" />
                 </div>
                 <h3 className="font-display font-semibold">{c.title}</h3>
@@ -229,10 +230,10 @@ function ConcertStatsPage() {
 
         <section className="mt-16">
           <h2 className="font-display text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
-          <dl className="mt-6 space-y-5">
+          <dl className="paper paper-ink mt-8 -rotate-[0.3deg] space-y-6 rounded-sm px-7 pb-8 pt-10 md:px-10">
             {FAQ.map((f) => (
               <div key={f.q}>
-                <dt className="font-semibold">{f.q}</dt>
+                <dt className="font-marker text-lg leading-snug">{f.q}</dt>
                 <dd className="mt-1 text-muted-foreground">{f.a}</dd>
               </div>
             ))}
@@ -240,23 +241,23 @@ function ConcertStatsPage() {
         </section>
 
         <section className="mt-16">
-          <div className="relative overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-brand/25 via-surface to-surface p-8 md:p-12">
+          <div className="ticket-notched md-stub-right ticket-stock relative overflow-hidden rounded-3xl p-8 md:p-12">
             <div className="relative z-10 max-w-2xl">
+<p className="ticket-label mb-4 opacity-75">Admit one · Free entry</p>
               <h2 className="font-display text-3xl font-semibold tracking-tight">
                 Start your live music stats today
               </h2>
-              <p className="mt-3 text-muted-foreground">
+              <p className="mt-3 opacity-80">
                 Log your next gig, import the ones you already remember, and watch the dashboard
                 fill in. Free, with CSV export whenever you want your data back.
               </p>
               <Link
                 to="/auth"
-                className={ctaClass({ size: "lg" }, "mt-6")}
+                className={ctaClass({ variant: "inverse", size: "lg" }, "mt-6 rounded-full")}
               >
                 Create your free account <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-brand/30 blur-3xl" />
           </div>
         </section>
       </main>

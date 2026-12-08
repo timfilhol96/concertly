@@ -13,6 +13,7 @@ import {
   getSpotifyStatus,
 } from "@/lib/spotify.functions";
 import { ctaClass } from "@/components/cta";
+import { TicketFrame } from "@/components/ticket";
 import { PageTitle } from "@/components/page-title";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
@@ -92,7 +93,7 @@ function Profile() {
       <BackButton />
       <PageTitle eyebrow="Account" title={<>Your profile.</>} className="mb-8" />
 
-      <section className="rounded-3xl border border-hairline bg-card p-6 md:p-8">
+      <TicketFrame label="Member pass · Admit one" meta="All access" className="rounded-3xl" bodyClassName="p-6 md:p-8">
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-end">
           <div className="relative">
             <div className="h-28 w-28 overflow-hidden rounded-full border border-hairline bg-surface-2">
@@ -128,7 +129,7 @@ function Profile() {
             />
           </div>
           <div className="flex-1 text-center sm:text-left">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Profile picture</p>
+            <p className="ticket-label text-muted-foreground">Profile picture</p>
             <p className="mt-1 text-sm text-muted-foreground">
               JPG or PNG, up to 5&nbsp;MB. A square image works best.
             </p>
@@ -136,35 +137,35 @@ function Profile() {
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={uploading}
-              className="mt-3 inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
+              className="mt-3 inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
             >
               <Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Upload new picture"}
             </button>
           </div>
         </div>
 
-        <div className="mt-10 space-y-5 border-t border-hairline pt-8">
+        <div className="mt-10 space-y-6 border-t-2 border-dashed border-hairline pt-8">
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            <label className="mb-2 block ticket-label text-muted-foreground">
               Display name
             </label>
             <input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-brand"
+              className="font-hand w-full border-0 border-b-2 border-dashed border-hairline bg-transparent px-0 py-1 text-2xl outline-none focus:border-brand"
               placeholder="Your name"
             />
           </div>
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            <label className="mb-2 block ticket-label text-muted-foreground">
               Username
             </label>
             <div className="flex items-stretch gap-2">
-              <div className="flex items-center rounded-xl border border-hairline bg-surface/60 px-3 text-sm text-muted-foreground">@</div>
+              <div className="font-hand flex items-end pb-1.5 text-2xl text-muted-foreground">@</div>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-                className="flex-1 rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-brand"
+                className="font-hand flex-1 border-0 border-b-2 border-dashed border-hairline bg-transparent px-0 py-1 text-2xl outline-none focus:border-brand"
                 placeholder="yourname"
                 maxLength={20}
               />
@@ -183,7 +184,7 @@ function Profile() {
                     toast.error(err instanceof Error ? err.message : "Couldn't save");
                   }
                 }}
-                className="rounded-xl border border-hairline bg-surface px-4 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+                className="rounded-full border border-hairline px-4 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
               >
                 {updateUsername.isPending ? "Saving…" : "Save"}
               </button>
@@ -193,13 +194,13 @@ function Profile() {
             </p>
           </div>
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            <label className="mb-2 block ticket-label text-muted-foreground">
               Email
             </label>
             <input
               value={profile?.email ?? ""}
               disabled
-              className="w-full rounded-xl border border-hairline bg-surface/60 px-4 py-3 text-sm text-muted-foreground"
+              className="w-full border-0 border-b-2 border-dotted border-hairline bg-transparent px-0 py-2 font-mono text-sm text-muted-foreground"
             />
           </div>
           <div className="flex justify-end">
@@ -207,13 +208,13 @@ function Profile() {
               type="button"
               onClick={onSaveName}
               disabled={saving || !profile}
-              className={ctaClass()}
+              className={ctaClass({}, "rounded-full")}
             >
               {saving ? "Saving…" : "Save changes"}
             </button>
           </div>
         </div>
-      </section>
+      </TicketFrame>
 
       <SpotifySection />
       <DataSection />
@@ -269,9 +270,9 @@ function DataSection() {
   }
 
   return (
-    <section className="mt-8 rounded-3xl border border-hairline bg-card p-6 md:p-8">
+    <TicketFrame label="Your data · Archive" meta="CSV" className="mt-8 rounded-3xl" bodyClassName="p-6 md:p-8">
       <div className="flex items-start gap-3">
-        <div className="grid h-11 w-11 place-items-center rounded-full bg-brand/15 text-brand">
+        <div className="grid h-11 w-11 place-items-center rounded-full bg-brand text-brand-foreground">
           <Database className="h-5 w-5" />
         </div>
         <div className="flex-1">
@@ -285,7 +286,7 @@ function DataSection() {
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+          className="inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2"
         >
           <Download className="h-3.5 w-3.5" /> Export CSV
         </button>
@@ -293,7 +294,7 @@ function DataSection() {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={importing}
-          className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-60"
         >
           <Upload className="h-3.5 w-3.5" /> {importing ? "Importing…" : "Import CSV"}
         </button>
@@ -308,7 +309,7 @@ function DataSection() {
       <p className="mt-3 text-[11px] text-muted-foreground">
         CSV headers: date, artist, tour, venue, city, country, rating, genre, notes, ticket_price, status, openers (pipe-separated).
       </p>
-    </section>
+    </TicketFrame>
   );
 }
 
@@ -363,10 +364,10 @@ function SpotifySection() {
   }
 
   return (
-    <section className="mt-8 rounded-3xl border border-hairline bg-card p-6 md:p-8">
+    <TicketFrame label="Spotify · Linked account" tone="spotify" className="mt-8 rounded-3xl" bodyClassName="p-6 md:p-8">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-spotify/15 text-spotify">
+          <div className="grid h-11 w-11 place-items-center rounded-full bg-spotify text-black">
             <Music2 className="h-5 w-5" />
           </div>
           <div>
@@ -385,7 +386,7 @@ function SpotifySection() {
             type="button"
             onClick={onDisconnect}
             disabled={disconnecting}
-            className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
+            className="rounded-full border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50"
           >
             {disconnecting ? "Disconnecting…" : "Disconnect"}
           </button>
@@ -394,13 +395,13 @@ function SpotifySection() {
             type="button"
             onClick={onConnect}
             disabled={connecting || isLoading}
-            className="rounded-lg bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
+            className="rounded-full bg-spotify px-4 py-2 text-xs font-bold text-black hover:opacity-90 disabled:opacity-60"
           >
             {connecting ? "Redirecting…" : "Connect Spotify"}
           </button>
         )}
       </div>
       {!status?.connected && !isLoading && <SpotifyAccessNote className="mt-4" />}
-    </section>
+    </TicketFrame>
   );
 }

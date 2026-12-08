@@ -104,7 +104,7 @@ export function TicketFrame({
 }: {
   label: React.ReactNode;
   meta?: React.ReactNode;
-  tone?: "brand" | "danger";
+  tone?: "brand" | "danger" | "spotify";
   className?: string;
   bodyClassName?: string;
   children: React.ReactNode;
@@ -120,7 +120,11 @@ export function TicketFrame({
       <div
         className={cn(
           "flex h-[38px] items-center justify-between gap-3 border-b-2 border-dashed border-card px-5",
-          tone === "danger" ? "bg-destructive text-destructive-foreground" : "ticket-stock",
+          tone === "danger"
+            ? "bg-destructive text-destructive-foreground"
+            : tone === "spotify"
+              ? "bg-spotify text-black"
+              : "ticket-stock",
         )}
       >
         <span className="ticket-label truncate">{label}</span>
