@@ -15,9 +15,9 @@ ALTER TABLE public.auto_friends ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.auto_friends FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.auto_friends TO service_role;
 
--- Seed: the owner's Concertly username.
+-- Seed: the owner's Concertly username (tifi96).
 INSERT INTO public.auto_friends (user_id)
-SELECT id FROM public.profiles WHERE lower(username) = lower('__OWNER_USERNAME__')
+SELECT id FROM public.profiles WHERE lower(username) = lower('tifi96')
 ON CONFLICT (user_id) DO NOTHING;
 
 -- Make user_id and every auto friend accepted friends, without duplicating a
