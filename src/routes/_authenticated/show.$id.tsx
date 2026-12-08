@@ -43,10 +43,12 @@ import {
   type ConcertMediaItem,
 } from "@/lib/concert-media";
 import { ctaClass } from "@/components/cta";
+import { cn } from "@/lib/utils";
 import { IconTip } from "@/components/icon-tip";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 import { RatingBadge } from "@/components/rating-badge";
+import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
@@ -74,6 +76,8 @@ function ShowDetail() {
   const { data: detail, isLoading: detailLoading } = useConcertDetail(id);
   const setlist = detail?.setlist ?? [];
   const openerSetlists = detail?.openerSetlists ?? [];
+  const { originOf } = useArtistOrigins(concert ? [concert.artist] : []);
+  const origin = concert ? originOf(concert.artist) : null;
 
   // Merge stored openers with any same-date/same-venue concerts logged as a
   // support act for this artist (these are stored as their own row, so the
@@ -191,7 +195,7 @@ function ShowDetail() {
               {[concert.tour, place].filter(Boolean).join(" · ")}
             </p>
 
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-4">
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">
               <Fact
                 label="Rating"
                 value={
@@ -207,12 +211,31 @@ function ShowDetail() {
               />
               <Fact label="Genre" value={concert.genre ?? "–"} />
               <Fact
-                label="Ticket"
+                label="Artist from"
+                value={
+                  origin ? (
+                    <span title={countryName(origin)}>
+                      <span aria-hidden="true">{flagEmoji(origin)}</span>{" "}
+                      {countryName(origin, true)}
+                    </span>
+                  ) : (
+                    "–"
+                  )
+                }
+              />
+              <Fact
+                label="Price"
                 value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
               />
               <Fact
-                label="Your visit"
-                value={isAttended && attendedBefore > 0 ? `${ordinal(attendedBefore)} time` : "–"}
+                label="Seen them"
+                value={
+                  isAttended && attendedBefore > 0
+                    ? attendedBefore === 1
+                      ? "First time"
+                      : `${ordinal(attendedBefore)} time`
+                    : "–"
+                }
               />
             </dl>
           </div>
@@ -250,13 +273,6 @@ function ShowDetail() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          {setlist.length ? (
-            <SpotifyPlaylistButton
-              concertId={concert.id}
-              artist={concert.artist}
-              defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
-            />
-          ) : null}
           <Link to="/add" search={{ id: concert.id }} className={ctaClass({ variant: "surface" })}>
             <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
           </Link>
@@ -282,12 +298,21 @@ function ShowDetail() {
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="space-y-12">
           <section>
-            <div className="flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
-              <h2 className="font-display text-2xl font-semibold">Setlist</h2>
-              {setlist.length ? (
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  {setlist.length} songs · from setlist.fm
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="font-display text-2xl font-semibold">Setlist</h2>
+                {setlist.length ? (
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {setlist.length} songs · from setlist.fm
+                  </span>
+                ) : null}
+              </div>
+              {setlist.length && !detailLoading ? (
+                <SpotifyPlaylistButton
+                  concertId={concert.id}
+                  artist={concert.artist}
+                  defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+                />
               ) : null}
             </div>
             {detailLoading ? (
@@ -582,9 +607,9 @@ function SpotifyPlaylistButton({
       <Link
         to="/profile"
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-hairline px-4 text-sm font-semibold text-muted-foreground hover:bg-surface-2"
-        title="Connect Spotify on your profile"
+        title="Connect Spotify on your profile first"
       >
-        <ListMusic className="h-3.5 w-3.5" /> Connect Spotify
+        <ListMusic className="h-3.5 w-3.5" /> Add playlist to Spotify
       </Link>
     );
   }
@@ -604,7 +629,7 @@ function SpotifyPlaylistButton({
         }}
         className="inline-flex h-9 items-center gap-2 rounded-lg bg-spotify px-4 text-sm font-semibold text-black hover:opacity-90"
       >
-        <ListMusic className="h-4 w-4" /> Save setlist to Spotify
+        <ListMusic className="h-4 w-4" /> Add playlist to Spotify
       </button>
 
       {open && (
@@ -927,9 +952,15 @@ function MediaSection({ concertId }: { concertId: string }) {
           No photos or videos yet. Add memories from the show.
         </p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {media.map((m) => (
-            <MediaThumb key={m.path} item={m} concertId={concertId} onOpen={() => setLightbox(m)} />
+        <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 px-1 sm:grid-cols-3">
+          {media.map((m, i) => (
+            <MediaThumb
+              key={m.path}
+              item={m}
+              index={i}
+              concertId={concertId}
+              onOpen={() => setLightbox(m)}
+            />
           ))}
         </div>
       )}
@@ -939,12 +970,23 @@ function MediaSection({ concertId }: { concertId: string }) {
   );
 }
 
+// Pin colours and tilts, cycled so neighbouring polaroids differ.
+const PIN_COLORS = [
+  "oklch(0.62 0.21 25)",
+  "oklch(0.7 0.16 150)",
+  "oklch(0.62 0.18 260)",
+  "oklch(0.8 0.15 80)",
+];
+const TILTS = [-2.5, 1.8, -1.2, 2.6, -1.9, 1.1];
+
 function MediaThumb({
   item,
+  index,
   concertId,
   onOpen,
 }: {
   item: ConcertMediaItem;
+  index: number;
   concertId: string;
   onOpen: () => void;
 }) {
@@ -963,8 +1005,21 @@ function MediaThumb({
   }
 
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-xl border border-hairline bg-surface-2">
-      <button type="button" onClick={onOpen} className="block h-full w-full">
+    <div
+      className={cn("polaroid group", index % 3 === 1 ? "polaroid-tape" : "polaroid-pin")}
+      style={
+        {
+          transform: `rotate(${TILTS[index % TILTS.length]}deg)`,
+          "--pin": PIN_COLORS[index % PIN_COLORS.length],
+        } as React.CSSProperties
+      }
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={item.kind === "image" ? "Open photo" : "Play video"}
+        className="relative block aspect-square w-full overflow-hidden bg-[#e9e3d4]"
+      >
         {url ? (
           item.kind === "image" ? (
             <img src={url} alt="" className="h-full w-full object-cover" />
@@ -983,9 +1038,12 @@ function MediaThumb({
             </>
           )
         ) : (
-          <div className="h-full w-full animate-pulse bg-surface-2" />
+          <div className="h-full w-full animate-pulse bg-[#e9e3d4]" />
         )}
       </button>
+      <p className="font-hand truncate px-1 pb-2 pt-1.5 text-center text-lg leading-none opacity-80">
+        {item.kind === "image" ? `#${index + 1}` : `▶ video #${index + 1}`}
+      </p>
       <IconTip label="Delete">
         <button
           type="button"
@@ -994,7 +1052,7 @@ function MediaThumb({
             setConfirmDelete(true);
           }}
           aria-label="Delete file"
-          className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive group-hover:opacity-100"
+          className="absolute right-3 top-3 z-[2] grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive focus-visible:opacity-100 group-hover:opacity-100"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>

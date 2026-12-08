@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      artist_origins: {
+        Row: {
+          artist_key: string
+          artist_name: string
+          country_code: string | null
+          looked_up_at: string
+          mbid: string | null
+        }
+        Insert: {
+          artist_key: string
+          artist_name: string
+          country_code?: string | null
+          looked_up_at?: string
+          mbid?: string | null
+        }
+        Update: {
+          artist_key?: string
+          artist_name?: string
+          country_code?: string | null
+          looked_up_at?: string
+          mbid?: string | null
+        }
+        Relationships: []
+      }
       concerts: {
         Row: {
           artist: string

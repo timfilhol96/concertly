@@ -13,6 +13,17 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Where your artists are from",
+    items: [
+      "Each show's ticket says where the artist is from, and Stats shows which countries your artists come from.",
+      "Photos and videos on a show are pinned and taped up like polaroids.",
+      "Add a show's setlist to Spotify as a playlist, right from the setlist.",
+      "Shared shows on the Friends page are ticket stubs, like your diary.",
+      "Stats highlight cards show your genre mix, your busiest month and your streak at a glance.",
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Concertly looks like a ticket",
     items: [
       "A new look: deep plum, warm white and ticket amber, with a new logo, a ticket stub with a sound wave punched through it.",

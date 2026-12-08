@@ -43,6 +43,7 @@ import {
   type YearSummary,
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
+import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { EmptyTicket } from "@/components/ticket";
 
 type Search = { friendId?: string };
@@ -74,20 +75,17 @@ const CHART_COLORS = [
   "oklch(0.78 0.17 145)",
 ];
 
-// Gradients for bars, by chart. Ids are referenced as url(#...) by recharts.
-function BarGradient({ id, from, to }: { id: string; from: string; to: string }) {
-  return (
-    <defs>
-      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor={from} />
-        <stop offset="100%" stopColor={to} />
-      </linearGradient>
-    </defs>
-  );
-}
+// Bar gradients, by chart. recharts only renders <defs> placed directly inside
+// the chart (it drops custom child components), so they are written inline.
+const BAR_GRADIENTS = {
+  "g-year": ["#f06ab8", "#8a5cf0"],
+  "g-month": ["#ffb547", "#f0584a"],
+  "g-day": ["#3fd4c4", "#4a8ae8"],
+} as const;
 
 // Ranked lists (countries, cities, venues) each get their own gradient.
 const RANK_GRADIENTS = {
+  origins: "linear-gradient(90deg, oklch(0.8 0.15 150), oklch(0.72 0.14 200))",
   countries: "linear-gradient(90deg, oklch(0.75 0.13 200), oklch(0.68 0.16 260))",
   cities: "linear-gradient(90deg, oklch(0.82 0.15 75), oklch(0.7 0.19 20))",
   venues: "linear-gradient(90deg, oklch(0.72 0.17 320), oklch(0.64 0.18 285))",
@@ -219,6 +217,7 @@ function Insights() {
         concerts={attendedOnly(concertsInYear)}
         shows={showsInYear}
         byMonth={year === "all" ? null : byMonth}
+        allShows={shows}
         streak={streak}
         scopeLabel={scopeLabel}
       />
@@ -229,7 +228,12 @@ function Insights() {
             <ChartCard title="Shows by year" subtitle="All years">
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={byYear} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
-                  <BarGradient id="g-year" from="oklch(0.74 0.18 330)" to="oklch(0.6 0.19 285)" />
+                  <defs>
+                    <linearGradient id="g-year" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={BAR_GRADIENTS["g-year"][0]} />
+                      <stop offset="100%" stopColor={BAR_GRADIENTS["g-year"][1]} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                   <XAxis
                     dataKey="year"
@@ -369,7 +373,12 @@ function Insights() {
             <p className="mb-2 text-xs font-semibold text-muted-foreground">Per month</p>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={byMonth} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
-                <BarGradient id="g-month" from="oklch(0.84 0.15 80)" to="oklch(0.68 0.19 25)" />
+                <defs>
+                  <linearGradient id="g-month" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={BAR_GRADIENTS["g-month"][0]} />
+                    <stop offset="100%" stopColor={BAR_GRADIENTS["g-month"][1]} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                 <XAxis
                   dataKey="label"
@@ -417,7 +426,12 @@ function Insights() {
             <p className="mb-2 text-xs font-semibold text-muted-foreground">Per day of the week</p>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={byDay} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
-                <BarGradient id="g-day" from="oklch(0.8 0.13 185)" to="oklch(0.62 0.16 250)" />
+                <defs>
+                  <linearGradient id="g-day" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={BAR_GRADIENTS["g-day"][0]} />
+                    <stop offset="100%" stopColor={BAR_GRADIENTS["g-day"][1]} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--hairline)" />
                 <XAxis
                   dataKey="label"
@@ -567,6 +581,8 @@ function Insights() {
         </ChartCard>
       </div>
 
+      <ArtistOrigins concerts={attendedOnly(concertsInYear)} scopeLabel={scopeLabel} />
+
       <SpendSection concerts={concerts} />
     </main>
   );
@@ -579,6 +595,94 @@ function monthsBetween(list: { date: string }[]): number {
   const start = new Date(min);
   const now = new Date();
   return (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()) + 1;
+}
+
+// Where the artists in scope come from, by country of origin.
+function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLabel: string }) {
+  const artists = useMemo(() => concerts.map((c) => c.artist), [concerts]);
+  const { originOf, pending, loading } = useArtistOrigins(artists);
+  if (artists.length === 0) return null;
+
+  const byCountry = new Map<string, Set<string>>();
+  const seenArtists = new Set<string>();
+  let unknown = 0;
+  for (const a of artists) {
+    const k = a.toLowerCase();
+    if (seenArtists.has(k)) continue;
+    seenArtists.add(k);
+    const code = originOf(a);
+    if (!code) {
+      unknown++;
+      continue;
+    }
+    const set = byCountry.get(code) ?? new Set<string>();
+    set.add(a);
+    byCountry.set(code, set);
+  }
+  const ranked = [...byCountry.entries()]
+    .map(([code, set]) => ({ code, artists: [...set] }))
+    .sort((a, b) => b.artists.length - a.artists.length || a.code.localeCompare(b.code));
+  const max = ranked[0]?.artists.length || 1;
+  const known = seenArtists.size - unknown;
+
+  return (
+    <div className="mt-12">
+      <ChartCard
+        title="Where your artists are from"
+        subtitle={scopeLabel}
+        right={
+          ranked.length ? (
+            <span className="font-mono text-xs text-muted-foreground">
+              {plural(ranked.length, "country", "countries")}
+            </span>
+          ) : undefined
+        }
+      >
+        {ranked.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {pending || loading
+              ? "Looking up where your artists are from…"
+              : "No countries of origin found for these artists yet."}
+          </p>
+        ) : (
+          <>
+            <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ranked.slice(0, 12).map((r) => (
+                <li key={r.code} title={r.artists.slice(0, 8).join(", ")}>
+                  <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span aria-hidden="true" className="text-lg leading-none">
+                        {flagEmoji(r.code)}
+                      </span>
+                      <span className="truncate">{countryName(r.code)}</span>
+                    </span>
+                    <span className="flex-none font-mono text-xs text-muted-foreground">
+                      {plural(r.artists.length, "artist")} (
+                      {Math.round((r.artists.length / Math.max(1, known)) * 100)}%)
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(r.artists.length / max) * 100}%`,
+                        background: RANK_GRADIENTS.origins,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[11px] text-muted-foreground">
+              Country of origin from MusicBrainz.
+              {pending ? ` Looking up ${plural(pending, "more artist")}…` : ""}
+              {!pending && unknown ? ` ${plural(unknown, "artist")} without a country.` : ""}
+            </p>
+          </>
+        )}
+      </ChartCard>
+    </div>
+  );
 }
 
 function GenreTooltip({
@@ -973,12 +1077,14 @@ function Highlights({
   concerts,
   shows,
   byMonth,
+  allShows,
   streak,
   scopeLabel,
 }: {
   concerts: Concert[];
   shows: Concert[];
   byMonth: { label: string; count: number }[] | null;
+  allShows: Concert[];
   streak: { current: number; longest: number };
   scopeLabel: string;
 }) {
@@ -998,22 +1104,48 @@ function Highlights({
   const genreCount = new Map<string, number>();
   for (const c of concerts)
     if (c.genre) genreCount.set(c.genre, (genreCount.get(c.genre) ?? 0) + 1);
-  const topGenre = [...genreCount.entries()].sort((a, b) => b[1] - a[1])[0];
+  const genresRanked = [...genreCount.entries()].sort((a, b) => b[1] - a[1]);
+  const topGenre = genresRanked[0];
 
-  let busiest: { label: string; count: number } | null = null;
+  // Busiest month, plus that year's twelve months for the little bar chart.
+  let busiest: { label: string; count: number; month: number; months: number[] } | null = null;
   if (byMonth) {
     const m = byMonth.reduce((a, b) => (b.count > a.count ? b : a), byMonth[0]);
-    if (m && m.count > 0)
-      busiest = { label: MONTH_NAMES[byMonth.indexOf(m)] ?? m.label, count: m.count };
+    if (m && m.count > 0) {
+      const i = byMonth.indexOf(m);
+      busiest = {
+        label: MONTH_NAMES[i] ?? m.label,
+        count: m.count,
+        month: i,
+        months: byMonth.map((x) => x.count),
+      };
+    }
   } else {
     const per = new Map<string, number>();
     for (const s of shows) per.set(s.date.slice(0, 7), (per.get(s.date.slice(0, 7)) ?? 0) + 1);
     const top = [...per.entries()].sort((a, b) => b[1] - a[1])[0];
     if (top) {
       const [y, mm] = top[0].split("-");
-      busiest = { label: `${MONTH_NAMES[Number(mm) - 1]} ${y}`, count: top[1] };
+      busiest = {
+        label: `${MONTH_NAMES[Number(mm) - 1]} ${y}`,
+        count: top[1],
+        month: Number(mm) - 1,
+        months: Array.from(
+          { length: 12 },
+          (_, i) => per.get(`${y}-${String(i + 1).padStart(2, "0")}`) ?? 0,
+        ),
+      };
     }
   }
+
+  // The last twelve months, for the streak calendar.
+  const now = new Date();
+  const showMonths = new Set(allShows.map((s) => s.date.slice(0, 7)));
+  const lastYear = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { key, label: MONTH_NAMES[d.getMonth()].slice(0, 3), on: showMonths.has(key) };
+  });
 
   return (
     <section aria-label="Highlights" className="mb-12">
@@ -1055,7 +1187,11 @@ function Highlights({
             </span>
           </HighlightCard>
         ) : topGenre ? (
-          <HighlightCard gradient="var(--grad-neon)" label="Top genre">
+          <HighlightCard
+            gradient="var(--grad-neon)"
+            label="Top genre"
+            visual={<GenreBars genres={genresRanked.slice(0, 4)} />}
+          >
             <span className="block truncate font-display text-2xl font-semibold">
               {topGenre[0]}
             </span>
@@ -1068,7 +1204,11 @@ function Highlights({
           </HighlightCard>
         ) : null}
         {busiest && (
-          <HighlightCard gradient="var(--grad-aurora)" label="Busiest month">
+          <HighlightCard
+            gradient="var(--grad-aurora)"
+            label="Busiest month"
+            visual={<MonthBars months={busiest.months} highlight={busiest.month} />}
+          >
             <span className="block truncate font-display text-2xl font-semibold">
               {busiest.label}
             </span>
@@ -1080,7 +1220,11 @@ function Highlights({
             </span>
           </HighlightCard>
         )}
-        <HighlightCard gradient="var(--grad-citrus)" label="Monthly streak">
+        <HighlightCard
+          gradient="var(--grad-citrus)"
+          label="Monthly streak"
+          visual={<StreakCalendar months={lastYear} />}
+        >
           <span className="block truncate font-display text-2xl font-semibold">
             {streak.current ? "On a roll" : "Best run"}
           </span>
@@ -1102,6 +1246,7 @@ function HighlightCard({
   to,
   image,
   imageAlt,
+  visual,
   children,
 }: {
   gradient: string;
@@ -1109,6 +1254,8 @@ function HighlightCard({
   to?: string;
   image?: string | null;
   imageAlt?: string;
+  /** A small chart filling the space a photo takes on the other cards. */
+  visual?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const inner = (
@@ -1135,7 +1282,17 @@ function HighlightCard({
               .join("")}
           </span>
         ))}
-      <span className={cn("relative block", imageAlt === undefined ? "mt-auto pt-8" : "mt-3")}>
+      {visual && (
+        <span className="mt-3 flex aspect-[4/3] w-full flex-col rounded-xl bg-[var(--grad-ink)]/10 p-3 ring-2 ring-[var(--grad-ink)]/10">
+          {visual}
+        </span>
+      )}
+      <span
+        className={cn(
+          "relative block",
+          imageAlt === undefined && !visual ? "mt-auto pt-8" : "mt-3",
+        )}
+      >
         {children}
       </span>
     </>
@@ -1155,6 +1312,82 @@ function HighlightCard({
     <div className={cls} style={{ background: gradient }}>
       {inner}
     </div>
+  );
+}
+
+// The genre mix behind the top genre: one bar per genre.
+function GenreBars({ genres }: { genres: [string, number][] }) {
+  const max = genres[0]?.[1] || 1;
+  return (
+    <span className="flex flex-1 flex-col justify-center gap-2.5">
+      {genres.map(([name, n], i) => (
+        <span key={name} className="block">
+          <span className="flex items-baseline justify-between gap-2 text-xs font-semibold">
+            <span className="truncate">{name}</span>
+            <span className="font-mono opacity-70">{n}</span>
+          </span>
+          <span className="mt-1 block h-2 overflow-hidden rounded-full bg-[var(--grad-ink)]/10">
+            <span
+              className="block h-full rounded-full bg-[var(--grad-ink)]"
+              style={{ width: `${(n / max) * 100}%`, opacity: 1 - i * 0.2 }}
+            />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Shows per month across one year, with the busiest month picked out.
+function MonthBars({ months, highlight }: { months: number[]; highlight: number }) {
+  const max = Math.max(1, ...months);
+  return (
+    <span className="flex flex-1 items-end gap-1" aria-hidden="true">
+      {months.map((n, i) => (
+        <span
+          key={i}
+          className="flex h-full min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1"
+        >
+          <span
+            className="block w-full rounded-t-[4px] bg-[var(--grad-ink)]"
+            style={{
+              height: n ? `${Math.max(8, (n / max) * 100)}%` : "3px",
+              opacity: i === highlight ? 1 : n ? 0.35 : 0.15,
+            }}
+          />
+          <span
+            className={cn(
+              "font-mono text-[10px] leading-none",
+              i === highlight ? "font-bold" : "opacity-60",
+            )}
+          >
+            {MONTH_NAMES[i][0]}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// The last twelve months: a filled square for each month with a show.
+function StreakCalendar({ months }: { months: { key: string; label: string; on: boolean }[] }) {
+  return (
+    <span className="grid flex-1 grid-cols-4 grid-rows-3 gap-1.5" aria-hidden="true">
+      {months.map((m) => (
+        <span
+          key={m.key}
+          title={m.key}
+          className={cn(
+            "grid place-items-center rounded-lg font-mono text-[11px] font-semibold uppercase",
+            m.on
+              ? "bg-[var(--grad-ink)] text-white"
+              : "border-2 border-dashed border-[var(--grad-ink)]/25 opacity-60",
+          )}
+        >
+          {m.label}
+        </span>
+      ))}
+    </span>
   );
 }
 

@@ -425,6 +425,48 @@ body::before {
     repeating-linear-gradient(180deg, transparent 0 calc(2rem - 1px), oklch(0.62 0.06 240 / 30%) calc(2rem - 1px) 2rem);
   background-position: 0 0, 0 1.1rem;
 }
+/* Photos and videos as polaroids, pinned or taped to the page. */
+.polaroid {
+  position: relative;
+  background: #faf6ec;
+  color: #1f1a24;
+  padding: 0.5rem 0.5rem 0;
+  box-shadow: 0 18px 32px -18px oklch(0 0 0 / 75%), 0 1px 0 oklch(1 0 0 / 60%) inset;
+  transition: transform 0.2s ease;
+}
+.polaroid:hover {
+  transform: rotate(0deg) scale(1.03) !important;
+  z-index: 2;
+}
+/* A strip of tape, slanted. */
+.polaroid-tape::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 22px;
+  margin-left: -36px;
+  background: oklch(0.88 0.08 90 / 75%);
+  transform: rotate(4deg);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 15%);
+  z-index: 1;
+}
+/* A push pin: a glossy round head with a small shadow. */
+.polaroid-pin::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, oklch(0.85 0.1 25), var(--pin, oklch(0.6 0.2 25)) 55%, oklch(0.4 0.15 25));
+  box-shadow: 1px 3px 4px oklch(0 0 0 / 45%);
+  z-index: 1;
+}
+
 .font-marker {
   font-family: "Permanent Marker", "Comic Sans MS", cursive;
   letter-spacing: 0.01em;

@@ -42,6 +42,7 @@ import {
   type FriendProfile,
 } from "@/lib/friends";
 import { PageTitle } from "@/components/page-title";
+import { RatingBadge } from "@/components/rating-badge";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export const Route = createFileRoute("/_authenticated/friends")({
@@ -224,54 +225,65 @@ function FriendsPage() {
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-hairline">
-                {shownTogether.map(({ concert: c, friends: fs }) => (
-                  <li key={c.id}>
-                    <Link
-                      to="/show/$id"
-                      params={{ id: c.id }}
-                      className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-4 py-3 transition-colors hover:bg-surface-2/50 md:grid-cols-[96px_48px_minmax(0,1fr)_auto]"
-                    >
-                      <span className="hidden font-mono text-xs tracking-wide text-muted-foreground md:block">
-                        {new Date(`${c.date}T00:00:00`)
-                          .toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })
-                          .toUpperCase()}
-                      </span>
-                      {c.artistImageUrl ? (
-                        <img
-                          src={c.artistImageUrl}
-                          alt=""
-                          loading="lazy"
-                          className="h-12 w-12 rounded-lg object-cover"
-                        />
-                      ) : (
-                        <span className="h-12 w-12 rounded-lg bg-surface-3" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate font-display text-base font-semibold">
-                          {c.artist}
+              <ul className="space-y-2">
+                {shownTogether.map(({ concert: c, friends: fs }) => {
+                  const date = new Date(`${c.date}T00:00:00`)
+                    .toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })
+                    .toUpperCase();
+                  return (
+                    <li key={c.id} className="ticket-torn stub-past rounded-r-xl pl-4 pr-3">
+                      <Link
+                        to="/show/$id"
+                        params={{ id: c.id }}
+                        className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-3 md:grid-cols-[96px_48px_minmax(0,1fr)_auto_auto] md:gap-4"
+                      >
+                        <span className="hidden items-center self-stretch border-r-2 border-dashed border-foreground/15 pr-3 font-mono text-xs tracking-wide text-muted-foreground md:flex">
+                          {date}
                         </span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
-                          <span className="md:hidden">{c.date.slice(0, 4)} · </span>
-                          {[c.venue, c.city].filter(Boolean).join(" · ")}
+                        {c.artistImageUrl ? (
+                          <img
+                            src={c.artistImageUrl}
+                            alt=""
+                            loading="lazy"
+                            className="h-12 w-12 flex-none rounded-lg object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="grid h-12 w-12 flex-none place-items-center rounded-lg bg-surface-3 font-display text-sm font-semibold text-muted-foreground"
+                          >
+                            {c.artist.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="min-w-0">
+                          <span className="block truncate font-display text-base font-semibold md:text-[17px]">
+                            {c.artist}
+                          </span>
+                          <span className="block truncate text-[13px] text-muted-foreground">
+                            <span className="md:hidden">{date} · </span>
+                            {[c.venue, c.city].filter(Boolean).join(" · ")}
+                          </span>
+                          <span className="mt-1 flex items-center gap-1.5 md:hidden">
+                            <FriendStack friends={fs} />
+                          </span>
                         </span>
-                        <span className="mt-1 flex items-center gap-1.5 md:hidden">
+                        <span className="hidden items-center gap-2 md:flex">
                           <FriendStack friends={fs} />
+                          <span className="max-w-[160px] truncate text-[13px] text-muted-foreground">
+                            {fs.map((f) => f.displayName.split(" ")[0]).join(", ")}
+                          </span>
                         </span>
-                      </span>
-                      <span className="hidden items-center gap-2 md:flex">
-                        <FriendStack friends={fs} />
-                        <span className="max-w-[180px] truncate text-[13px] text-muted-foreground">
-                          {fs.map((f) => f.displayName.split(" ")[0]).join(", ")}
+                        <span className="flex min-w-[3rem] justify-end">
+                          <RatingBadge rating={c.rating} />
                         </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
               {together.length > 8 && (
                 <button
