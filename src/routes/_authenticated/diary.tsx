@@ -865,9 +865,7 @@ function DiaryRow({
           {c.artist}
         </span>
         <span className="truncate text-[13px] text-muted-foreground">
-          <span className="md:hidden">
-            {[date, c.venue].filter(Boolean).join(" · ")}
-          </span>
+          <span className="md:hidden">{[date, c.venue].filter(Boolean).join(" · ")}</span>
           <span className="hidden md:inline">{c.tour ?? ""}</span>
           {friends.length > 0 && (
             <span className="ml-1 inline-flex items-center gap-1 align-middle">
@@ -918,7 +916,11 @@ function DiaryRow({
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5">
-            <DropdownMenuItem onSelect={onRefresh} disabled={refreshing} className="rounded-lg px-3 py-2">
+            <DropdownMenuItem
+              onSelect={onRefresh}
+              disabled={refreshing}
+              className="rounded-lg px-3 py-2"
+            >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh setlist
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-lg px-3 py-2">
