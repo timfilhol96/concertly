@@ -161,23 +161,22 @@ function AuthPage() {
   return (
     <main className="grid min-h-screen bg-background text-foreground md:grid-cols-2">
       {/* Left - visual side */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand via-pink to-teal p-12 md:flex">
-        <Link to="/" className="font-display text-3xl font-extrabold tracking-tighter text-brand-foreground">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-hairline bg-surface p-12 md:flex">
+        <Link to="/" className="font-display text-3xl font-extrabold tracking-tighter text-foreground">
           CONCERTLY
         </Link>
         <div className="relative z-10">
-          <h2 className="font-display text-5xl font-black leading-[0.95] text-brand-foreground">
+          <h2 className="font-display text-5xl font-black leading-[0.95] text-foreground">
             Track every show.
             <br />
             Discover your live music story.
           </h2>
-          <p className="mt-4 max-w-md text-sm text-brand-foreground/80">
+          <p className="mt-4 max-w-md text-sm text-muted-foreground">
             The stats.fm for concerts. Rich personal analytics, year-in-review
             wraps and shareable cards for every gig you've ever attended.
           </p>
         </div>
-        <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-white/20 blur-3xl" />
-        <div className="pointer-events-none absolute -top-20 -left-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
       </aside>
 
       {/* Right - form */}
