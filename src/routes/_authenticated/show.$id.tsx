@@ -48,7 +48,6 @@ import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 import { RatingBadge } from "@/components/rating-badge";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
-import { ShareTicketButton } from "@/components/share-ticket";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -251,10 +250,6 @@ function ShowDetail() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <ShareTicketButton
-            concert={concert}
-            visit={isAttended && attendedBefore > 0 ? ordinal(attendedBefore) : null}
-          />
           {setlist.length ? (
             <SpotifyPlaylistButton
               concertId={concert.id}
@@ -302,19 +297,26 @@ function ShowDetail() {
                 ))}
               </div>
             ) : setlist.length ? (
-              <ol className="md:columns-2 md:gap-10">
-                {setlist.map((song, i) => (
-                  <li
-                    key={`${song}-${i}`}
-                    className="flex break-inside-avoid items-baseline gap-4 border-b border-hairline py-2.5"
-                  >
-                    <span className="w-6 flex-none font-mono text-xs text-muted-foreground">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="min-w-0 truncate text-[15px]">{song}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="paper mt-8 -rotate-[0.6deg] rounded-sm px-7 pb-8 pt-9 md:px-10">
+                <p className="font-marker text-2xl uppercase leading-none">{concert.artist}</p>
+                <p className="font-hand mt-1 text-lg opacity-70">
+                  {[concert.city, d.getFullYear()].filter(Boolean).join(" · ")}
+                </p>
+                <ol className="mt-5 md:columns-2 md:gap-10">
+                  {setlist.map((song, i) => (
+                    <li
+                      key={`${song}-${i}`}
+                      className="font-marker flex break-inside-avoid items-baseline gap-3 py-1 text-[19px] leading-snug"
+                      style={{ transform: `rotate(${((i * 37) % 7) / 10 - 0.3}deg)` }}
+                    >
+                      <span className="w-7 flex-none text-right text-base opacity-50">
+                        {i + 1}.
+                      </span>
+                      <span className="min-w-0 break-words">{song}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
                 {isAttended
@@ -361,9 +363,11 @@ function ShowDetail() {
           {concert.notes && (
             <section>
               <Eyebrow>Your notes</Eyebrow>
-              <p className="mt-3 max-w-prose whitespace-pre-wrap text-[17px] leading-relaxed">
-                {concert.notes}
-              </p>
+              <div className="paper paper-ruled mt-6 max-w-prose rotate-[0.5deg] rounded-sm py-[1.1rem] pl-14 pr-6">
+                <p className="font-hand whitespace-pre-wrap text-2xl leading-[2rem]">
+                  {concert.notes}
+                </p>
+              </div>
             </section>
           )}
 

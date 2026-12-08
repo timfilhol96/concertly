@@ -189,7 +189,7 @@ function Landing() {
           ].map((f) => (
             <div
               key={f.title}
-              className="ticket-torn relative rounded-r-2xl bg-card py-6 pl-8 pr-6 transition-colors hover:bg-surface-2"
+              className="ticket-torn stub-past relative rounded-r-2xl py-6 pl-8 pr-6"
             >
               <div className="mb-4 flex items-center justify-between">
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-foreground">
@@ -359,7 +359,7 @@ function AppPreview() {
             {recent.map((c) => (
               <li
                 key={c.id}
-                className="ticket-torn flex items-center justify-between gap-4 rounded-r-xl bg-surface-2 py-3 pl-5 pr-4"
+                className="ticket-torn stub-past flex items-center justify-between gap-4 rounded-r-xl py-3 pl-5 pr-4"
               >
                 <div className="min-w-0">
                   <p className="truncate font-display font-semibold">{c.artist}</p>
@@ -429,9 +429,7 @@ function HeroTickets() {
               <span className="font-display text-2xl font-bold">{last.songsSeen ?? 21}</span>
             </TicketField>
             <TicketField label="Genre">
-              <span className="block truncate font-display text-xl font-bold">
-                {last.genre}
-              </span>
+              <span className="block truncate font-display text-xl font-bold">{last.genre}</span>
             </TicketField>
           </div>
         </div>

@@ -992,6 +992,13 @@ function Highlights({
     seen.set(c.artist, { n: e.n + 1, img: e.img ?? c.artistImageUrl });
   }
   const [topArtist, topArtistInfo] = [...seen.entries()].sort((a, b) => b[1].n - a[1].n)[0] ?? [];
+  // "Most seen" only means something once an artist was seen more than once.
+  const repeat =
+    topArtistInfo && topArtistInfo.n > 1 ? { name: topArtist, ...topArtistInfo } : null;
+  const genreCount = new Map<string, number>();
+  for (const c of concerts)
+    if (c.genre) genreCount.set(c.genre, (genreCount.get(c.genre) ?? 0) + 1);
+  const topGenre = [...genreCount.entries()].sort((a, b) => b[1] - a[1])[0];
 
   let busiest: { label: string; count: number } | null = null;
   if (byMonth) {
@@ -1013,7 +1020,13 @@ function Highlights({
       <p className="eyebrow mb-3 text-muted-foreground">Highlights · {scopeLabel}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {best && (
-          <HighlightCard gradient="var(--grad-sunset)" label="Best show" to={best.id}>
+          <HighlightCard
+            gradient="var(--grad-sunset)"
+            label="Best show"
+            to={best.id}
+            image={best.artistImageUrl}
+            imageAlt={best.artist}
+          >
             <span className="block truncate font-display text-2xl font-semibold">
               {best.artist}
             </span>
@@ -1026,17 +1039,34 @@ function Highlights({
             </span>
           </HighlightCard>
         )}
-        {topArtist && topArtistInfo && (
-          <HighlightCard gradient="var(--grad-neon)" label="Most seen" image={topArtistInfo.img}>
-            <span className="block truncate font-display text-2xl font-semibold">{topArtist}</span>
+        {repeat ? (
+          <HighlightCard
+            gradient="var(--grad-neon)"
+            label="Most seen"
+            image={repeat.img}
+            imageAlt={repeat.name}
+          >
+            <span className="block truncate font-display text-2xl font-semibold">
+              {repeat.name}
+            </span>
             <span className="mt-4 block font-display text-4xl font-semibold leading-none">
-              {topArtistInfo.n}
+              {repeat.n}
+              <span className="ml-1.5 text-sm font-normal opacity-80">times</span>
+            </span>
+          </HighlightCard>
+        ) : topGenre ? (
+          <HighlightCard gradient="var(--grad-neon)" label="Top genre">
+            <span className="block truncate font-display text-2xl font-semibold">
+              {topGenre[0]}
+            </span>
+            <span className="mt-4 block font-display text-4xl font-semibold leading-none">
+              {topGenre[1]}
               <span className="ml-1.5 text-sm font-normal opacity-80">
-                {topArtistInfo.n === 1 ? "time" : "times"}
+                {topGenre[1] === 1 ? "show" : "shows"}
               </span>
             </span>
           </HighlightCard>
-        )}
+        ) : null}
         {busiest && (
           <HighlightCard gradient="var(--grad-aurora)" label="Busiest month">
             <span className="block truncate font-display text-2xl font-semibold">
@@ -1071,31 +1101,47 @@ function HighlightCard({
   label,
   to,
   image,
+  imageAlt,
   children,
 }: {
   gradient: string;
   label: string;
   to?: string;
   image?: string | null;
+  imageAlt?: string;
   children: React.ReactNode;
 }) {
   const inner = (
     <>
-      {image && (
-        <img
-          src={image}
-          alt=""
-          className="absolute -right-6 -top-6 h-28 w-28 rounded-full object-cover opacity-35 mix-blend-luminosity"
-        />
-      )}
       <span className="relative block font-mono text-[11px] uppercase tracking-[0.14em] opacity-75">
         {label}
       </span>
-      <span className="relative mt-3 block">{children}</span>
+      {imageAlt !== undefined &&
+        (image ? (
+          <img
+            src={image}
+            alt={imageAlt}
+            className="mt-3 aspect-[4/3] w-full rounded-xl object-cover shadow-[0_10px_24px_-12px_oklch(0_0_0/60%)] ring-2 ring-[var(--grad-ink)]/25"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="mt-3 grid aspect-[4/3] w-full place-items-center rounded-xl bg-[var(--grad-ink)]/15 font-display text-5xl font-bold"
+          >
+            {imageAlt
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase())
+              .join("")}
+          </span>
+        ))}
+      <span className={cn("relative block", imageAlt === undefined ? "mt-auto pt-8" : "mt-3")}>
+        {children}
+      </span>
     </>
   );
   const cls =
-    "relative block min-w-0 overflow-hidden rounded-2xl p-5 text-[var(--grad-ink)] shadow-[0_18px_40px_-24px_oklch(0_0_0/70%)]";
+    "relative flex min-w-0 flex-col overflow-hidden rounded-2xl p-5 text-[var(--grad-ink)] shadow-[0_18px_40px_-24px_oklch(0_0_0/70%)]";
   return to ? (
     <Link
       to="/show/$id"

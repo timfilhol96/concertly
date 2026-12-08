@@ -16,7 +16,7 @@ export const CHANGELOG: Release[] = [
     title: "Concertly looks like a ticket",
     items: [
       "A new look: deep plum, warm white and ticket amber, with a new logo, a ticket stub with a sound wave punched through it.",
-      "Each show page is now a ticket, and Share ticket makes a story-sized card for that one night.",
+      "Each show page is now a ticket, with the setlist and your notes handwritten on paper.",
       "Your diary shows past shows as torn stubs and upcoming ones as whole tickets.",
       "Your Wrapped card is a ticket stub for the year.",
       "What's new and Privacy & data are in the account menu.",
@@ -27,7 +27,7 @@ export const CHANGELOG: Release[] = [
     title: "Colourful stats and ratings",
     items: [
       "Stats open with highlight cards: your best show, the artist you saw most, your busiest month and your streak.",
-      "Ratings are coloured by score everywhere, from cool blue to hot pink for a 10.",
+      "Ratings are coloured by score everywhere, from red for a poor night to green for the best.",
       "Log a show now sits on the diary page, next to search.",
     ],
   },

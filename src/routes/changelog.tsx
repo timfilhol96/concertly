@@ -32,7 +32,7 @@ function ChangelogPage() {
           return (
             <li
               key={`${r.date}-${r.title}`}
-              className="ticket-torn flex flex-col rounded-r-2xl bg-card sm:flex-row"
+              className="ticket-torn stub-past flex flex-col rounded-r-2xl sm:flex-row"
             >
               <time
                 dateTime={r.date}

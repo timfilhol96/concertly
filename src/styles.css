@@ -396,3 +396,54 @@ body::before {
       radial-gradient(circle var(--notch) at var(--stub-at) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
   }
 }
+
+/* ---------- DIY paper: the setlist taped to the stage, notes in a notebook ---------- */
+.paper {
+  position: relative;
+  background: #faf5e8;
+  color: #1f1a24;
+  box-shadow: 0 22px 44px -22px oklch(0 0 0 / 70%), 0 1px 0 oklch(1 0 0 / 60%) inset;
+}
+/* A strip of masking tape across the top edge. */
+.paper::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 120px;
+  height: 26px;
+  margin-left: -60px;
+  background: oklch(0.88 0.08 90 / 75%);
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 15%);
+}
+/* Faint ruled lines and a margin line, like a notebook page. */
+.paper-ruled {
+  background-color: #fbf8ef;
+  background-image:
+    linear-gradient(90deg, transparent 2.75rem, oklch(0.7 0.12 20 / 45%) 2.75rem, oklch(0.7 0.12 20 / 45%) calc(2.75rem + 1px), transparent calc(2.75rem + 1px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(2rem - 1px), oklch(0.62 0.06 240 / 30%) calc(2rem - 1px) 2rem);
+  background-position: 0 0, 0 1.1rem;
+}
+.font-marker {
+  font-family: "Permanent Marker", "Comic Sans MS", cursive;
+  letter-spacing: 0.01em;
+}
+.font-hand {
+  font-family: "Caveat", "Segoe Print", cursive;
+}
+
+/* Past shows: torn stubs in a lilac-to-rose wash, so they stand clear of the
+   plum page (and of the amber tickets for shows still to come). */
+.stub-past {
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--chart-4) 38%, var(--surface-2)),
+    color-mix(in oklab, var(--pink) 16%, var(--surface-2)) 55%,
+    var(--surface-2)
+  );
+  transition: filter 150ms;
+}
+.stub-past:hover {
+  filter: brightness(1.08);
+}

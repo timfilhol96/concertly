@@ -919,7 +919,7 @@ function DiaryRow({
   const grid =
     "grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[76px_48px_minmax(0,1fr)_minmax(0,0.8fr)_7rem] md:gap-4";
   return (
-    <li className="ticket-torn group flex items-center gap-1 rounded-r-xl bg-card pl-4 pr-2 transition-colors hover:bg-surface-2">
+    <li className="ticket-torn stub-past group flex items-center gap-1 rounded-r-xl pl-4 pr-2">
       {readOnly ? (
         <div className={grid}>{body}</div>
       ) : (
