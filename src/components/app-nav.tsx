@@ -80,6 +80,10 @@ function isActive(pathname: string, match: readonly string[]) {
 
 export function AppNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A friend's diary or stats (?friendId=…) belongs under Friends.
+  const friendView = useRouterState({
+    select: (s) => !!(s.location.search as { friendId?: string }).friendId,
+  });
   const { data: profile } = useProfile();
   const avatarUrl = useAvatarUrl(profile?.avatarPath);
   const unseen = useUnseenChanges();
@@ -110,7 +114,7 @@ export function AppNav() {
           </Link>
           <div className="hidden items-center gap-6 md:flex">
             {NAV.map((n) => {
-              const active = isActive(pathname, n.match);
+              const active = friendView ? n.to === "/friends" : isActive(pathname, n.match);
               return (
                 <Link
                   key={n.to}
@@ -208,9 +212,13 @@ export function AppNav() {
 
 export function MobileTabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A friend's diary or stats (?friendId=…) belongs under Friends.
+  const friendView = useRouterState({
+    select: (s) => !!(s.location.search as { friendId?: string }).friendId,
+  });
 
   const tab = (n: (typeof NAV)[number]) => {
-    const active = isActive(pathname, n.match);
+    const active = friendView ? n.to === "/friends" : isActive(pathname, n.match);
     return (
       <Link
         key={n.to}

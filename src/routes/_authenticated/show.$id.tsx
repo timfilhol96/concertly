@@ -514,8 +514,8 @@ function FriendRow({ friend }: { friend: FriendProfile }) {
   return (
     <li>
       <Link
-        to="/friend/$id"
-        params={{ id: friend.userId }}
+        to="/diary"
+        search={{ friendId: friend.userId }}
         className="flex items-center gap-2.5 rounded-xl -mx-1 px-1 py-1 hover:bg-surface-2"
       >
         <div className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-bold">

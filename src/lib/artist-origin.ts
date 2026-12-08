@@ -77,6 +77,62 @@ export function flagEmoji(code: string): string {
   return String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)));
 }
 
+// Country names people type that Intl doesn't spell the same way.
+const NAME_ALIASES: Record<string, string> = {
+  usa: "US",
+  "united states of america": "US",
+  america: "US",
+  uk: "GB",
+  england: "GB",
+  scotland: "GB",
+  wales: "GB",
+  "northern ireland": "GB",
+  "great britain": "GB",
+  korea: "KR",
+  "south korea": "KR",
+  "republic of korea": "KR",
+  "north korea": "KP",
+  russia: "RU",
+  "czech republic": "CZ",
+  vietnam: "VN",
+  "viet nam": "VN",
+  uae: "AE",
+  holland: "NL",
+  "the netherlands": "NL",
+  "ivory coast": "CI",
+  turkey: "TR",
+  macau: "MO",
+  "hong kong": "HK",
+  taiwan: "TW",
+};
+
+let nameToCode: Map<string, string> | null = null;
+/** "Singapore" -> "SG", "USA" -> "US"; null when the name isn't a country we know. */
+export function countryCode(name: string | null | undefined): string | null {
+  const k = (name ?? "").trim().toLowerCase();
+  if (!k) return null;
+  if (NAME_ALIASES[k]) return NAME_ALIASES[k];
+  if (!nameToCode) {
+    nameToCode = new Map();
+    try {
+      const dn = new Intl.DisplayNames(["en"], { type: "region" });
+      for (let a = 65; a <= 90; a++)
+        for (let b = 65; b <= 90; b++) {
+          const code = String.fromCharCode(a, b);
+          try {
+            const n = dn.of(code);
+            if (n && n !== code) nameToCode.set(n.toLowerCase(), code);
+          } catch {
+            // not a region code
+          }
+        }
+    } catch {
+      // no Intl.DisplayNames: no flags
+    }
+  }
+  return nameToCode.get(k) ?? (/^[a-z]{2}$/.test(k) ? k.toUpperCase() : null);
+}
+
 // Short forms for names too long for a ticket field.
 const SHORT_NAMES: Record<string, string> = {
   US: "USA",

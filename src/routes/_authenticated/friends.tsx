@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BarChart3, Check, MoreHorizontal, Plus, UserPlus, UserX, X } from "lucide-react";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { EmptyTicket } from "@/components/ticket";
+import { CountryFlag } from "@/components/country-flag";
 import type { Concert } from "@/lib/concerts";
 import { ctaClass } from "@/components/cta";
 import { cn, plural } from "@/lib/utils";
@@ -67,6 +68,10 @@ export const Route = createFileRoute("/_authenticated/friends")({
       },
     ],
   }),
+  // ?compare=<id> opens Compare with that friend picked (from a friend's diary).
+  validateSearch: (s: Record<string, unknown>): { compare?: string } => ({
+    compare: typeof s.compare === "string" && s.compare ? s.compare : undefined,
+  }),
   component: FriendsPage,
 });
 
@@ -81,7 +86,17 @@ function FriendsPage() {
 
   const [usernameInput, setUsernameInput] = useState("");
   // null until the person picks: then Compare starts with your most-shared friend.
-  const [compareIds, setCompareIds] = useState<string[] | null>(null);
+  const { compare } = Route.useSearch();
+  const [compareIds, setCompareIds] = useState<string[] | null>(compare ? [compare] : null);
+  useEffect(() => {
+    if (!compare) return;
+    setCompareIds([compare]);
+    const t = setTimeout(
+      () => document.getElementById("compare")?.scrollIntoView({ behavior: "smooth" }),
+      300,
+    );
+    return () => clearTimeout(t);
+  }, [compare]);
   const [showAllTogether, setShowAllTogether] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<{
     friendshipId: string;
@@ -333,8 +348,8 @@ function FriendsPage() {
                   return (
                     <li key={f.id} className="flex items-center gap-2 py-2.5">
                       <Link
-                        to="/friend/$id"
-                        params={{ id: f.otherUserId }}
+                        to="/diary"
+                        search={{ friendId: f.otherUserId }}
                         className="min-w-0 flex-1"
                         title={`Open ${p?.displayName ?? "friend"}'s diary`}
                       >
@@ -799,6 +814,7 @@ function Comparison({ people }: { people: Person[] }) {
         />
         <RankPanel
           title="Top countries"
+          flags
           sides={stats.map((p) => ({ label: p.label, color: p.color, items: p.countries }))}
           shared={sharedCountries}
         />
@@ -903,10 +919,13 @@ function RankPanel({
   title,
   sides,
   shared,
+  flags,
 }: {
   title: string;
   sides: Array<{ label: string; color: string; items: { name: string; count: number }[] }>;
   shared: Set<string>;
+  /** Show each name's flag in place of its rank. */
+  flags?: boolean;
 }) {
   // With three or more people most names are shared: a mark reads better than a wash of colour.
   const subtle = sides.length > 2;
@@ -952,9 +971,13 @@ function RankPanel({
                       }
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="w-4 text-[11px] font-bold text-muted-foreground">
-                          {i + 1}
-                        </span>
+                        {flags ? (
+                          <CountryFlag name={it.name} rank={i + 1} className="w-6 text-xl" />
+                        ) : (
+                          <span className="w-4 text-[11px] font-bold text-muted-foreground">
+                            {i + 1}
+                          </span>
+                        )}
                         <span className="truncate">
                           {it.name}
                           {isShared && <span style={{ color: side.color }}> ✦</span>}

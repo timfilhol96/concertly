@@ -40,6 +40,8 @@ import {
 import { RatingBadge } from "@/components/rating-badge";
 import { groupGenres, type GenreFamilyItem } from "@/lib/genre-family";
 import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
+import { CountryFlag } from "@/components/country-flag";
+import { ratingColor } from "@/lib/rating-color";
 import { EmptyTicket } from "@/components/ticket";
 
 type Search = { friendId?: string };
@@ -199,8 +201,8 @@ function Insights() {
     <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
       {friendProfile && (
         <Link
-          to="/friend/$id"
-          params={{ id: friendId! }}
+          to="/diary"
+          search={{ friendId: friendId! }}
           className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
         >
           ← {friendProfile.displayName.split(" ")[0]}'s diary
@@ -440,11 +442,9 @@ function Insights() {
                 const pct = (c.count / max) * 100;
                 return (
                   <li key={c.name}>
-                    <div className="mb-1 flex items-center justify-between text-sm">
+                    <div className="mb-1.5 flex items-center justify-between text-sm">
                       <span className="flex items-center gap-3">
-                        <span className="w-6 text-xs font-bold text-muted-foreground">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
+                        <CountryFlag name={c.name} rank={i + 1} />
                         <span>{c.name}</span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
@@ -596,7 +596,7 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
                 <li key={r.code} title={r.artists.slice(0, 8).join(", ")}>
                   <div className="mb-1 flex items-center justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span aria-hidden="true" className="text-lg leading-none">
+                      <span aria-hidden="true" className="text-2xl leading-none">
                         {flagEmoji(r.code)}
                       </span>
                       <span className="truncate">{countryName(r.code)}</span>
@@ -763,6 +763,20 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
   const fmt = (n: number) =>
     n.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const maxYear = s.perYear.reduce((m, y) => Math.max(m, y.total), 0);
+  const priced = attendedOnly(concerts)
+    .filter((c) => (c.ticketPrice ?? 0) > 0)
+    .sort((a, b) => (a.ticketPrice ?? 0) - (b.ticketPrice ?? 0));
+  const cheapest = priced[0];
+  const priciest = priced[priced.length - 1] ?? s.mostExpensive;
+  const priceMax = Math.max(1, priciest?.ticketPrice ?? 0);
+  const thisYearNum = new Date().getFullYear();
+  const months = Array.from({ length: 12 }, () => 0);
+  for (const c of priced) {
+    const d = new Date(c.date);
+    if (d.getFullYear() === thisYearNum) months[d.getMonth()] += c.ticketPrice ?? 0;
+  }
+  const monthMax = Math.max(1, ...months);
+  const reachedLabel = SPEND_MILESTONES.filter(([amount]) => amount <= s.total).at(-1)?.[1];
   return (
     <section className="mt-12">
       <header className="mb-5 flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
@@ -771,16 +785,136 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
           {plural(s.count, "show")} with a price
         </span>
       </header>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SpendStat label="Total spent" value={fmt(s.total)} />
-        <SpendStat label="This year" value={fmt(s.thisYear)} />
-        <SpendStat label="Avg / show" value={fmt(s.avg)} />
-        <SpendStat
-          label="Most expensive"
-          value={s.mostExpensive ? fmt(s.mostExpensive.ticketPrice ?? 0) : "-"}
-          sub={s.mostExpensive?.artist}
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        {/* The total, as a ticket with the milestone it has reached scribbled on. */}
+        <div className="ticket-notched ticket-stock relative flex flex-col justify-between overflow-hidden rounded-2xl px-6 py-5 md:col-span-2">
+          <p className="ticket-label opacity-75">Total spent · all time</p>
+          <p className="font-marker mt-2 text-5xl leading-none sm:text-6xl">{fmt(s.total)}</p>
+          <div className="mt-4 flex items-end justify-between gap-4">
+            <p className="font-hand -rotate-2 text-2xl leading-none">
+              {reachedLabel ? `${reachedLabel}!` : "Still cheap. For now."}
+            </p>
+            <p className="ticket-label whitespace-nowrap opacity-75">{plural(s.count, "ticket")}</p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="barcode pointer-events-none absolute right-5 top-5 h-8 w-20 opacity-40"
+          />
+        </div>
+
+        {/* This year, month by month. */}
+        <div className="flex min-w-0 flex-col rounded-2xl border border-hairline p-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            This year
+          </p>
+          <p className="mt-1.5 font-display text-2xl font-semibold">{fmt(s.thisYear)}</p>
+          <div className="mt-auto flex h-14 items-end gap-1 pt-3" aria-hidden="true">
+            {months.map((m, i) => (
+              <span key={i} className="flex h-full flex-1 flex-col justify-end">
+                <span
+                  className="block rounded-t-sm"
+                  style={{
+                    height: m ? `${Math.max(8, (m / monthMax) * 100)}%` : "3px",
+                    background: m ? RANK_GRADIENTS.cities : "var(--hairline)",
+                  }}
+                />
+              </span>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground">
+            <span>J</span>
+            <span>D</span>
+          </div>
+        </div>
+
+        {/* The priciest night, with the artist's photo. */}
+        <div
+          className="relative flex min-h-[9rem] min-w-0 flex-col justify-end overflow-hidden rounded-2xl border border-hairline p-4"
+          style={
+            priciest?.artistImageUrl
+              ? undefined
+              : {
+                  background:
+                    "linear-gradient(140deg, color-mix(in oklab, var(--pink) 30%, transparent), transparent 70%)",
+                }
+          }
+        >
+          {!priciest?.artistImageUrl && (
+            <span
+              aria-hidden="true"
+              className="font-marker absolute -right-2 -top-4 rotate-12 text-[7rem] leading-none text-pink/25"
+            >
+              $
+            </span>
+          )}
+          {priciest?.artistImageUrl && (
+            <>
+              <img
+                src={priciest.artistImageUrl}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+            </>
+          )}
+          <div className={cn("relative", priciest?.artistImageUrl && "text-white")}>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] opacity-80">
+              Most expensive
+            </p>
+            <p className="mt-1 font-display text-2xl font-semibold">
+              {priciest ? fmt(priciest.ticketPrice ?? 0) : "-"}
+            </p>
+            {priciest && <p className="truncate text-xs opacity-85">{priciest.artist}</p>}
+          </div>
+        </div>
       </div>
+
+      {/* Every ticket on one line: where your average sits, cheapest to priciest. */}
+      {priced.length > 1 && (
+        <div className="mt-8">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <p className="eyebrow text-muted-foreground">Every ticket</p>
+            <p className="font-mono text-[11px] text-muted-foreground">Avg {fmt(s.avg)} / show</p>
+          </div>
+          <div className="relative h-24">
+            <span className="absolute left-0 right-0 top-12 border-t border-hairline" />
+            <div
+              className="absolute top-1 -translate-x-1/2 text-center"
+              style={{ left: `${(s.avg / priceMax) * 100}%` }}
+            >
+              <span className="font-hand block whitespace-nowrap text-lg leading-none text-brand">
+                average
+              </span>
+              <span className="mx-auto mt-0.5 block h-9 border-l-2 border-dashed border-brand" />
+            </div>
+            {priced.map((c, i) => (
+              <Link
+                key={c.id}
+                to="/show/$id"
+                params={{ id: c.id }}
+                title={`${c.artist} · ${fmt(c.ticketPrice ?? 0)}`}
+                className="absolute top-12 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background transition-transform hover:scale-150"
+                style={{
+                  left: `${((c.ticketPrice ?? 0) / priceMax) * 100}%`,
+                  marginTop: `${(i % 3) * 7 - 7}px`,
+                  background: ratingColor(c.rating),
+                }}
+              />
+            ))}
+            <div className="absolute bottom-0 left-0 font-mono text-[10px] text-muted-foreground">
+              {fmt(0)}
+            </div>
+            <div className="absolute bottom-0 right-0 text-right font-mono text-[10px] text-muted-foreground">
+              {fmt(priceMax)}
+            </div>
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            One dot per show, coloured by your rating. Cheapest: {cheapest?.artist} (
+            {fmt(cheapest?.ticketPrice ?? 0)}).
+          </p>
+        </div>
+      )}
       {s.perYear.length > 0 && (
         <div className="mt-8">
           <p className="mb-3 eyebrow text-muted-foreground">By year</p>
@@ -880,18 +1014,6 @@ function spendMilestones(max: number) {
     // Keep labels from crowding at the start of the line.
     .filter((m, i, all) => i === all.length - 1 || m.amount / scale >= 0.15);
   return { marks, scale };
-}
-
-function SpendStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-hairline p-4">
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1.5 font-display text-2xl font-semibold">{value}</p>
-      {sub && <p className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</p>}
-    </div>
-  );
 }
 
 // ---------- Single year ----------
