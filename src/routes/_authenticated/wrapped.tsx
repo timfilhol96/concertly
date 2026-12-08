@@ -27,6 +27,8 @@ import { createWrappedShare } from "@/lib/wrapped-share";
 import type { WrappedSharePayload } from "@/lib/wrapped-share-types";
 import { WrappedStatCard, type WrappedCardData } from "@/components/wrapped-card";
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const Route = createFileRoute("/_authenticated/wrapped")({
   head: () => ({
     meta: [
@@ -34,10 +36,13 @@ export const Route = createFileRoute("/_authenticated/wrapped")({
       { name: "description", content: "Your personal Concertly Wrapped: top artists, venues, genres and hours lived live, in one shareable year-in-review card." },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { year?: number } => {
+    const y = Number(s.year);
+    return Number.isInteger(y) && y > 1900 && y <= CURRENT_YEAR + 1 ? { year: y } : {};
+  },
   component: Wrapped,
 });
 
-const YEAR = new Date().getFullYear();
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -65,6 +70,8 @@ function showLengthMinutes(c: Concert) {
 
 
 function Wrapped() {
+  const { year: yearParam } = Route.useSearch();
+  const YEAR = yearParam ?? CURRENT_YEAR;
   const { data: profile } = useProfile();
   const { data: concerts = [], isLoading } = useConcerts();
   const [gradientId, setGradientId] = useState<GradientId>("noir");
@@ -73,11 +80,11 @@ function Wrapped() {
 
   const yearConcerts = useMemo(
     () => concerts.filter((c) => new Date(c.date).getFullYear() === YEAR),
-    [concerts],
+    [concerts, YEAR],
   );
   const priorConcerts = useMemo(
     () => concerts.filter((c) => new Date(c.date).getFullYear() < YEAR),
-    [concerts],
+    [concerts, YEAR],
   );
   const yearShows = useMemo(() => uniqueShows(yearConcerts), [yearConcerts]);
 
