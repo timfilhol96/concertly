@@ -93,7 +93,12 @@ function Profile() {
       <BackButton />
       <PageTitle eyebrow="Account" title={<>Your profile.</>} className="mb-8" />
 
-      <TicketFrame label="Member pass · Admit one" meta="All access" className="rounded-3xl" bodyClassName="p-6 md:p-8">
+      <TicketFrame
+        label="Member pass · Admit one"
+        meta="All access"
+        className="rounded-3xl"
+        bodyClassName="p-6 md:p-8"
+      >
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-end">
           <div className="relative">
             <div className="h-28 w-28 overflow-hidden rounded-full border border-hairline bg-surface-2">
@@ -270,7 +275,12 @@ function DataSection() {
   }
 
   return (
-    <TicketFrame label="Your data · Archive" meta="CSV" className="mt-8 rounded-3xl" bodyClassName="p-6 md:p-8">
+    <TicketFrame
+      label="Your data · Archive"
+      meta="CSV"
+      className="mt-8 rounded-3xl"
+      bodyClassName="p-6 md:p-8"
+    >
       <div className="flex items-start gap-3">
         <div className="grid h-11 w-11 place-items-center rounded-full bg-brand text-brand-foreground">
           <Database className="h-5 w-5" />
@@ -364,7 +374,12 @@ function SpotifySection() {
   }
 
   return (
-    <TicketFrame label="Spotify · Linked account" tone="spotify" className="mt-8 rounded-3xl" bodyClassName="p-6 md:p-8">
+    <TicketFrame
+      label="Spotify · Linked account"
+      tone="spotify"
+      className="mt-8 rounded-3xl"
+      bodyClassName="p-6 md:p-8"
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-full bg-spotify text-black">

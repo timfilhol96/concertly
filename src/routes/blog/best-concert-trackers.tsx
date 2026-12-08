@@ -323,7 +323,7 @@ function BestConcertTrackers() {
           <section className="mt-16">
             <div className="ticket-notched md-stub-right ticket-stock relative overflow-hidden rounded-3xl p-8 md:p-12">
               <div className="relative z-10 max-w-2xl">
-<p className="ticket-label mb-4 opacity-75">Admit one · Free entry</p>
+                <p className="ticket-label mb-4 opacity-75">Admit one · Free entry</p>
                 <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
                   Start your live music archive
                 </h2>
