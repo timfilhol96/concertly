@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
 import { CHANGELOG, markChangesSeen } from "@/lib/changelog";
 import { SITE_URL } from "@/lib/site";
@@ -17,9 +18,23 @@ export const Route = createFileRoute("/changelog")({
 // Each release is a torn ticket stub, its date on the stub.
 function ChangelogPage() {
   useEffect(() => markChangesSeen(), []);
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const backClass =
+    "mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground";
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-12 md:py-16">
+      {/* Back to wherever they opened it from; straight in from a link, home. */}
+      {canGoBack ? (
+        <button type="button" onClick={() => router.history.back()} className={backClass}>
+          <ArrowLeft className="h-3.5 w-3.5" /> Back
+        </button>
+      ) : (
+        <Link to="/" className={backClass}>
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Concertly
+        </Link>
+      )}
       <p className="ticket-label text-brand">What's new</p>
       <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight md:text-5xl">
         Changes to Concertly
