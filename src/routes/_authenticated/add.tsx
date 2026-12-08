@@ -1,7 +1,20 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Calendar, ListMusic, MapPin, Music, Star, Ticket, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  ListMusic,
+  MapPin,
+  Music,
+  Plus,
+  Search,
+  Star,
+  Ticket,
+  Trash2,
+} from "lucide-react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useFriendsAtShow } from "@/lib/friends";
 import { toast } from "sonner";
 import {
   useAddConcert,
@@ -16,6 +29,8 @@ import {
   getSpotifyArtist,
   lookupCoPerformers,
   lookupSetlist,
+  listArtistGigs,
+  type ArtistGig,
   type ArtistSuggestion,
   type CoPerformer,
 } from "@/lib/setlistfm.functions";
@@ -98,6 +113,10 @@ function AddShow() {
     resolve: (a: ArtistSuggestion | null) => void;
   } | null>(null);
   const [status, setStatus] = useState<"attended" | "upcoming" | "wishlist">("attended");
+  // New shows are logged in three steps: artist, then the gig, then the details.
+  const [step, setStep] = useState<"artist" | "gig" | "details">("artist");
+  // "Not listed?": the gig wasn't on setlist.fm, so show the full form.
+  const [manual, setManual] = useState(false);
   const [form, setForm] = useState({
     artist: "",
     tour: "",
@@ -203,18 +222,30 @@ function AddShow() {
     }
   }
 
-  async function onAutoFill() {
-    if (!form.artist.trim() || !form.date) {
+  async function onAutoFill(override?: {
+    date: string;
+    venue: string;
+    city: string;
+    country: string;
+    tour: string;
+  }) {
+    // A gig picked from the list passes its details directly (the form state
+    // isn't updated yet). It also means the artist choice is final: no picker,
+    // and no toasts since the summary card shows the result.
+    const cur = { ...form, ...override };
+    const quiet = !!override;
+    if (!cur.artist.trim() || !cur.date) {
       toast.error("Add an artist and date first");
       return;
     }
     setLooking(true);
     try {
-      const name = form.artist.trim();
+      const name = cur.artist.trim();
       const alreadyConfirmed = confirmedArtist?.name === name ? confirmedArtist : null;
-      const suggestions = alreadyConfirmed
-        ? []
-        : await fetchArtistSuggestions(name).catch(() => [] as ArtistSuggestion[]);
+      const suggestions =
+        alreadyConfirmed || quiet
+          ? []
+          : await fetchArtistSuggestions(name).catch(() => [] as ArtistSuggestion[]);
 
       // Artist disambiguation: ask the user to pick when there isn't a single
       // clean match in Spotify. Done before the setlist lookup so the server
@@ -244,8 +275,8 @@ function AddShow() {
       const r = await fetchSetlist({
         data: {
           artist: name,
-          date: form.date,
-          city: form.city.trim() || undefined,
+          date: cur.date,
+          city: cur.city.trim() || undefined,
           spotifyArtistId: chosenArtist?.id ?? undefined,
         },
       });
@@ -261,6 +292,7 @@ function AddShow() {
           genre: f.genre || genre || "",
         }));
         setArtistImageUrl((img) => img ?? image);
+        if (quiet) return;
         toast.message("No setlist found", {
           description:
             image || genre
@@ -275,8 +307,8 @@ function AddShow() {
 
       // Never silently replace a venue/city the user typed: if setlist.fm
       // disagrees, keep theirs and ask (the banner above the venue fields).
-      const typedVenue = form.venue.trim();
-      const typedCity = form.city.trim();
+      const typedVenue = cur.venue.trim();
+      const typedCity = cur.city.trim();
       const conflict =
         !!r.venue &&
         ((!!typedVenue && !samePlace(typedVenue, r.venue)) ||
@@ -296,7 +328,9 @@ function AddShow() {
       setSetlist(r.songs.length ? r.songs : null);
       setArtistImageUrl((img) => img ?? artistImage);
       setOpenerSetlists(r.openerSetlists.length ? r.openerSetlists : null);
-      if (conflict) {
+      if (quiet) {
+        // The summary card shows what was found.
+      } else if (conflict) {
         toast.warning("Venue doesn't match setlist.fm", {
           description: `setlist.fm lists this show at ${[r.venue, r.city].filter(Boolean).join(", ")}. Check the venue below.`,
         });
@@ -315,17 +349,17 @@ function AddShow() {
       }
 
       // Look for other artists at the same venue/date
-      const venue = r.venue ?? form.venue;
+      const venue = r.venue ?? cur.venue;
       if (venue) {
         try {
-          const exclude = [r.artist ?? form.artist, ...r.openers];
+          const exclude = [r.artist ?? cur.artist, ...r.openers];
           const co = await fetchCoPerformers({
-            data: { date: form.date, venue, excludeArtists: exclude },
+            data: { date: cur.date, venue, excludeArtists: exclude },
           });
           if (co.length > 0) {
             setCoPerformers(co);
             setSelectedCo(new Set(co.map((c) => c.artist)));
-            setHeadliner(r.artist ?? form.artist);
+            setHeadliner(r.artist ?? cur.artist);
           } else {
             setCoPerformers(null);
             setSelectedCo(new Set());
@@ -339,6 +373,28 @@ function AddShow() {
     } finally {
       setLooking(false);
     }
+  }
+
+  // Step 2: the user picked a night from the artist's setlist.fm history.
+  async function onPickGig(g: ArtistGig) {
+    const o = {
+      date: g.date,
+      venue: g.venue ?? "",
+      city: g.city ?? "",
+      country: g.country ?? "",
+      tour: g.tour ?? "",
+    };
+    setDirty(true);
+    setForm((f) => ({ ...f, ...o }));
+    setOpeners(null);
+    setSongsSeen(null);
+    setSetlist(null);
+    setOpenerSetlists(null);
+    setCoPerformers(null);
+    setVenueConflict(null);
+    await onAutoFill(o);
+    setManual(false);
+    setStep("details");
   }
 
   type SavePayload = Parameters<typeof add.mutateAsync>[0];
@@ -369,8 +425,12 @@ function AddShow() {
         await update.mutateAsync({ id: existing.id, ...payload });
         toast.success("Show updated");
       } else {
-        await add.mutateAsync(payload);
-        toast.success("Show logged! 🎉", { description: "Your archive just got bigger." });
+        const row = await add.mutateAsync(payload);
+        toast.success("Added to your diary", {
+          description: "Add photos or videos here whenever you like.",
+        });
+        nav({ to: "/show/$id", params: { id: row.id } });
+        return;
       }
       nav({ to: "/diary" });
     } catch (err) {
@@ -533,439 +593,8 @@ function AddShow() {
     );
   }
 
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-10 md:py-14">
-      <PageTitle
-        className="mb-8"
-        eyebrow={isEdit ? "Edit entry" : "New entry"}
-        title={<>{isEdit ? "Edit" : "Log a"} show.</>}
-        description={
-          isEdit
-            ? "Update the details of this gig."
-            : "Capture the basics. It stays in your archive forever."
-        }
-      />
-
-      <form
-        onSubmit={onSubmit}
-        className="space-y-6 rounded-3xl border border-hairline bg-card p-6 md:p-8"
-      >
-        <div>
-          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Status
-          </label>
-          <div className="inline-flex rounded-full border border-hairline bg-surface p-1 text-xs font-semibold">
-            {(["attended", "upcoming", "wishlist"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  setDirty(true);
-                  setStatus(s);
-                }}
-                className={cn(
-                  "rounded-full px-4 py-1.5 capitalize transition-colors",
-                  status === s
-                    ? "bg-brand text-brand-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {s === "attended" ? "Attended" : s === "upcoming" ? "Upcoming" : "Wishlist"}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {status === "attended"
-              ? "A show you've been to. Counts in stats."
-              : status === "upcoming"
-                ? "A show you've got tickets for. It moves to your attended shows the day after it happens."
-                : "A show you'd like to see. Not counted in stats."}
-          </p>
-        </div>
-
-        <Field icon={Music} label="Artist / Headliner">
-          <ArtistAutocomplete
-            value={form.artist}
-            onChange={onArtistTyped}
-            onPick={(a) => void confirmArtist(a)}
-            onBlur={() => void onArtistBlur()}
-            inputClassName={inputCls}
-          />
-          {(confirmedArtist || artistImageUrl) && form.artist.trim() && (
-            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3">
-              {artistImageUrl ? (
-                <img
-                  src={artistImageUrl}
-                  alt=""
-                  className="h-12 w-12 flex-shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div className="h-12 w-12 flex-shrink-0 animate-pulse rounded-full bg-surface-2" />
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{form.artist}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {form.genre || (artistLoading ? "Looking up genre…" : "No genre on Spotify")}
-                </p>
-              </div>
-            </div>
-          )}
-        </Field>
-
-        <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
-          <Field icon={Calendar} label="Date">
-            <input
-              required
-              type="date"
-              value={form.date}
-              onChange={(e) => set("date", e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-          <button
-            type="button"
-            onClick={onAutoFill}
-            disabled={looking}
-            className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand/20 disabled:opacity-60"
-          >
-            <ListMusic className="h-4 w-4" />
-            {looking ? "Searching setlist.fm…" : "Fetch setlist"}
-          </button>
-        </div>
-
-        <Field icon={Ticket} label="Tour (optional)">
-          <input
-            value={form.tour}
-            onChange={(e) => set("tour", e.target.value)}
-            className={inputCls}
-            placeholder="e.g. Ten Days Tour"
-          />
-        </Field>
-
-        {(openers?.length || songsSeen || setlist?.length || openerSetlists?.length) && (
-          <div className="rounded-2xl border border-hairline bg-surface p-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              From setlist.fm
-            </p>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {openers?.map((o) => (
-                <span key={o} className="rounded-lg border border-hairline px-3 py-1 text-xs">
-                  opener · {o}
-                </span>
-              ))}
-              {songsSeen ? (
-                <span className="rounded-lg border border-hairline px-3 py-1 text-xs">
-                  {songsSeen} songs played
-                </span>
-              ) : null}
-            </div>
-            {setlist?.length ? (
-              <ol className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                {setlist.map((s, i) => (
-                  <li key={`${s}-${i}`} className="flex items-center gap-2 text-xs">
-                    <span className="w-6 font-mono text-muted-foreground">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="truncate">{s}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-            {openerSetlists?.length ? (
-              <div className="mt-5 space-y-3">
-                {openerSetlists.map((o) => (
-                  <details
-                    key={`${o.artist}-${o.songs.length}`}
-                    className="rounded-xl border border-hairline bg-card/40 p-3"
-                  >
-                    <summary className="cursor-pointer text-xs font-semibold">
-                      {o.artist} · {o.songs.length} songs
-                    </summary>
-                    <ol className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
-                      {o.songs.map((s, i) => (
-                        <li
-                          key={`${o.artist}-${i}`}
-                          className="flex gap-2 text-xs text-muted-foreground"
-                        >
-                          <span className="w-5 font-mono">{String(i + 1).padStart(2, "0")}</span>
-                          <span className="truncate">{s}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {coPerformers && coPerformers.length > 0 && (
-          <div className="rounded-2xl border border-brand/40 bg-brand/5 p-4">
-            <div className="mb-3 flex items-start gap-3">
-              <Users className="mt-0.5 h-5 w-5 text-brand" />
-              <div className="flex-1">
-                <p className="text-sm font-bold">
-                  {coPerformers.length} other {coPerformers.length === 1 ? "artist" : "artists"}{" "}
-                  performed at {form.venue} on this date
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Log them as separate shows. Pick which artist headlined and the rest will be
-                  marked as support.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCoPerformers(null)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Dismiss
-              </button>
-            </div>
-            <div className="space-y-2">
-              {/* Main form artist row - always present, always "logged" via main submit */}
-              <div className="flex items-center gap-3 rounded-xl border border-hairline bg-card/60 p-3">
-                <span
-                  className="inline-flex h-4 w-4 items-center justify-center text-muted-foreground"
-                  title="Logged via main form"
-                >
-                  ✓
-                </span>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold">{form.artist || "(main entry)"}</p>
-                  <p className="text-xs text-muted-foreground">From the form above</p>
-                </div>
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
-                  <input
-                    type="radio"
-                    name="co-headliner"
-                    checked={headliner.toLowerCase() === form.artist.trim().toLowerCase()}
-                    onChange={() => setHeadliner(form.artist.trim())}
-                    className="h-3.5 w-3.5 accent-brand"
-                  />
-                  <Crown className="h-3.5 w-3.5" /> Headliner
-                </label>
-              </div>
-              {coPerformers.map((c) => {
-                const checked = selectedCo.has(c.artist);
-                const isHeadliner = headliner.toLowerCase() === c.artist.toLowerCase();
-                return (
-                  <div
-                    key={`${c.artist}-${c.venue}`}
-                    className={`flex items-center gap-3 rounded-xl border bg-card/60 p-3 ${isHeadliner ? "border-brand/60" : "border-hairline"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => {
-                        setSelectedCo((prev) => {
-                          const next = new Set(prev);
-                          if (e.target.checked) next.add(c.artist);
-                          else next.delete(c.artist);
-                          return next;
-                        });
-                      }}
-                      className="h-4 w-4 accent-brand"
-                    />
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold">{c.artist}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {[c.tour, c.songs.length ? `${c.songs.length} songs` : null]
-                          .filter(Boolean)
-                          .join(" · ") || "Setlist available"}
-                      </p>
-                    </div>
-                    <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
-                      <input
-                        type="radio"
-                        name="co-headliner"
-                        checked={isHeadliner}
-                        onChange={() => setHeadliner(c.artist)}
-                        disabled={!checked}
-                        className="h-3.5 w-3.5 accent-brand"
-                      />
-                      <Crown className="h-3.5 w-3.5" /> Headliner
-                    </label>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={onLogSelectedCoPerformers}
-                disabled={loggingCo || selectedCo.size === 0}
-                className={ctaClass({ size: "sm" })}
-              >
-                {loggingCo ? "Logging…" : `Log ${selectedCo.size} selected`}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {venueConflict && (
-          <div className="rounded-2xl border border-pink/40 bg-pink/5 p-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 flex-none text-pink" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold">setlist.fm has this show at a different venue</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  You entered{" "}
-                  <span className="font-semibold text-foreground">
-                    {[form.venue.trim(), form.city.trim()].filter(Boolean).join(", ")}
-                  </span>
-                  . setlist.fm lists{" "}
-                  <span className="font-semibold text-foreground">
-                    {[venueConflict.venue, venueConflict.city, venueConflict.country]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                  . If you really were somewhere else, the setlist may be from another show.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForm((f) => ({
-                        ...f,
-                        venue: venueConflict.venue,
-                        city: venueConflict.city ?? f.city,
-                        country: venueConflict.country ?? f.country,
-                      }));
-                      setVenueConflict(null);
-                    }}
-                    className={ctaClass({ size: "sm" })}
-                  >
-                    Use setlist.fm's venue
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVenueConflict(null)}
-                    className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2"
-                  >
-                    Keep mine
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <Field icon={MapPin} label="Venue">
-            <input
-              required
-              value={form.venue}
-              onChange={(e) => set("venue", e.target.value)}
-              className={inputCls}
-              placeholder="e.g. Alexandra Palace"
-            />
-          </Field>
-          <Field icon={MapPin} label="City">
-            <input
-              required
-              value={form.city}
-              onChange={(e) => set("city", e.target.value)}
-              className={inputCls}
-              placeholder="e.g. London"
-            />
-          </Field>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <Field icon={MapPin} label="Country (optional)">
-            <input
-              value={form.country}
-              onChange={(e) => set("country", e.target.value)}
-              className={inputCls}
-              placeholder="e.g. UK"
-            />
-          </Field>
-          <Field icon={Music} label="Genre (optional)">
-            <input
-              value={form.genre}
-              onChange={(e) => set("genre", e.target.value)}
-              className={inputCls}
-              placeholder="e.g. Electronic"
-            />
-          </Field>
-        </div>
-
-        <Field icon={Ticket} label="Ticket price (optional)">
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            value={form.ticketPrice}
-            onChange={(e) => set("ticketPrice", e.target.value)}
-            className={inputCls}
-            placeholder="0.00"
-          />
-        </Field>
-
-        <div>
-          <label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            <Star className="h-3.5 w-3.5" /> Rating
-          </label>
-          <div className="rounded-2xl border border-hairline bg-surface p-5">
-            <div className="flex items-baseline justify-between">
-              <span className="font-display text-4xl font-semibold text-brand">
-                {rating.toFixed(1)}
-              </span>
-              <span className="text-xs text-muted-foreground">/ 10</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={10}
-              step={0.1}
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-              className="mt-3 w-full accent-brand"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Notes
-          </label>
-          <textarea
-            rows={4}
-            value={form.notes}
-            onChange={(e) => set("notes", e.target.value)}
-            className={inputCls + " resize-none"}
-            placeholder="Best moment? Crowd energy? Setlist surprises?"
-          />
-        </div>
-
-        <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
-          <div>
-            {isEdit && (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                disabled={del.isPending}
-                className="inline-flex items-center gap-2 rounded-lg border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
-              >
-                <Trash2 className="h-4 w-4" /> {del.isPending ? "Deleting…" : "Delete"}
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => nav({ to: "/diary" })}
-              className="rounded-lg px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={pending} className={ctaClass({ size: "lg" })}>
-              {pending ? "Saving…" : isEdit ? "Save changes" : "Add to archive"}
-            </button>
-          </div>
-        </div>
-      </form>
+  const dialogs = (
+    <>
       {picker && (
         <ArtistPickerModal
           title={picker.title}
@@ -1002,6 +631,597 @@ function AddShow() {
           if (!o) setDuplicateWarn(null);
         }}
       />
+    </>
+  );
+  const statusBlock = (
+    <>
+      <div>
+        <label className="mb-2 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          Status
+        </label>
+        <div className="inline-flex rounded-full border border-hairline bg-surface p-1 text-xs font-semibold">
+          {(["attended", "upcoming", "wishlist"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setDirty(true);
+                setStatus(s);
+              }}
+              className={cn(
+                "rounded-full px-4 py-1.5 capitalize transition-colors",
+                status === s
+                  ? "bg-brand text-brand-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {s === "attended" ? "Attended" : s === "upcoming" ? "Upcoming" : "Wishlist"}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {status === "attended"
+            ? "A show you've been to. Counts in stats."
+            : status === "upcoming"
+              ? "A show you've got tickets for. It moves to your attended shows the day after it happens."
+              : "A show you'd like to see. Not counted in stats."}
+        </p>
+      </div>
+    </>
+  );
+  const artistBlock = (
+    <>
+      <Field icon={Music} label="Artist / Headliner">
+        <ArtistAutocomplete
+          value={form.artist}
+          onChange={onArtistTyped}
+          onPick={(a) => void confirmArtist(a)}
+          onBlur={() => void onArtistBlur()}
+          inputClassName={inputCls}
+        />
+        {(confirmedArtist || artistImageUrl) && form.artist.trim() && (
+          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3">
+            {artistImageUrl ? (
+              <img
+                src={artistImageUrl}
+                alt=""
+                className="h-12 w-12 flex-shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <div className="h-12 w-12 flex-shrink-0 animate-pulse rounded-full bg-surface-2" />
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{form.artist}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {form.genre || (artistLoading ? "Looking up genre…" : "No genre on Spotify")}
+              </p>
+            </div>
+          </div>
+        )}
+      </Field>
+    </>
+  );
+  const dateFetchBlock = (
+    <>
+      <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+        <Field icon={Calendar} label="Date">
+          <input
+            required
+            type="date"
+            value={form.date}
+            onChange={(e) => set("date", e.target.value)}
+            className={inputCls}
+          />
+        </Field>
+        <button
+          type="button"
+          onClick={() => void onAutoFill()}
+          disabled={looking}
+          className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand/20 disabled:opacity-60"
+        >
+          <ListMusic className="h-4 w-4" />
+          {looking ? "Searching setlist.fm…" : "Fetch setlist"}
+        </button>
+      </div>
+    </>
+  );
+  const tourBlock = (
+    <>
+      <Field icon={Ticket} label="Tour (optional)">
+        <input
+          value={form.tour}
+          onChange={(e) => set("tour", e.target.value)}
+          className={inputCls}
+          placeholder="e.g. Ten Days Tour"
+        />
+      </Field>
+    </>
+  );
+  const setlistPanel = (
+    <>
+      {(openers?.length || songsSeen || setlist?.length || openerSetlists?.length) && (
+        <div className="rounded-2xl border border-hairline bg-surface p-4">
+          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            From setlist.fm
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {openers?.map((o) => (
+              <span key={o} className="rounded-lg border border-hairline px-3 py-1 text-xs">
+                opener · {o}
+              </span>
+            ))}
+            {songsSeen ? (
+              <span className="rounded-lg border border-hairline px-3 py-1 text-xs">
+                {songsSeen} songs played
+              </span>
+            ) : null}
+          </div>
+          {setlist?.length ? (
+            <ol className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {setlist.map((s, i) => (
+                <li key={`${s}-${i}`} className="flex items-center gap-2 text-xs">
+                  <span className="w-6 font-mono text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="truncate">{s}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {openerSetlists?.length ? (
+            <div className="mt-5 space-y-3">
+              {openerSetlists.map((o) => (
+                <details
+                  key={`${o.artist}-${o.songs.length}`}
+                  className="rounded-xl border border-hairline bg-card/40 p-3"
+                >
+                  <summary className="cursor-pointer text-xs font-semibold">
+                    {o.artist} · {o.songs.length} songs
+                  </summary>
+                  <ol className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                    {o.songs.map((s, i) => (
+                      <li
+                        key={`${o.artist}-${i}`}
+                        className="flex gap-2 text-xs text-muted-foreground"
+                      >
+                        <span className="w-5 font-mono">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="truncate">{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </>
+  );
+  const coPanel = (
+    <>
+      {coPerformers && coPerformers.length > 0 && (
+        <div className="rounded-2xl border border-brand/40 bg-brand/5 p-4">
+          <div className="mb-3 flex items-start gap-3">
+            <Users className="mt-0.5 h-5 w-5 text-brand" />
+            <div className="flex-1">
+              <p className="text-sm font-bold">
+                {coPerformers.length} other {coPerformers.length === 1 ? "artist" : "artists"}{" "}
+                performed at {form.venue} on this date
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Log them as separate shows. Pick which artist headlined and the rest will be marked
+                as support.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCoPerformers(null)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Dismiss
+            </button>
+          </div>
+          <div className="space-y-2">
+            {/* Main form artist row - always present, always "logged" via main submit */}
+            <div className="flex items-center gap-3 rounded-xl border border-hairline bg-card/60 p-3">
+              <span
+                className="inline-flex h-4 w-4 items-center justify-center text-muted-foreground"
+                title="Logged via main form"
+              >
+                ✓
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-semibold">{form.artist || "(main entry)"}</p>
+                <p className="text-xs text-muted-foreground">From the form above</p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
+                <input
+                  type="radio"
+                  name="co-headliner"
+                  checked={headliner.toLowerCase() === form.artist.trim().toLowerCase()}
+                  onChange={() => setHeadliner(form.artist.trim())}
+                  className="h-3.5 w-3.5 accent-brand"
+                />
+                <Crown className="h-3.5 w-3.5" /> Headliner
+              </label>
+            </div>
+            {coPerformers.map((c) => {
+              const checked = selectedCo.has(c.artist);
+              const isHeadliner = headliner.toLowerCase() === c.artist.toLowerCase();
+              return (
+                <div
+                  key={`${c.artist}-${c.venue}`}
+                  className={`flex items-center gap-3 rounded-xl border bg-card/60 p-3 ${isHeadliner ? "border-brand/60" : "border-hairline"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      setSelectedCo((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.add(c.artist);
+                        else next.delete(c.artist);
+                        return next;
+                      });
+                    }}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold">{c.artist}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.tour, c.songs.length ? `${c.songs.length} songs` : null]
+                        .filter(Boolean)
+                        .join(" · ") || "Setlist available"}
+                    </p>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
+                    <input
+                      type="radio"
+                      name="co-headliner"
+                      checked={isHeadliner}
+                      onChange={() => setHeadliner(c.artist)}
+                      disabled={!checked}
+                      className="h-3.5 w-3.5 accent-brand"
+                    />
+                    <Crown className="h-3.5 w-3.5" /> Headliner
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={onLogSelectedCoPerformers}
+              disabled={loggingCo || selectedCo.size === 0}
+              className={ctaClass({ size: "sm" })}
+            >
+              {loggingCo ? "Logging…" : `Log ${selectedCo.size} selected`}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const conflictPanel = (
+    <>
+      {venueConflict && (
+        <div className="rounded-2xl border border-pink/40 bg-pink/5 p-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 flex-none text-pink" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">setlist.fm has this show at a different venue</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                You entered{" "}
+                <span className="font-semibold text-foreground">
+                  {[form.venue.trim(), form.city.trim()].filter(Boolean).join(", ")}
+                </span>
+                . setlist.fm lists{" "}
+                <span className="font-semibold text-foreground">
+                  {[venueConflict.venue, venueConflict.city, venueConflict.country]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+                . If you really were somewhere else, the setlist may be from another show.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((f) => ({
+                      ...f,
+                      venue: venueConflict.venue,
+                      city: venueConflict.city ?? f.city,
+                      country: venueConflict.country ?? f.country,
+                    }));
+                    setVenueConflict(null);
+                  }}
+                  className={ctaClass({ size: "sm" })}
+                >
+                  Use setlist.fm's venue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVenueConflict(null)}
+                  className="rounded-lg border border-hairline px-4 py-2 text-xs font-semibold hover:bg-surface-2"
+                >
+                  Keep mine
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const placeBlock = (
+    <>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Field icon={MapPin} label="Venue">
+          <input
+            required
+            value={form.venue}
+            onChange={(e) => set("venue", e.target.value)}
+            className={inputCls}
+            placeholder="e.g. Alexandra Palace"
+          />
+        </Field>
+        <Field icon={MapPin} label="City">
+          <input
+            required
+            value={form.city}
+            onChange={(e) => set("city", e.target.value)}
+            className={inputCls}
+            placeholder="e.g. London"
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Field icon={MapPin} label="Country (optional)">
+          <input
+            value={form.country}
+            onChange={(e) => set("country", e.target.value)}
+            className={inputCls}
+            placeholder="e.g. UK"
+          />
+        </Field>
+        <Field icon={Music} label="Genre (optional)">
+          <input
+            value={form.genre}
+            onChange={(e) => set("genre", e.target.value)}
+            className={inputCls}
+            placeholder="e.g. Electronic"
+          />
+        </Field>
+      </div>
+    </>
+  );
+  const priceBlock = (
+    <>
+      <Field icon={Ticket} label="Ticket price (optional)">
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          value={form.ticketPrice}
+          onChange={(e) => set("ticketPrice", e.target.value)}
+          className={inputCls}
+          placeholder="0.00"
+        />
+      </Field>
+    </>
+  );
+  const ratingBlock = (
+    <>
+      <div>
+        <label className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          <Star className="h-3.5 w-3.5" /> Rating
+        </label>
+        <div className="rounded-2xl border border-hairline bg-surface p-5">
+          <div className="flex items-baseline justify-between">
+            <span className="font-display text-4xl font-semibold text-brand">
+              {rating.toFixed(1)}
+            </span>
+            <span className="text-xs text-muted-foreground">/ 10</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={10}
+            step={0.1}
+            value={rating}
+            onChange={(e) => setRating(Number(e.target.value))}
+            className="mt-3 w-full accent-brand"
+          />
+        </div>
+      </div>
+    </>
+  );
+  const notesBlock = (
+    <>
+      <div>
+        <label className="mb-2 block font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          Notes
+        </label>
+        <textarea
+          rows={4}
+          value={form.notes}
+          onChange={(e) => set("notes", e.target.value)}
+          className={inputCls + " resize-none"}
+          placeholder="Best moment? Crowd energy? Setlist surprises?"
+        />
+      </div>
+    </>
+  );
+
+  if (!isEdit) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-10 md:py-14">
+        <WizardHeader
+          step={step}
+          onBack={() =>
+            step === "artist"
+              ? nav({ to: "/diary" })
+              : setStep(step === "details" ? "gig" : "artist")
+          }
+        />
+        {step === "artist" && (
+          <ArtistStep
+            concerts={concerts ?? []}
+            initial={form.artist}
+            onPick={(a) => {
+              void confirmArtist(a);
+              setManual(false);
+              setStep("gig");
+            }}
+            onUseTyped={(name) => {
+              setDirty(true);
+              setConfirmedArtist(null);
+              setArtistImageUrl(null);
+              setForm((f) => ({ ...f, artist: name, genre: "" }));
+              setManual(false);
+              setStep("gig");
+            }}
+          />
+        )}
+        {step === "gig" && (
+          <GigStep
+            artist={form.artist}
+            image={artistImageUrl}
+            genre={form.genre || (artistLoading ? "Looking up genre…" : "")}
+            status={status}
+            onStatus={(s) => {
+              setDirty(true);
+              setStatus(s);
+            }}
+            busy={looking}
+            onPick={(g) => void onPickGig(g)}
+            onManual={() => {
+              setManual(true);
+              setStep("details");
+            }}
+          />
+        )}
+        {step === "details" && (
+          <form onSubmit={onSubmit} className="space-y-8">
+            {manual ? (
+              <div className="space-y-6">
+                <ArtistSummary
+                  artist={form.artist}
+                  image={artistImageUrl}
+                  meta={form.genre || null}
+                  onChange={() => setStep("artist")}
+                />
+                {statusBlock}
+                {dateFetchBlock}
+                {tourBlock}
+                {conflictPanel}
+                {placeBlock}
+                {setlistPanel}
+              </div>
+            ) : (
+              <GigSummary
+                artist={form.artist}
+                image={artistImageUrl}
+                date={form.date}
+                venue={form.venue}
+                city={form.city}
+                tour={form.tour || null}
+                songs={songsSeen}
+                openers={openers}
+                status={status}
+                onChange={() => setStep("gig")}
+              />
+            )}
+            {coPanel}
+            {status === "attended" && ratingBlock}
+            {notesBlock}
+            <FriendsAtGig date={form.date} venue={form.venue} city={form.city} />
+            {priceBlock}
+            <p className="text-xs text-muted-foreground">
+              Photos and videos can be added from the show page once it's saved.
+            </p>
+            <div className="flex items-center justify-end gap-3 border-t border-hairline pt-6">
+              <button
+                type="button"
+                onClick={() => setStep("gig")}
+                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              >
+                Back
+              </button>
+              <button
+                type="submit"
+                disabled={pending || !form.venue.trim() || !form.city.trim()}
+                className={ctaClass({ size: "lg" })}
+              >
+                {pending ? "Saving…" : "Add to diary"}
+              </button>
+            </div>
+          </form>
+        )}
+        {dialogs}
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-6 py-10 md:py-14">
+      <PageTitle
+        className="mb-8"
+        eyebrow={isEdit ? "Edit entry" : "New entry"}
+        title={<>{isEdit ? "Edit" : "Log a"} show.</>}
+        description={
+          isEdit
+            ? "Update the details of this gig."
+            : "Capture the basics. It stays in your archive forever."
+        }
+      />
+
+      <form
+        onSubmit={onSubmit}
+        className="space-y-6 rounded-3xl border border-hairline bg-card p-6 md:p-8"
+      >
+        {statusBlock}
+        {artistBlock}
+        {dateFetchBlock}
+        {tourBlock}
+        {setlistPanel}
+        {coPanel}
+        {conflictPanel}
+        {placeBlock}
+        {priceBlock}
+        {ratingBlock}
+        {notesBlock}
+        <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
+          <div>
+            {isEdit && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={del.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-hairline px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-60"
+              >
+                <Trash2 className="h-4 w-4" /> {del.isPending ? "Deleting…" : "Delete"}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => nav({ to: "/diary" })}
+              className="rounded-lg px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={pending} className={ctaClass({ size: "lg" })}>
+              {pending ? "Saving…" : isEdit ? "Save changes" : "Add to archive"}
+            </button>
+          </div>
+        </div>
+      </form>
+      {dialogs}
     </main>
   );
 }
@@ -1020,7 +1240,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <label className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
         <Icon className="h-3.5 w-3.5" /> {label}
       </label>
       {children}
@@ -1218,5 +1438,544 @@ function ArtistPickerModal({
         </div>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Three-step log flow
+// ---------------------------------------------------------------------------
+
+type WizardStep = "artist" | "gig" | "details";
+type Status = "attended" | "upcoming" | "wishlist";
+
+const STEP_TITLES: Record<WizardStep, string> = {
+  artist: "Who did you see?",
+  gig: "Which night?",
+  details: "Make it yours",
+};
+
+function WizardHeader({ step, onBack }: { step: WizardStep; onBack: () => void }) {
+  const n = step === "artist" ? 1 : step === "gig" ? 2 : 3;
+  return (
+    <header className="mb-8">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {n === 1 ? "Diary" : "Back"}
+        </button>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          Step {n} of 3
+        </span>
+      </div>
+      <div className="mt-4 flex gap-1.5" aria-hidden="true">
+        {[1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className={cn("h-1 flex-1 rounded-full", i <= n ? "bg-brand" : "bg-surface-3")}
+          />
+        ))}
+      </div>
+      <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight md:text-4xl">
+        {STEP_TITLES[step]}
+      </h1>
+    </header>
+  );
+}
+
+function ArtistThumb({
+  image,
+  name,
+  size = 48,
+}: {
+  image: string | null;
+  name: string;
+  size?: number;
+}) {
+  const style = { width: size, height: size };
+  return image ? (
+    <img src={image} alt="" style={style} className="flex-none rounded-lg object-cover" />
+  ) : (
+    <span
+      aria-hidden="true"
+      style={style}
+      className="grid flex-none place-items-center rounded-lg bg-surface-3 font-display text-sm font-semibold text-muted-foreground"
+    >
+      {name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase())
+        .join("") || "?"}
+    </span>
+  );
+}
+
+function ArtistStep({
+  concerts,
+  initial,
+  onPick,
+  onUseTyped,
+}: {
+  concerts: { artist: string }[];
+  initial: string;
+  onPick: (a: ArtistSuggestion) => void;
+  onUseTyped: (name: string) => void;
+}) {
+  const search = useArtistSearch();
+  const [q, setQ] = useState(initial);
+  const [results, setResults] = useState<ArtistSuggestion[]>([]);
+  const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    const query = q.trim();
+    if (query.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const t = window.setTimeout(async () => {
+      const seq = ++seqRef.current;
+      try {
+        const res = await search(query);
+        if (seq === seqRef.current) setResults(res);
+      } catch {
+        if (seq === seqRef.current) setResults([]);
+      } finally {
+        if (seq === seqRef.current) setLoading(false);
+      }
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [q, search]);
+
+  // How many times the user has already seen each artist.
+  const seen = new Map<string, number>();
+  for (const c of concerts) seen.set(nameKey(c.artist), (seen.get(nameKey(c.artist)) ?? 0) + 1);
+
+  const typed = q.trim();
+  const exact = results.some((r) => r.name.toLowerCase() === typed.toLowerCase());
+
+  return (
+    <div>
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <input
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results[0]) {
+              e.preventDefault();
+              onPick(results[0]);
+            }
+          }}
+          placeholder="Search an artist"
+          aria-label="Artist"
+          autoComplete="off"
+          className="h-14 w-full rounded-xl border border-hairline bg-surface pl-12 pr-4 text-lg outline-none transition-colors placeholder:text-muted-foreground focus:border-brand"
+        />
+      </div>
+
+      <ul className="mt-4 divide-y divide-hairline">
+        {results.map((a) => {
+          const n = seen.get(nameKey(a.name)) ?? 0;
+          return (
+            <li key={a.id ?? a.name}>
+              <button
+                type="button"
+                onClick={() => onPick(a)}
+                className="flex w-full items-center gap-4 rounded-lg px-2 py-3 text-left transition-colors hover:bg-surface-2"
+              >
+                <ArtistThumb image={a.image} name={a.name} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-base font-semibold">
+                    {a.name}
+                  </span>
+                  <span className="block truncate text-[13px] text-muted-foreground">
+                    {[
+                      a.genre,
+                      typeof a.nbFan === "number" && a.nbFan > 0
+                        ? `${compactNumber(a.nbFan)} followers`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Artist"}
+                  </span>
+                </span>
+                {n > 0 && (
+                  <span className="flex-none font-mono text-[11px] uppercase tracking-[0.12em] text-brand">
+                    Seen {n}×
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+        {loading && results.length === 0 && (
+          <li className="px-2 py-3 text-sm text-muted-foreground">Searching…</li>
+        )}
+        {typed.length >= 2 && !loading && !exact && (
+          <li>
+            <button
+              type="button"
+              onClick={() => onUseTyped(typed)}
+              className="flex w-full items-center gap-4 rounded-lg px-2 py-3 text-left text-sm text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-lg border border-dashed border-hairline">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </span>
+              Use “{typed}” as typed
+            </button>
+          </li>
+        )}
+      </ul>
+
+      <p className="mt-6 text-sm text-muted-foreground">
+        Going soon, or just dreaming? You'll choose attended, upcoming or wishlist on the next step.
+      </p>
+    </div>
+  );
+}
+
+function compactNumber(n: number): string {
+  return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
+function StatusToggle({ status, onStatus }: { status: Status; onStatus: (s: Status) => void }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Status"
+      className="inline-flex rounded-lg border border-hairline p-0.5 text-[13px] font-semibold"
+    >
+      {(["attended", "upcoming", "wishlist"] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          role="radio"
+          aria-checked={status === s}
+          onClick={() => onStatus(s)}
+          className={cn(
+            "rounded-md px-3 py-1.5 capitalize transition-colors",
+            status === s
+              ? "bg-surface-3 text-foreground"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ArtistSummary({
+  artist,
+  image,
+  meta,
+  onChange,
+}: {
+  artist: string;
+  image: string | null;
+  meta: string | null;
+  onChange?: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <ArtistThumb image={image} name={artist} size={56} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-display text-xl font-semibold">{artist}</p>
+        {meta && <p className="truncate text-[13px] text-muted-foreground">{meta}</p>}
+      </div>
+      {onChange && (
+        <button
+          type="button"
+          onClick={onChange}
+          className="flex-none text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          Change
+        </button>
+      )}
+    </div>
+  );
+}
+
+function gigParts(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  return {
+    month: d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
+    day: String(d.getDate()).padStart(2, "0"),
+    year: String(d.getFullYear()),
+    weekday: d.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase(),
+  };
+}
+
+function GigStep({
+  artist,
+  image,
+  genre,
+  status,
+  onStatus,
+  busy,
+  onPick,
+  onManual,
+}: {
+  artist: string;
+  image: string | null;
+  genre: string;
+  status: Status;
+  onStatus: (s: Status) => void;
+  busy: boolean;
+  onPick: (g: ArtistGig) => void;
+  onManual: () => void;
+}) {
+  const fetchGigs = useServerFn(listArtistGigs);
+  const [year, setYear] = useState("");
+  const [cityInput, setCityInput] = useState("");
+  const [city, setCity] = useState("");
+  const [selected, setSelected] = useState<ArtistGig | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setCity(cityInput.trim()), 400);
+    return () => window.clearTimeout(t);
+  }, [cityInput]);
+
+  const gigs = useInfiniteQuery({
+    queryKey: ["artist-gigs", nameKey(artist), year, city.toLowerCase()],
+    queryFn: ({ pageParam }) =>
+      fetchGigs({
+        data: { artist, page: pageParam, year: year || undefined, city: city || undefined },
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  const list = gigs.data?.pages.flatMap((p) => p.gigs) ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: 40 }, (_, i) => String(thisYear + 1 - i));
+
+  return (
+    <div className="space-y-6">
+      <ArtistSummary artist={artist} image={image} meta={genre || null} />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusToggle status={status} onStatus={onStatus} />
+        <div className="ml-auto flex items-center gap-2">
+          <input
+            value={cityInput}
+            onChange={(e) => setCityInput(e.target.value)}
+            placeholder="City"
+            aria-label="Filter by city"
+            className="h-9 w-32 rounded-lg border border-hairline bg-surface px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-brand"
+          />
+          <select
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            aria-label="Filter by year"
+            className="h-9 rounded-lg border border-hairline bg-surface px-2 text-sm outline-none focus:border-brand"
+          >
+            <option value="">All years</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div role="radiogroup" aria-label="Gigs" className="space-y-2">
+        {gigs.isLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-[72px] animate-pulse rounded-xl bg-surface-2" />
+          ))}
+        {gigs.isError && (
+          <p className="rounded-xl border border-hairline p-4 text-sm text-muted-foreground">
+            Couldn't reach setlist.fm. You can still enter the details yourself.
+          </p>
+        )}
+        {!gigs.isLoading && !gigs.isError && list.length === 0 && (
+          <p className="rounded-xl border border-hairline p-4 text-sm text-muted-foreground">
+            No gigs on setlist.fm{year ? ` in ${year}` : ""}
+            {city ? ` in ${city}` : ""}. Enter the details yourself below.
+          </p>
+        )}
+        {list.map((g) => {
+          const p = gigParts(g.date);
+          const on = selected?.date === g.date && selected?.venue === g.venue;
+          const future = g.date > today;
+          return (
+            <button
+              key={`${g.date}-${g.venue}-${g.city}`}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setSelected(g)}
+              onDoubleClick={() => onPick(g)}
+              className={cn(
+                "grid w-full grid-cols-[48px_minmax(0,1fr)] items-center gap-4 rounded-xl border px-4 py-3 text-left transition-colors sm:grid-cols-[56px_minmax(0,1fr)_auto]",
+                on ? "border-brand bg-surface-2" : "border-hairline hover:bg-surface-2",
+              )}
+            >
+              <span className="text-center leading-none">
+                <span className="block font-mono text-[10px] tracking-[0.14em] text-muted-foreground">
+                  {p.month}
+                </span>
+                <span className="mt-1 block font-display text-xl font-semibold">{p.day}</span>
+                <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
+                  {p.year}
+                </span>
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{g.venue ?? "Unknown venue"}</span>
+                <span className="block truncate text-[13px] text-muted-foreground">
+                  {[g.city, g.country].filter(Boolean).join(", ")}
+                  {g.tour ? ` · ${g.tour}` : ""}
+                </span>
+                <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground sm:hidden">
+                  {future ? "Upcoming" : g.songs ? `${g.songs} songs` : "No setlist"}
+                </span>
+              </span>
+              <span className="hidden font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground sm:block">
+                {future ? "Upcoming" : g.songs ? `${g.songs} songs` : "No setlist"}
+              </span>
+            </button>
+          );
+        })}
+        {gigs.hasNextPage && (
+          <button
+            type="button"
+            onClick={() => void gigs.fetchNextPage()}
+            disabled={gigs.isFetchingNextPage}
+            className="w-full rounded-xl py-3 text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+          >
+            {gigs.isFetchingNextPage ? "Loading…" : "Older gigs"}
+          </button>
+        )}
+      </div>
+
+      <div className="sticky bottom-20 flex flex-col-reverse items-stretch gap-3 border-t border-hairline bg-background/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between md:bottom-0">
+        <button
+          type="button"
+          onClick={onManual}
+          className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Not listed? Enter the details yourself
+        </button>
+        <button
+          type="button"
+          disabled={!selected || busy}
+          onClick={() => selected && onPick(selected)}
+          className={ctaClass({ size: "lg" }, "w-full sm:w-auto")}
+        >
+          {busy ? "Getting the setlist…" : "Use this gig"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GigSummary({
+  artist,
+  image,
+  date,
+  venue,
+  city,
+  tour,
+  songs,
+  openers,
+  status,
+  onChange,
+}: {
+  artist: string;
+  image: string | null;
+  date: string;
+  venue: string;
+  city: string;
+  tour: string | null;
+  songs: number | null;
+  openers: string[] | null;
+  status: Status;
+  onChange: () => void;
+}) {
+  const d = new Date(`${date}T00:00:00`);
+  const label = d
+    .toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
+    .toUpperCase()
+    .replace(/,/g, "");
+  return (
+    <div className="flex gap-4 rounded-xl border border-hairline p-4">
+      <ArtistThumb image={image} name={artist} size={72} />
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="mt-1 truncate font-display text-2xl font-semibold">{artist}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {[venue, city].filter(Boolean).join(", ")}
+          {tour ? ` · ${tour}` : ""}
+        </p>
+        {openers?.length ? (
+          <p className="truncate text-[13px] text-muted-foreground">with {openers.join(", ")}</p>
+        ) : null}
+        <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-brand">
+          {songs
+            ? `Setlist added · ${songs} songs`
+            : status === "attended"
+              ? "No setlist on setlist.fm yet"
+              : status}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onChange}
+        className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
+        Change
+      </button>
+    </div>
+  );
+}
+
+function FriendsAtGig({ date, venue, city }: { date: string; venue: string; city: string }) {
+  const args = date && venue.trim() && city.trim() ? { date, venue, city } : null;
+  const { data: friends = [] } = useFriendsAtShow(args);
+  return (
+    <section>
+      <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+        Who was with you
+      </h2>
+      {friends.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {friends.map((f) => (
+            <span
+              key={f.userId}
+              className="inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-1.5 text-sm"
+            >
+              <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {f.displayName}
+            </span>
+          ))}
+          <span className="text-[13px] text-muted-foreground">logged this show too</span>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Friends who log the same show appear here and on the show page.
+        </p>
+      )}
+    </section>
   );
 }
