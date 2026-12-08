@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Concertly design system - dark-first and sober.
- * Graphite surfaces, off-white text, one dusty violet accent.
+ * Concertly design system - dark-first, coloured like a ticket stub.
+ * Deep plum surfaces, warm off-white text, one amber accent.
  *
  * Corner radius scale (kept small and close together, like Spinsight):
  *   rounded-3xl  page-level panels (18px)
@@ -69,48 +69,48 @@
 :root {
   --radius: 0.75rem;
 
-  /* House lights down: graphite and ticket-stock off-white, one dusty violet
-     accent. Sober like Spinsight's walnut room; colour comes from the artists'
-     photos, not the chrome. Dark is the default. */
-  --background: oklch(0.165 0.004 285);
-  --foreground: oklch(0.94 0.006 85);
+  /* Ticket stub: a deep plum house, amber ticket stock and ink. The amber is
+     the one accent (buttons, links, highlights); rose, mint and lilac are the
+     other inks from the ticket, for charts. Dark is the default. */
+  --background: oklch(0.165 0.04 305);
+  --foreground: oklch(0.96 0.014 80);
 
-  --surface: oklch(0.19 0.004 285);
-  --surface-2: oklch(0.225 0.005 285);
-  --surface-3: oklch(0.26 0.006 285);
-  --hairline: oklch(1 0 0 / 8%);
+  --surface: oklch(0.195 0.045 305);
+  --surface-2: oklch(0.235 0.05 305);
+  --surface-3: oklch(0.28 0.055 305);
+  --hairline: oklch(0.96 0.014 80 / 9%);
 
-  --card: oklch(0.195 0.004 285);
-  --card-foreground: oklch(0.94 0.006 85);
-  --popover: oklch(0.21 0.005 285);
-  --popover-foreground: oklch(0.94 0.006 85);
+  --card: oklch(0.2 0.045 305);
+  --card-foreground: oklch(0.96 0.014 80);
+  --popover: oklch(0.215 0.048 305);
+  --popover-foreground: oklch(0.96 0.014 80);
 
-  --brand: oklch(0.74 0.075 300);          /* dusty violet, the one accent */
-  --brand-foreground: oklch(0.17 0.01 290);
-  --teal: oklch(0.72 0.045 195);           /* muted sage-teal, second series */
-  --pink: oklch(0.7 0.075 25);             /* faded rose, warnings */
+  --brand: oklch(0.82 0.15 72);            /* ticket amber, the one accent */
+  --brand-foreground: oklch(0.18 0.035 320); /* ticket ink */
+  --teal: oklch(0.84 0.1 175);             /* mint */
+  --pink: oklch(0.76 0.15 5);              /* rose, warnings */
 
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
-  --secondary: oklch(0.24 0.005 285);
-  --secondary-foreground: oklch(0.94 0.006 85);
-  --muted: oklch(0.24 0.005 285);
-  --muted-foreground: oklch(0.68 0.01 85);
-  --accent: oklch(0.26 0.006 285);
-  --accent-foreground: oklch(0.94 0.006 85);
-  --destructive: oklch(0.64 0.14 25);
+  --secondary: oklch(0.25 0.05 305);
+  --secondary-foreground: oklch(0.96 0.014 80);
+  --muted: oklch(0.25 0.05 305);
+  --muted-foreground: oklch(0.74 0.03 300);
+  --accent: oklch(0.28 0.055 305);
+  --accent-foreground: oklch(0.96 0.014 80);
+  --destructive: oklch(0.66 0.18 20);
   --destructive-foreground: oklch(0.98 0.005 85);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
+  --border: oklch(0.96 0.014 80 / 9%);
+  --input: oklch(0.96 0.014 80 / 14%);
   --ring: var(--brand);
 
-  /* Muted, evenly weighted series: violet, sage, sand, slate, rose, moss. */
-  --chart-1: oklch(0.74 0.075 300);
-  --chart-2: oklch(0.72 0.045 195);
-  --chart-3: oklch(0.8 0.06 80);
-  --chart-4: oklch(0.68 0.05 250);
-  --chart-5: oklch(0.7 0.075 25);
-  --chart-6: oklch(0.72 0.05 140);
+  /* The ticket's inks: amber, rose, mint, lilac, coral, lime. */
+  --chart-1: oklch(0.82 0.15 72);
+  --chart-2: oklch(0.76 0.15 5);
+  --chart-3: oklch(0.84 0.1 175);
+  --chart-4: oklch(0.78 0.11 300);
+  --chart-5: oklch(0.72 0.17 40);
+  --chart-6: oklch(0.86 0.15 125);
 
   /* Spotify's brand green, required by their branding guidelines for Spotify actions */
   --spotify: #1db954;
@@ -123,52 +123,53 @@
   --grad-aurora: linear-gradient(135deg, oklch(0.8 0.13 175), oklch(0.68 0.14 230) 55%, oklch(0.6 0.17 285));
   --grad-neon: linear-gradient(135deg, oklch(0.74 0.17 320), oklch(0.62 0.2 295) 55%, oklch(0.55 0.18 265));
   --grad-citrus: linear-gradient(135deg, oklch(0.9 0.15 110), oklch(0.82 0.16 75) 55%, oklch(0.72 0.17 45));
-  --grad-ink: oklch(0.17 0.01 290);
+  --grad-ink: oklch(0.18 0.035 320);
 
   --stage-1: var(--brand);
-  --stage-2: var(--brand);
-  --stage-strength: 7%;
+  --stage-2: oklch(0.6 0.2 305);
+  --stage-strength: 9%;
   --grain-opacity: 0.14;
   --lift: 0 1px 0 oklch(1 0 0 / 4%) inset, 0 14px 32px -18px oklch(0 0 0 / 80%);
 }
 
 /* Matinée: ticket stock by daylight. */
 :root.light {
-  --background: oklch(0.968 0.005 85);
-  --foreground: oklch(0.22 0.008 285);
+  /* Ticket stock by daylight: warm paper, plum ink, burnt amber. */
+  --background: oklch(0.975 0.012 80);
+  --foreground: oklch(0.2 0.04 315);
 
-  --surface: oklch(0.948 0.006 85);
-  --surface-2: oklch(0.925 0.007 85);
-  --surface-3: oklch(0.9 0.008 85);
-  --hairline: oklch(0.22 0.008 285 / 11%);
+  --surface: oklch(0.955 0.016 80);
+  --surface-2: oklch(0.93 0.02 78);
+  --surface-3: oklch(0.9 0.024 76);
+  --hairline: oklch(0.2 0.04 315 / 11%);
 
-  --card: oklch(0.99 0.003 85);
-  --card-foreground: oklch(0.22 0.008 285);
-  --popover: oklch(0.99 0.003 85);
-  --popover-foreground: oklch(0.22 0.008 285);
+  --card: oklch(0.99 0.006 80);
+  --card-foreground: oklch(0.2 0.04 315);
+  --popover: oklch(0.99 0.006 80);
+  --popover-foreground: oklch(0.2 0.04 315);
 
-  --brand: oklch(0.47 0.1 300);
-  --brand-foreground: oklch(0.985 0.004 85);
-  --teal: oklch(0.5 0.05 195);
-  --pink: oklch(0.52 0.1 25);
+  --brand: oklch(0.78 0.16 68);
+  --brand-foreground: oklch(0.18 0.035 320);
+  --teal: oklch(0.5 0.09 180);
+  --pink: oklch(0.55 0.17 10);
 
-  --secondary: oklch(0.925 0.007 85);
-  --secondary-foreground: oklch(0.22 0.008 285);
-  --muted: oklch(0.925 0.007 85);
-  --muted-foreground: oklch(0.48 0.01 285);
-  --accent: oklch(0.9 0.008 85);
-  --accent-foreground: oklch(0.22 0.008 285);
-  --destructive: oklch(0.52 0.16 25);
+  --secondary: oklch(0.93 0.02 78);
+  --secondary-foreground: oklch(0.2 0.04 315);
+  --muted: oklch(0.93 0.02 78);
+  --muted-foreground: oklch(0.47 0.04 310);
+  --accent: oklch(0.91 0.025 76);
+  --accent-foreground: oklch(0.2 0.04 315);
+  --destructive: oklch(0.52 0.18 20);
   --destructive-foreground: oklch(0.985 0.004 85);
-  --border: oklch(0.22 0.008 285 / 11%);
-  --input: oklch(0.22 0.008 285 / 16%);
+  --border: oklch(0.2 0.04 315 / 11%);
+  --input: oklch(0.2 0.04 315 / 16%);
 
-  --chart-1: oklch(0.47 0.1 300);
-  --chart-2: oklch(0.5 0.05 195);
-  --chart-3: oklch(0.62 0.08 75);
-  --chart-4: oklch(0.5 0.06 250);
-  --chart-5: oklch(0.52 0.1 25);
-  --chart-6: oklch(0.52 0.06 140);
+  --chart-1: oklch(0.7 0.16 62);
+  --chart-2: oklch(0.6 0.18 5);
+  --chart-3: oklch(0.58 0.1 175);
+  --chart-4: oklch(0.52 0.13 300);
+  --chart-5: oklch(0.62 0.18 40);
+  --chart-6: oklch(0.62 0.15 130);
 
   --rating-l: 0.66;
   --rating-c: 0.16;
@@ -247,7 +248,10 @@
 
 /* Kept for existing markup: now a plain accent, no rainbow. */
 @utility gradient-text {
-  color: var(--brand);
+  background-image: linear-gradient(100deg, var(--brand), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @utility glow-brand {
@@ -326,4 +330,12 @@ body::before {
 /* Gradient numbers need more depth on the light, paper-coloured theme. */
 :root.light .stat-value {
   filter: brightness(0.72) saturate(1.25);
+}
+
+/* Amber is too pale to read as text on daylight paper: deepen it there. */
+:root.light .text-brand {
+  color: oklch(0.56 0.15 55);
+}
+:root.light .gradient-text {
+  background-image: linear-gradient(100deg, oklch(0.6 0.16 55), oklch(0.55 0.18 10));
 }

@@ -1,19 +1,62 @@
 import { formatDuration, plural } from "@/lib/utils";
-import { genreColors, type WrappedTheme } from "@/lib/wrapped-themes";
+import type { WrappedTheme } from "@/lib/wrapped-themes";
 
 const COUNTRY_FLAGS: Record<string, string> = {
-  "United States": "🇺🇸", USA: "🇺🇸", US: "🇺🇸",
-  "United Kingdom": "🇬🇧", UK: "🇬🇧", England: "🇬🇧", Scotland: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", Wales: "🏴󠁧󠁢󠁷󠁬󠁳󠁿",
-  France: "🇫🇷", Germany: "🇩🇪", Spain: "🇪🇸", Italy: "🇮🇹", Portugal: "🇵🇹",
-  Netherlands: "🇳🇱", Belgium: "🇧🇪", Ireland: "🇮🇪", Switzerland: "🇨🇭", Austria: "🇦🇹",
-  Sweden: "🇸🇪", Norway: "🇳🇴", Denmark: "🇩🇰", Finland: "🇫🇮", Iceland: "🇮🇸",
-  Poland: "🇵🇱", Czechia: "🇨🇿", "Czech Republic": "🇨🇿", Hungary: "🇭🇺", Greece: "🇬🇷",
-  Canada: "🇨🇦", Mexico: "🇲🇽", Brazil: "🇧🇷", Argentina: "🇦🇷", Chile: "🇨🇱", Colombia: "🇨🇴",
-  Japan: "🇯🇵", "South Korea": "🇰🇷", China: "🇨🇳", "Hong Kong": "🇭🇰", Taiwan: "🇹🇼",
-  Thailand: "🇹🇭", Singapore: "🇸🇬", Malaysia: "🇲🇾", Indonesia: "🇮🇩", Vietnam: "🇻🇳", Philippines: "🇵🇭", India: "🇮🇳",
-  Australia: "🇦🇺", "New Zealand": "🇳🇿",
-  "South Africa": "🇿🇦", Morocco: "🇲🇦", Egypt: "🇪🇬",
-  Turkey: "🇹🇷", "United Arab Emirates": "🇦🇪", UAE: "🇦🇪", Israel: "🇮🇱",
+  "United States": "🇺🇸",
+  USA: "🇺🇸",
+  US: "🇺🇸",
+  "United Kingdom": "🇬🇧",
+  UK: "🇬🇧",
+  England: "🇬🇧",
+  Scotland: "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+  Wales: "🏴󠁧󠁢󠁷󠁬󠁳󠁿",
+  France: "🇫🇷",
+  Germany: "🇩🇪",
+  Spain: "🇪🇸",
+  Italy: "🇮🇹",
+  Portugal: "🇵🇹",
+  Netherlands: "🇳🇱",
+  Belgium: "🇧🇪",
+  Ireland: "🇮🇪",
+  Switzerland: "🇨🇭",
+  Austria: "🇦🇹",
+  Sweden: "🇸🇪",
+  Norway: "🇳🇴",
+  Denmark: "🇩🇰",
+  Finland: "🇫🇮",
+  Iceland: "🇮🇸",
+  Poland: "🇵🇱",
+  Czechia: "🇨🇿",
+  "Czech Republic": "🇨🇿",
+  Hungary: "🇭🇺",
+  Greece: "🇬🇷",
+  Canada: "🇨🇦",
+  Mexico: "🇲🇽",
+  Brazil: "🇧🇷",
+  Argentina: "🇦🇷",
+  Chile: "🇨🇱",
+  Colombia: "🇨🇴",
+  Japan: "🇯🇵",
+  "South Korea": "🇰🇷",
+  China: "🇨🇳",
+  "Hong Kong": "🇭🇰",
+  Taiwan: "🇹🇼",
+  Thailand: "🇹🇭",
+  Singapore: "🇸🇬",
+  Malaysia: "🇲🇾",
+  Indonesia: "🇮🇩",
+  Vietnam: "🇻🇳",
+  Philippines: "🇵🇭",
+  India: "🇮🇳",
+  Australia: "🇦🇺",
+  "New Zealand": "🇳🇿",
+  "South Africa": "🇿🇦",
+  Morocco: "🇲🇦",
+  Egypt: "🇪🇬",
+  Turkey: "🇹🇷",
+  "United Arab Emirates": "🇦🇪",
+  UAE: "🇦🇪",
+  Israel: "🇮🇱",
 };
 
 export function countryFlag(name?: string | null): string {
@@ -35,6 +78,9 @@ export type WrappedCardData = {
   topGenres?: Array<{ name: string; count: number; pct: number }>;
 };
 
+// The year as a ticket stub: amber ticket stock (tinted by the chosen theme),
+// ink type, a perforated stub with a barcode. Wide screens get the classic
+// landscape ticket with the stub on the right; phones stack it.
 export function WrappedStatCard({
   data,
   theme,
@@ -45,139 +91,165 @@ export function WrappedStatCard({
   className?: string;
 }) {
   const genres = (data.topGenres ?? []).slice(0, 5);
-  const genreTotal = genres.reduce((s, g) => s + g.count, 0) || 1;
-  const swatches = genreColors(theme, Math.max(genres.length, 1));
   const showsDiff = data.prevYearShows != null ? data.shows - data.prevYearShows : null;
+  const best = data.bestRatedArtists?.[0];
+  const home = data.topVenues?.[0];
+  const ticket = `oklch(0.83 ${Math.min(Math.max(theme.chroma, 0.02), 0.15).toFixed(3)} ${theme.hue})`;
+  const ink = "oklch(0.18 0.035 320)";
+  const house = "oklch(0.165 0.04 305)";
+  const serial = String(data.shows).padStart(4, "0");
 
   return (
     <section
-      className={`relative overflow-hidden rounded-3xl border border-hairline ${theme.text} ${className}`}
-      style={{ backgroundImage: theme.bg }}
+      className={`relative overflow-hidden rounded-3xl p-4 sm:p-8 ${className}`}
+      style={{
+        background: `radial-gradient(120% 90% at 50% 0%, oklch(0.32 0.11 305), ${house} 65%)`,
+      }}
+      aria-label={`Concertly ${data.year} wrapped`}
     >
-      <div className="p-8 pb-6 md:p-12 md:pb-8">
-        <h2 className="font-display text-3xl font-semibold leading-tight md:text-3xl">
-          My Concertly {data.year} wrapped
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 divide-y divide-black/10 border-y border-black/10 bg-white/15 backdrop-blur sm:grid-cols-2 md:grid-cols-4 md:divide-y-0 md:divide-x">
-        <CompactStat label={data.shows === 1 ? "Show" : "Shows"} value={data.shows}>
-          {showsDiff != null && (
-            <p className="text-xs font-semibold opacity-90">
-              {data.prevYearShows === 0
-                ? "First year on record"
-                : `${showsDiff > 0 ? "+" : ""}${showsDiff} vs ${data.year - 1} (${data.prevYearShows})`}
+      <div
+        className="relative flex flex-col overflow-hidden rounded-[18px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] md:flex-row"
+        style={{ background: ticket, color: ink }}
+      >
+        {/* Main part of the ticket */}
+        <div className="min-w-0 flex-1">
+          <div className="px-6 pb-5 pt-6 md:px-8 md:pt-7">
+            <div className="flex justify-between font-mono text-[11px] tracking-[0.08em]">
+              <span>ADMIT ONE</span>
+              <span>№ {serial}</span>
+            </div>
+            <h2 className="mt-3 font-display text-5xl font-bold uppercase leading-[0.92] tracking-tight md:text-6xl">
+              My {data.year}
+              <br />
+              on tour
+            </h2>
+            <p className="mt-3 text-sm font-medium">
+              {plural(data.shows, "show")} · {plural(data.artists, "artist")} ·{" "}
+              {plural(data.venues, "venue")} · {formatDuration(data.hours)} live
             </p>
-          )}
-        </CompactStat>
-
-        <CompactStat label={data.artists === 1 ? "Artist" : "Artists"} value={data.artists}>
-          {data.bestRatedArtists && data.bestRatedArtists.length > 0 && (
-            <>
-              <p className="eyebrow opacity-70">Best rated</p>
-              <ul className="mt-1.5 space-y-1.5">
-                {data.bestRatedArtists.map((a) => (
-                  <li key={a.name} className="flex items-center gap-2">
-                    {a.image ? (
-                      <img src={a.image} alt={a.name} loading="lazy" className="h-6 w-6 shrink-0 rounded-full object-cover" />
-                    ) : (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-current/20 text-[11px] font-semibold">
-                        {a.name.slice(0, 1)}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1 break-words text-xs font-semibold leading-tight">{a.name}</span>
-                    <span className="shrink-0 text-xs font-bold opacity-80">{a.rating}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </CompactStat>
-
-        <CompactStat label={data.venues === 1 ? "Venue" : "Venues"} value={data.venues}>
-          {data.topVenues && data.topVenues.length > 0 && (
-            <>
-              <p className="eyebrow opacity-70">Most visited</p>
-              <ul className="mt-1.5 space-y-1.5">
-                {data.topVenues.map((v) => (
-                  <li key={v.name} className="flex items-start gap-2">
-                    <span className="text-sm leading-tight">{countryFlag(v.country)}</span>
-                    <span className="min-w-0 flex-1 break-words text-xs font-semibold leading-tight">{v.name}</span>
-                    <span className="shrink-0 text-xs font-bold opacity-80">{v.count}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </CompactStat>
-
-        <CompactStat label="Live time" value={formatDuration(data.hours)}>
-          <ul className="space-y-2">
-            {data.longest && (
-              <li>
-                <p className="eyebrow opacity-70">Longest</p>
-                <p className="flex items-start gap-2 text-xs font-semibold leading-tight">
-                  <span className="min-w-0 flex-1 break-words">{data.longest.artist}</span>
-                  <span className="shrink-0 font-bold opacity-80">{formatDuration(data.longest.hours)}</span>
-                </p>
-              </li>
-            )}
-            {data.shortest && (
-              <li>
-                <p className="eyebrow opacity-70">Shortest</p>
-                <p className="flex items-start gap-2 text-xs font-semibold leading-tight">
-                  <span className="min-w-0 flex-1 break-words">{data.shortest.artist}</span>
-                  <span className="shrink-0 font-bold opacity-80">{formatDuration(data.shortest.hours)}</span>
-                </p>
-              </li>
-            )}
-          </ul>
-        </CompactStat>
-      </div>
-
-      {genres.length > 0 && (
-        <div className="p-8 md:px-12 md:py-10">
-          <p className="text-xs font-bold uppercase tracking-widest opacity-80">Top 5 genres</p>
-          <div className="mt-4 flex h-4 w-full overflow-hidden rounded-full bg-current/15">
-            {genres.map((g, i) => (
-              <div
-                key={g.name}
-                className="h-full"
-                style={{ width: `${(g.count / genreTotal) * 100}%`, background: swatches[i] }}
-                title={`${g.name} · ${plural(g.count, "show")}`}
-              />
-            ))}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-            {genres.map((g, i) => (
-              <span key={g.name} className="inline-flex items-center gap-2 text-sm font-semibold">
-                <span className="h-3 w-3 rounded-full" style={{ background: swatches[i] }} />
-                {g.name} · {plural(g.count, "show")}
-              </span>
-            ))}
+
+          <div className="grid grid-cols-2 border-y-2" style={{ borderColor: ink }}>
+            <TicketField label="Best night" className="border-r-2" ink={ink}>
+              {best ? (
+                <>
+                  <span className="block break-words text-lg font-bold leading-tight">
+                    {best.name}
+                  </span>
+                  <span className="text-xs">rated {best.rating}</span>
+                </>
+              ) : (
+                <span className="text-lg font-bold">-</span>
+              )}
+            </TicketField>
+            <TicketField label="Home venue" ink={ink}>
+              {home ? (
+                <>
+                  <span className="block break-words text-lg font-bold leading-tight">
+                    {countryFlag(home.country)} {home.name}
+                  </span>
+                  <span className="text-xs">{plural(home.count, "visit")}</span>
+                </>
+              ) : (
+                <span className="text-lg font-bold">-</span>
+              )}
+            </TicketField>
           </div>
+
+          <div className="grid grid-cols-2 gap-4 px-6 py-4 md:px-8">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] tracking-[0.08em]">LONGEST SET</p>
+              {data.longest ? (
+                <>
+                  <p className="mt-1 break-words text-sm font-bold leading-tight">
+                    {data.longest.artist}
+                  </p>
+                  <p className="text-xs">{formatDuration(data.longest.hours)}</p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm font-bold">-</p>
+              )}
+            </div>
+            <div className="min-w-0 text-right">
+              <p className="font-mono text-[10px] tracking-[0.08em]">VS {data.year - 1}</p>
+              <p className="mt-1 text-sm font-bold">
+                {showsDiff == null
+                  ? "-"
+                  : data.prevYearShows === 0
+                    ? "First year on record"
+                    : `${showsDiff > 0 ? "+" : ""}${plural(showsDiff, "show")}`}
+              </p>
+            </div>
+          </div>
+
+          {genres.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 px-6 pb-6 md:px-8">
+              {genres.map((g) => (
+                <span
+                  key={g.name}
+                  className="rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold"
+                  style={{ borderColor: ink }}
+                >
+                  {g.name} · {g.pct}%
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-      )}
 
-      <div className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 rounded-full bg-white/20 blur-3xl" />
+        {/* Perforation: dashed line with the two punched half-circles */}
+        <div className="relative md:w-0">
+          <div
+            className="mx-4 border-t-2 border-dashed md:mx-0 md:my-4 md:h-[calc(100%-2rem)] md:border-l-2 md:border-t-0"
+            style={{ borderColor: ink }}
+          />
+          <span
+            className="absolute -left-4 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full md:-top-4 md:left-1/2 md:-translate-x-1/2 md:translate-y-0"
+            style={{ background: house }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute -right-4 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full md:-bottom-4 md:left-1/2 md:right-auto md:top-auto md:-translate-x-1/2 md:translate-y-0"
+            style={{ background: house }}
+            aria-hidden="true"
+          />
+        </div>
+
+        {/* The stub */}
+        <div className="flex items-center gap-4 px-6 py-5 md:w-44 md:flex-col md:justify-between md:px-5 md:py-7">
+          <div className="text-left md:text-center">
+            <p className="font-mono text-[10px] tracking-[0.08em]">SHOWS</p>
+            <p className="font-display text-4xl font-bold leading-none">{data.shows}</p>
+          </div>
+          <div
+            aria-hidden="true"
+            className="h-11 flex-1 md:h-28 md:w-12 md:flex-none"
+            style={{
+              background: `repeating-linear-gradient(90deg, ${ink} 0 2px, transparent 2px 4px, ${ink} 4px 7px, transparent 7px 9px, ${ink} 9px 10px, transparent 10px 13px)`,
+            }}
+          />
+          <span className="font-mono text-[11px] font-bold">concertly.app</span>
+        </div>
+      </div>
     </section>
   );
 }
 
-function CompactStat({
+function TicketField({
   label,
-  value,
+  ink,
+  className = "",
   children,
 }: {
   label: string;
-  value: string | number;
-  children?: React.ReactNode;
+  ink: string;
+  className?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col p-5 md:p-6">
-      <p className="font-display text-3xl font-semibold leading-none md:text-3xl">{value}</p>
-      <p className="mt-1.5 text-xs font-bold uppercase tracking-widest opacity-80">{label}</p>
-      {children && <div className="mt-3">{children}</div>}
+    <div className={`min-w-0 px-6 py-3.5 md:px-8 ${className}`} style={{ borderColor: ink }}>
+      <p className="font-mono text-[10px] uppercase tracking-[0.08em]">{label}</p>
+      <div className="mt-1">{children}</div>
     </div>
   );
 }

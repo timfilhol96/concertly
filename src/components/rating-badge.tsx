@@ -17,7 +17,7 @@ export function RatingBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-full font-display font-semibold tabular-nums text-[oklch(0.17_0.01_290)] shadow-[0_6px_16px_-8px_var(--rating-glow)]",
+        "inline-flex items-center justify-center rounded-full font-display font-semibold tabular-nums text-[var(--grad-ink)] shadow-[0_6px_16px_-8px_var(--rating-glow)]",
         size === "sm" && "h-6 min-w-[2.6rem] px-2 text-xs",
         size === "md" && "h-7 min-w-[3rem] px-2.5 text-sm",
         size === "lg" && "h-10 min-w-[4.25rem] px-3.5 text-xl",

@@ -61,6 +61,7 @@ const lightRamp = (hue: number, chroma: number): Omit<WrappedTheme, "id" | "labe
 };
 
 export const WRAPPED_THEMES = [
+  { id: "ticket", label: "Ticket", ...ramp(72, 0.15) },     // ticket amber (default)
   { id: "sunset", label: "Sunset", ...ramp(45, 0.16) },       // amber/orange
   { id: "ocean", label: "Ocean", ...ramp(235, 0.14) },        // blue
   { id: "ember", label: "Ember", ...ramp(25, 0.18) },         // red-orange
