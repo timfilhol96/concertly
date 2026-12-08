@@ -283,6 +283,7 @@ type ConcertRow = {
   genre: string | null;
   notes: string | null;
   ticket_price: number | null;
+  ticket_currency?: string | null;
   songs_seen: number | null;
   artist_image_url: string | null;
 };
@@ -316,7 +317,7 @@ async function fetchFriendConcerts(friendUserId: string): Promise<Concert[]> {
   const { data, error } = await supabase
     .from("concerts")
     .select(
-      "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, songs_seen, artist_image_url, media_paths",
+      "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, media_paths",
     )
     .eq("user_id", friendUserId)
     .order("date", { ascending: false });
@@ -334,6 +335,7 @@ async function fetchFriendConcerts(friendUserId: string): Promise<Concert[]> {
     genre: r.genre,
     notes: r.notes,
     ticketPrice: r.ticket_price == null ? null : Number(r.ticket_price),
+    ticketCurrency: r.ticket_currency ?? null,
     songsSeen: r.songs_seen,
     setlist: null,
     artistImageUrl: r.artist_image_url,

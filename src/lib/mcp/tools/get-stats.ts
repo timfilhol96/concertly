@@ -1,3 +1,4 @@
+import { currencyForCountry } from "@/lib/currency";
 import { defineTool } from "@lovable.dev/mcp-js";
 import { supabaseForUser, requireAuth } from "../supabase";
 import { clusterNames, nameKey, samePlace } from "@/lib/music-match";
@@ -14,7 +15,7 @@ export default defineTool({
     const sb = supabaseForUser(ctx);
     const { data, error } = await sb
       .from("concerts")
-      .select("artist, venue, city, country, date, status, ticket_price")
+      .select("artist, venue, city, country, date, status, ticket_price, ticket_currency")
       .eq("user_id", ctx.getUserId()!)
       .eq("status", "attended");
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
@@ -41,13 +42,20 @@ export default defineTool({
         .slice(0, 10)
         .map(([name, count]) => ({ name, count }));
     };
-    const totalSpend = rows.reduce((s, r) => s + (Number(r.ticket_price) || 0), 0);
+    // Totals per currency: prices in different currencies don't add up.
+    const spendByCurrency: Record<string, number> = {};
+    for (const r of rows) {
+      const p = Number(r.ticket_price) || 0;
+      if (!p) continue;
+      const cur = r.ticket_currency || currencyForCountry(r.country) || "USD";
+      spendByCurrency[cur] = (spendByCurrency[cur] ?? 0) + p;
+    }
     const stats = {
       total_attended: rows.length,
       unique_artists: new Set(names.artist).size,
       unique_venues: new Set(names.venue).size,
       unique_cities: new Set(names.city).size,
-      total_spend: totalSpend,
+      spend_by_currency: spendByCurrency,
       top_artists: tally("artist"),
       top_venues: tally("venue"),
       top_cities: tally("city"),

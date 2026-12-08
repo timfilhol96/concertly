@@ -17,7 +17,7 @@ export default defineTool({
     const sb = supabaseForUser(ctx);
     let q = sb
       .from("concerts")
-      .select("id, artist, venue, city, country, date, status, rating, tour, genre, ticket_price")
+      .select("id, artist, venue, city, country, date, status, rating, tour, genre, ticket_price, ticket_currency")
       .eq("user_id", ctx.getUserId()!)
       .order("date", { ascending: false })
       .limit(limit ?? 50);

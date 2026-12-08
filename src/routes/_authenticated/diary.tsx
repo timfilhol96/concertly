@@ -539,6 +539,7 @@ function Shows() {
                 genre: c.genre,
                 notes: c.notes,
                 ticketPrice: c.ticketPrice,
+                ticketCurrency: c.ticketCurrency,
                 songsSeen: c.songsSeen,
                 setlist: c.setlist,
                 artistImageUrl: c.artistImageUrl,

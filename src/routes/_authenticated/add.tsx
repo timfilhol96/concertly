@@ -37,6 +37,13 @@ import {
 import { AlertTriangle, Crown, Users } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { cn } from "@/lib/utils";
+import {
+  COMMON_CURRENCIES,
+  allCurrencies,
+  currencyForCountry,
+  currencyName,
+  mainCurrency,
+} from "@/lib/currency";
 import { ctaClass } from "@/components/cta";
 import { TicketFrame } from "@/components/ticket";
 import { PageTitle } from "@/components/page-title";
@@ -129,6 +136,8 @@ function AddShow() {
     genre: "",
     notes: "",
     ticketPrice: "",
+    // "" = the currency of the show's country (or your usual one).
+    ticketCurrency: "",
   });
   // Track whether the user has typed anything so we don't clobber their input
   // when `existing` arrives late from the query.
@@ -160,8 +169,15 @@ function AddShow() {
       genre: existing.genre ?? "",
       notes: existing.notes ?? "",
       ticketPrice: existing.ticketPrice != null ? String(existing.ticketPrice) : "",
+      ticketCurrency: existing.ticketCurrency ?? "",
     });
   }, [existing, dirty]);
+
+  // The price's currency: the one picked, else the show's country's, else the
+  // one most of your other tickets are in.
+  const countryCurrency = currencyForCountry(form.country);
+  const priceCurrencyNow =
+    form.ticketCurrency || countryCurrency || (concerts?.length ? mainCurrency(concerts) : "USD");
 
   function set<K extends keyof typeof form>(k: K, v: string) {
     setDirty(true);
@@ -454,6 +470,7 @@ function AddShow() {
       genre: form.genre.trim() || null,
       notes: form.notes.trim() || null,
       ticketPrice: form.ticketPrice ? Number(form.ticketPrice) : null,
+      ticketCurrency: form.ticketPrice ? priceCurrencyNow : null,
       songsSeen,
       setlist,
       artistImageUrl,
@@ -1003,15 +1020,52 @@ function AddShow() {
   const priceBlock = (
     <>
       <Field icon={Ticket} label="Ticket price (optional)">
-        <input
-          type="number"
-          min={0}
-          step="0.01"
-          value={form.ticketPrice}
-          onChange={(e) => set("ticketPrice", e.target.value)}
-          className={inputCls}
-          placeholder="0.00"
-        />
+        <div className="flex gap-2">
+          <select
+            aria-label="Currency"
+            value={priceCurrencyNow}
+            onChange={(e) => set("ticketCurrency", e.target.value)}
+            className={cn(inputCls, "w-[5.5rem] flex-none cursor-pointer px-3 font-mono")}
+          >
+            {!COMMON_CURRENCIES.includes(priceCurrencyNow) && (
+              <option value={priceCurrencyNow}>{priceCurrencyNow}</option>
+            )}
+            <optgroup label="Common">
+              {COMMON_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="All currencies">
+              {allCurrencies()
+                .filter((c) => !COMMON_CURRENCIES.includes(c))
+                .map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+            </optgroup>
+          </select>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            value={form.ticketPrice}
+            onChange={(e) => set("ticketPrice", e.target.value)}
+            className={cn(inputCls, "min-w-0 flex-1")}
+            placeholder="0.00"
+            aria-label="Ticket price"
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          {currencyName(priceCurrencyNow)}
+          {!form.ticketCurrency && countryCurrency
+            ? `, the currency of ${form.country.trim()}`
+            : ""}
+          .
+        </p>
       </Field>
     </>
   );

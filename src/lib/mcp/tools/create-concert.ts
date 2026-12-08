@@ -1,3 +1,4 @@
+import { currencyForCountry } from "@/lib/currency";
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, requireAuth } from "../supabase";
@@ -17,6 +18,11 @@ export default defineTool({
     tour: z.string().optional(),
     genre: z.string().optional(),
     ticket_price: z.number().nonnegative().optional(),
+    ticket_currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional()
+      .describe("ISO 4217 code of ticket_price, e.g. SGD. Defaults to the country's currency."),
     notes: z.string().optional(),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -26,7 +32,14 @@ export default defineTool({
     const sb = supabaseForUser(ctx);
     const { data, error } = await sb
       .from("concerts")
-      .insert({ ...input, user_id: ctx.getUserId()! })
+      .insert({
+        ...input,
+        ticket_currency:
+          input.ticket_price == null
+            ? null
+            : (input.ticket_currency ?? currencyForCountry(input.country)),
+        user_id: ctx.getUserId()!,
+      })
       .select()
       .single();
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
