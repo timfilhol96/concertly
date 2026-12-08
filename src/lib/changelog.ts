@@ -23,6 +23,7 @@ export const CHANGELOG: Release[] = [
       "What's new, Profile, Wrapped and the Privacy, Terms and Trust pages have a Back button to return to where you were.",
       "Flags for France, the UK, Germany and a few others show properly instead of letters.",
       "Top cities and venues on Stats show their country's flag.",
+      "\"The ones you keep coming back to\" shows a flag and year for each time you saw them.",
       "With All years selected, Busiest month and Monthly streak cover every year: the month you go out most, your record month and your best run ever.",
       "Tapping a friend opens their diary, with their stats and Compare one tap away.",
       "Top countries show big flags, and Spend shows your total as a ticket, this year by month, your priciest night and every ticket on one line.",

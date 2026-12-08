@@ -145,6 +145,8 @@ export type LoyalArtist = {
   first: string;
   last: string;
   imageUrl: string | null;
+  /** Every show, oldest first. */
+  visits: Array<{ id: string; date: string; country: string | null }>;
 };
 
 /**
@@ -173,6 +175,9 @@ export function loyalArtists(all: Concert[], limit = 8): LoyalArtist[] {
       first: dates[0],
       last: dates[dates.length - 1],
       imageUrl: rows.find((r) => r.artistImageUrl)?.artistImageUrl ?? null,
+      visits: [...rows]
+        .sort((x, y) => x.date.localeCompare(y.date))
+        .map((r) => ({ id: r.id, date: r.date, country: r.country ?? null })),
     });
   }
   return out

@@ -39,7 +39,7 @@ import {
 } from "@/lib/insights";
 import { RatingBadge } from "@/components/rating-badge";
 import { groupGenres, type GenreFamilyItem } from "@/lib/genre-family";
-import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
+import { countryCode, countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { CountryFlag } from "@/components/country-flag";
 import { ratingColor } from "@/lib/rating-color";
 import { EmptyTicket } from "@/components/ticket";
@@ -1222,10 +1222,35 @@ function AllTimeSections({ concerts, multiYear }: { concerts: Concert[]; multiYe
                       {yearOfIso(a.first)} to {yearOfIso(a.last)}
                     </span>
                   </span>
-                  <span className="text-right font-mono text-xs text-muted-foreground">
-                    {plural(a.shows, "show")}
-                    <br />
-                    {plural(a.years, "year")}
+                  {/* One flag per show, where it happened, with its year. */}
+                  <span
+                    className="flex flex-none flex-wrap justify-end gap-x-2 gap-y-1"
+                    aria-label={`${plural(a.shows, "show")} over ${plural(a.years, "year")}`}
+                  >
+                    {a.visits.length > 5 && (
+                      <span className="self-center font-mono text-[10px] text-muted-foreground">
+                        +{a.visits.length - 5} earlier
+                      </span>
+                    )}
+                    {a.visits.slice(-5).map((v) => (
+                      <Link
+                        key={v.id}
+                        to="/show/$id"
+                        params={{ id: v.id }}
+                        title={`${v.country ?? "Unknown country"} · ${formatDate(v.date)}`}
+                        className="flex w-8 flex-col items-center transition-transform hover:-translate-y-0.5"
+                      >
+                        <CountryFlag name={v.country ?? ""} className="w-auto text-2xl" />
+                        {!countryCode(v.country) && (
+                          <span className="grid h-7 w-7 place-items-center rounded-full border border-dashed border-hairline text-[10px] text-muted-foreground">
+                            ?
+                          </span>
+                        )}
+                        <span className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                          {v.date.slice(0, 4)}
+                        </span>
+                      </Link>
+                    ))}
                   </span>
                 </li>
               ))}
