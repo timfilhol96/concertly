@@ -38,7 +38,13 @@ function firstSeen(list: Concert[]) {
   return { artist, venue, city, country, artistOf, venueOf, cityOf, countryOf };
 }
 
-export type ReturningArtist = { name: string; lastSeen: string; imageUrl: string | null };
+export type ReturningArtist = {
+  name: string;
+  lastSeen: string;
+  /** Country of that last show. */
+  lastCountry: string | null;
+  imageUrl: string | null;
+};
 
 export type YearSummary = {
   shows: number;
@@ -84,6 +90,7 @@ export function yearSummary(all: Concert[], year: number): YearSummary {
     returning.push({
       name,
       lastSeen: before?.date ?? seen.artist.get(name)!,
+      lastCountry: before?.country ?? null,
       imageUrl: c.artistImageUrl ?? before?.artistImageUrl ?? null,
     });
   }

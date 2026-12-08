@@ -1159,8 +1159,17 @@ function YearSections({
                 <li key={r.name} className="flex items-center gap-3">
                   <ArtistAvatar url={r.imageUrl} />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     last seen {formatDate(r.lastSeen)}
+                    {countryCode(r.lastCountry) && (
+                      <>
+                        {" "}
+                        in
+                        <span title={r.lastCountry ?? undefined} className="text-lg leading-none">
+                          {flagEmoji(countryCode(r.lastCountry)!)}
+                        </span>
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
