@@ -59,6 +59,7 @@ export type Database = {
           songs_seen: number | null
           status: Database["public"]["Enums"]["concert_status"]
           ticket_price: number | null
+          ticket_currency: string | null
           tour: string | null
           user_id: string
           venue: string
@@ -83,6 +84,7 @@ export type Database = {
           songs_seen?: number | null
           status?: Database["public"]["Enums"]["concert_status"]
           ticket_price?: number | null
+          ticket_currency?: string | null
           tour?: string | null
           user_id: string
           venue: string
@@ -107,6 +109,7 @@ export type Database = {
           songs_seen?: number | null
           status?: Database["public"]["Enums"]["concert_status"]
           ticket_price?: number | null
+          ticket_currency?: string | null
           tour?: string | null
           user_id?: string
           venue?: string

@@ -1,3 +1,4 @@
+import { priceCurrency } from "@/lib/currency";
 // Tiny CSV helpers used by the profile export/import section.
 // Purely client-side - no dependency needed.
 
@@ -14,6 +15,7 @@ const HEADERS = [
   "genre",
   "notes",
   "ticket_price",
+  "ticket_currency",
   "status",
   "openers",
 ] as const;
@@ -40,6 +42,7 @@ export function concertsToCsv(list: Concert[]): string {
         c.genre ?? "",
         c.notes ?? "",
         c.ticketPrice ?? "",
+        c.ticketPrice != null ? priceCurrency(c) : "",
         c.status ?? "attended",
         (c.openers ?? []).join("|"),
       ]
@@ -136,6 +139,9 @@ export function csvToConcerts(text: string): ImportResult {
       genre: get("genre") || null,
       notes: get("notes") || null,
       ticketPrice: price != null && Number.isFinite(price) ? price : null,
+      ticketCurrency: /^[A-Za-z]{3}$/.test(get("ticket_currency"))
+        ? get("ticket_currency").toUpperCase()
+        : null,
       songsSeen: null,
       setlist: null,
       artistImageUrl: null,

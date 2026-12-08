@@ -22,6 +22,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import {
+  convert,
+  currencyName,
+  formatMoney,
+  useFxRates,
+  useSpendInOneCurrency,
+} from "@/lib/currency";
 import type { Concert } from "@/lib/concerts";
 import { useFriendConcerts, useFriendships } from "@/lib/friends";
 import { plural } from "@/lib/utils";
@@ -787,11 +794,17 @@ function mostCommon(values: string[]): string {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }
 
-function SpendSection({ concerts }: { concerts: Concert[] }) {
+function SpendSection({ concerts: all }: { concerts: Concert[] }) {
+  // Every price in the currency most of your tickets are in, converted at
+  // today's rates, so the totals add up.
+  const spend = useSpendInOneCurrency(attendedOnly(all));
+  const { data: fx } = useFxRates();
+  const concerts = spend.concerts;
   const s = spendStats(concerts);
   if (s.count === 0) return null;
-  const fmt = (n: number) =>
-    n.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => formatMoney(n, spend.currency);
+  // The joke milestones are set in US dollars; move them into this currency.
+  const factor = convert(1, "USD", spend.currency, fx?.rates) ?? 1;
   const maxYear = s.perYear.reduce((m, y) => Math.max(m, y.total), 0);
   const priced = attendedOnly(concerts)
     .filter((c) => (c.ticketPrice ?? 0) > 0)
@@ -806,7 +819,9 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
     if (d.getFullYear() === thisYearNum) months[d.getMonth()] += c.ticketPrice ?? 0;
   }
   const monthMax = Math.max(1, ...months);
-  const reachedLabel = SPEND_MILESTONES.filter(([amount]) => amount <= s.total).at(-1)?.[1];
+  const reachedLabel = SPEND_MILESTONES.filter(([amount]) => amount * factor <= s.total).at(
+    -1,
+  )?.[1];
   return (
     <section className="mt-12">
       <header className="mb-5 flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
@@ -815,6 +830,15 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
           {plural(s.count, "show")} with a price
         </span>
       </header>
+      {(spend.converted > 0 || spend.unconverted > 0) && (
+        <p className="-mt-2 mb-4 text-[11px] text-muted-foreground">
+          In {currencyName(spend.currency)}, the currency most of your tickets are in.
+          {spend.converted > 0 &&
+            ` ${plural(spend.converted, "ticket")} in other currencies converted at today's rates.`}
+          {spend.unconverted > 0 &&
+            ` ${plural(spend.unconverted, "ticket")} in other currencies left out until exchange rates load.`}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         {/* The total, as a ticket with the milestone it has reached scribbled on. */}
         <div className="ticket-notched ticket-stock relative flex flex-col justify-between overflow-hidden rounded-2xl px-6 py-5 md:col-span-2">
@@ -949,7 +973,7 @@ function SpendSection({ concerts }: { concerts: Concert[] }) {
         <div className="mt-8">
           <p className="mb-3 eyebrow text-muted-foreground">By year</p>
           {(() => {
-            const { marks, scale } = spendMilestones(maxYear);
+            const { marks, scale } = spendMilestones(maxYear, factor);
             return (
               <div className="relative pt-16">
                 {/* Handwritten milestones along the top, with dashed guides down
@@ -1032,10 +1056,16 @@ const SPEND_MILESTONES: Array<[number, string]> = [
 ];
 
 /** The last three milestones passed plus the next one, and the bar scale. */
-function spendMilestones(max: number) {
-  const nextIdx = SPEND_MILESTONES.findIndex(([amount]) => amount > max);
-  const next = nextIdx === -1 ? null : SPEND_MILESTONES[nextIdx];
-  const reached = SPEND_MILESTONES.filter(([amount]) => amount <= max).slice(-3);
+function spendMilestones(max: number, factor = 1) {
+  // Milestones in this currency, rounded to two significant digits.
+  const nice = (n: number) => {
+    const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+    return Math.round(n / p) * p;
+  };
+  const list: Array<[number, string]> = SPEND_MILESTONES.map(([a, l]) => [nice(a * factor), l]);
+  const nextIdx = list.findIndex(([amount]) => amount > max);
+  const next = nextIdx === -1 ? null : list[nextIdx];
+  const reached = list.filter(([amount]) => amount <= max).slice(-3);
   const scale = next ? next[0] : Math.max(max, 1);
   const marks = [
     ...reached.map(([amount, label]) => ({ amount, label, reached: true })),

@@ -23,6 +23,8 @@ export type Concert = {
   genre: string | null;
   notes: string | null;
   ticketPrice: number | null;
+  /** ISO 4217 code of the price ("SGD"); null = the show's country's currency. */
+  ticketCurrency?: string | null;
   songsSeen: number | null;
   // `undefined` = not loaded. The list query skips these heavy columns; load
   // a single show with useConcertDetail() when they are needed.
@@ -48,6 +50,7 @@ type Row = {
   genre: string | null;
   notes: string | null;
   ticket_price: number | null;
+  ticket_currency?: string | null;
   songs_seen: number | null;
   setlist?: string[] | null;
   artist_image_url: string | null;
@@ -79,6 +82,7 @@ function fromRow(r: Row): Concert {
     genre: r.genre,
     notes: r.notes,
     ticketPrice: r.ticket_price == null ? null : Number(r.ticket_price),
+    ticketCurrency: r.ticket_currency ?? null,
     songsSeen: r.songs_seen,
     setlist: r.setlist,
     artistImageUrl: r.artist_image_url,
@@ -93,7 +97,7 @@ function fromRow(r: Row): Concert {
 // Every column except the setlist JSON, which is most of each row's size and
 // only needed on the show and edit pages.
 const LIST_COLUMNS =
-  "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
+  "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
 
 export function useConcerts() {
   return useQuery({
@@ -189,6 +193,7 @@ type InsertPayload = {
   genre: string | null;
   notes: string | null;
   ticket_price: number | null;
+  ticket_currency?: string | null;
   songs_seen: number | null;
   setlist: string[] | null;
   artist_image_url: string | null;
@@ -212,6 +217,7 @@ function toInsert(c: NewConcert, userId: string): InsertPayload {
     genre: c.genre,
     notes: c.notes,
     ticket_price: c.ticketPrice,
+    ticket_currency: c.ticketPrice == null ? null : c.ticketCurrency,
     songs_seen: c.songsSeen,
     setlist: c.setlist ?? null,
     artist_image_url: c.artistImageUrl,
@@ -234,6 +240,7 @@ function toUpdate(c: NewConcert): Partial<Omit<InsertPayload, "user_id">> {
     status: c.status,
     latitude: c.latitude,
     longitude: c.longitude,
+    ticket_currency: c.ticketPrice == null ? null : c.ticketCurrency,
   };
   const out: Partial<Omit<InsertPayload, "user_id">> = { ...full };
   for (const [k, v] of Object.entries(optional)) {

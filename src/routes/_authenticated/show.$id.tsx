@@ -44,6 +44,7 @@ import {
 } from "@/lib/concert-media";
 import { ctaClass } from "@/components/cta";
 import { cn } from "@/lib/utils";
+import { formatMoney, priceCurrency } from "@/lib/currency";
 import { IconTip } from "@/components/icon-tip";
 import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
@@ -228,7 +229,7 @@ function ShowDetail() {
               />
               <Fact
                 label="Price"
-                value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice) : "–"}
+                value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice, priceCurrency(concert)) : "–"}
               />
               <Fact
                 label="Seen them"
@@ -483,8 +484,8 @@ function ordinal(n: number): string {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-function formatPrice(n: number): string {
-  return "$" + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+function formatPrice(n: number, currency: string): string {
+  return formatMoney(n, currency, Number.isInteger(n) ? 0 : 2);
 }
 
 function FriendsAtShow({ date, venue, city }: { date: string; venue: string; city: string }) {

@@ -8,6 +8,8 @@ export type WrappedSharePayload = {
   countries: number;
   hours: number;
   ticketSpend?: number;
+  /** ISO 4217 code of ticketSpend. */
+  ticketCurrency?: string;
   topVenue?: string;
   topVenueCount?: number;
   topCity?: string;

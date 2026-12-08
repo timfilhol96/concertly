@@ -66,6 +66,7 @@ const MONTHS = [
 
 import { WRAPPED_THEMES, type WrappedThemeId } from "@/lib/wrapped-themes";
 import { ctaClass } from "@/components/cta";
+import { useSpendInOneCurrency } from "@/lib/currency";
 import { PageTitle } from "@/components/page-title";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { BackButton } from "@/components/back-button";
@@ -95,6 +96,8 @@ function Wrapped() {
     [concerts, YEAR],
   );
   const yearShows = useMemo(() => uniqueShows(yearConcerts), [yearConcerts]);
+  // Ticket prices in one currency (the one most of this year's tickets are in).
+  const spend = useSpendInOneCurrency(yearConcerts);
 
   if (isLoading) return <PageSkeleton className="max-w-5xl" />;
 
@@ -125,7 +128,7 @@ function Wrapped() {
   const hoursLive = Math.round(
     yearConcerts.reduce((s, c) => s + (c.setlist?.length ?? c.songsSeen ?? 16) * 4, 0) / 60,
   );
-  const moneySpent = yearConcerts.reduce((s, c) => s + (c.ticketPrice ?? 0), 0);
+  const moneySpent = Math.round(spend.concerts.reduce((s, c) => s + (c.ticketPrice ?? 0), 0));
 
   const topVenue = rankBy(yearShows, "venue", 1)[0];
   const topCity = rankBy(yearShows, "city", 1)[0];
@@ -251,6 +254,7 @@ function Wrapped() {
                   countries: countriesThisYear.size,
                   hours: hoursLive,
                   ticketSpend: moneySpent,
+                  ticketCurrency: spend.currency,
                   topVenue: topVenue?.name,
                   topVenueCount: topVenue?.count,
                   topCity: topCity?.name,
@@ -391,6 +395,7 @@ function Wrapped() {
                   countries: countriesThisYear.size,
                   hoursLive,
                   ticketSpend: moneySpent,
+                  ticketCurrency: spend.currency,
                   avgRating: Number(avgRating.toFixed(2)),
                 },
                 highlights: {

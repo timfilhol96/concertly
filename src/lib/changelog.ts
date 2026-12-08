@@ -13,6 +13,16 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Prices in any currency",
+    items: [
+      "A ticket price has a currency. It starts as the currency of the show's country, and you can pick another.",
+      "Each show's ticket shows its price in the currency you paid.",
+      "Spend and Wrapped add everything up in the currency most of your tickets are in, converting the rest at today's rates.",
+      "CSV export and import include each price's currency.",
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Compare, tidied up",
     items: [
       "Compare shows one genre list: each genre once, with everyone's bar side by side, and genres you share marked.",
