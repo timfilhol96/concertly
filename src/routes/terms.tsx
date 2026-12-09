@@ -44,7 +44,7 @@ function TermsPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>You must provide accurate sign-up information and keep your credentials secure.</li>
           <li>You are responsible for all activity that happens under your account.</li>
-          <li>You may delete your account at any time by contacting us.</li>
+          <li>You may delete your account at any time from your profile.</li>
         </ul>
       </Section>
 

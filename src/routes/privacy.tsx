@@ -128,7 +128,11 @@ function PrivacyPage() {
           <Link to="/profile" className="text-brand underline">
             your profile
           </Link>{" "}
-          at any time. To request full account deletion, contact us via the channel on the homepage.
+          at any time. To delete your whole account and everything in it, use{" "}
+          <Link to="/profile" hash="delete-account" className="text-brand underline">
+            Delete your account
+          </Link>{" "}
+          at the bottom of your profile. It takes effect straight away.
         </p>
       </Section>
 

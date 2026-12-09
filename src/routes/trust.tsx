@@ -103,7 +103,10 @@ function TrustPage() {
           Removing a friendship immediately revokes the other person's read access to your concert history.
         </p>
         <p className="mt-3 text-muted-foreground">
-          To request full account deletion, contact us at the address below.
+          To delete your whole account, use{" "}
+          <Link to="/profile" hash="delete-account" className="text-brand underline">Delete your account</Link>{" "}
+          on your profile. Your shows, photos, friendships, Spotify link and shared Wrapped cards are removed
+          straight away.
         </p>
       </Section>
 

@@ -35,6 +35,39 @@ export type Database = {
         }
         Relationships: []
       }
+      artist_wishlist: {
+        Row: {
+          artist: string
+          artist_image_url: string | null
+          artist_key: string
+          created_at: string
+          genre: string | null
+          id: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          artist: string
+          artist_image_url?: string | null
+          artist_key: string
+          created_at?: string
+          genre?: string | null
+          id?: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          artist?: string
+          artist_image_url?: string | null
+          artist_key?: string
+          created_at?: string
+          genre?: string | null
+          id?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       artist_origins: {
         Row: {
           artist_key: string

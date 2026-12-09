@@ -29,6 +29,7 @@ import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedShowsRouteImport } from './routes/_authenticated/shows'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
+import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
 import { Route as AuthenticatedWrappedRouteImport } from './routes/_authenticated/wrapped'
 import { Route as BlogBestConcertTrackersRouteImport } from './routes/blog/best-concert-trackers'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
@@ -137,6 +138,11 @@ const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWrappedRoute = AuthenticatedWrappedRouteImport.update({
   id: '/wrapped',
   path: '/wrapped',
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/shows': typeof AuthenticatedShowsRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/wishlist': typeof AuthenticatedWishlistRoute
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/shows': typeof AuthenticatedShowsRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/wishlist': typeof AuthenticatedWishlistRoute
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -252,6 +260,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/shows': typeof AuthenticatedShowsRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
+  '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
   '/_authenticated/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/shows'
     | '/stats'
+    | '/wishlist'
     | '/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/shows'
     | '/stats'
+    | '/wishlist'
     | '/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/shows'
     | '/_authenticated/stats'
+    | '/_authenticated/wishlist'
     | '/_authenticated/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
@@ -509,6 +521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStatsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/wishlist': {
+      id: '/_authenticated/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof AuthenticatedWishlistRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/wrapped': {
       id: '/_authenticated/wrapped'
       path: '/wrapped'
@@ -570,6 +589,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedShowsRoute: typeof AuthenticatedShowsRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
+  AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
   AuthenticatedWrappedRoute: typeof AuthenticatedWrappedRoute
   AuthenticatedFriendIdRoute: typeof AuthenticatedFriendIdRoute
   AuthenticatedShowIdRoute: typeof AuthenticatedShowIdRoute
@@ -584,6 +604,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedShowsRoute: AuthenticatedShowsRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
+  AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
   AuthenticatedWrappedRoute: AuthenticatedWrappedRoute,
   AuthenticatedFriendIdRoute: AuthenticatedFriendIdRoute,
   AuthenticatedShowIdRoute: AuthenticatedShowIdRoute,
