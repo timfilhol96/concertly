@@ -53,9 +53,9 @@ import { nameKey, samePlace } from "@/lib/music-match";
 import { useArtistSearch } from "@/hooks/use-artist-search";
 import { ArtistAutocomplete } from "@/components/artist-autocomplete";
 import { ratingColor, ratingScaleGradient } from "@/lib/rating-color";
-import { festivalNames, nearbyFestival } from "@/lib/festivals";
+import { addToFestivalDraft, festivalNames, nearbyFestival } from "@/lib/festivals";
 
-type Search = { id?: string; festival?: string };
+type Search = { id?: string; festival?: string; pick?: boolean };
 
 export const Route = createFileRoute("/_authenticated/add")({
   head: () => ({
@@ -73,6 +73,8 @@ export const Route = createFileRoute("/_authenticated/add")({
     // "Add a set" on a festival page: the new show starts in that festival.
     festival:
       typeof s.festival === "string" && s.festival.trim() ? s.festival.slice(0, 120) : undefined,
+    // Opened from Log a festival: after saving, go back there with it ticked.
+    pick: s.pick === true || s.pick === "true" ? true : undefined,
   }),
   component: AddShow,
 });
@@ -84,7 +86,7 @@ function AddShow() {
   // Leaving the form (cancel, back, or after an edit) returns to the page it
   // was opened from, at the same scroll position; opened directly, the diary.
   const leave = () => (canGoBack ? router.history.back() : nav({ to: "/diary", replace: true }));
-  const { id, festival: festivalParam } = Route.useSearch();
+  const { id, festival: festivalParam, pick } = Route.useSearch();
   const { data: concerts } = useConcerts();
   // The full row (with setlists): the shared list query leaves them out.
   const { data: existingRow, isLoading: existingLoading } = useConcertDetail(id);
@@ -468,6 +470,12 @@ function AddShow() {
         toast.success("Show updated");
       } else {
         const row = await add.mutateAsync(payload);
+        if (pick) {
+          addToFestivalDraft(row.id);
+          toast.success(`Logged ${row.artist}`);
+          leave();
+          return;
+        }
         toast.success("Added to your diary", {
           description: "Add photos or videos here whenever you like.",
         });

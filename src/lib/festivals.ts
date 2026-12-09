@@ -330,3 +330,53 @@ export function formatDateRange(start: string, end: string): string {
   if (s.getFullYear() === e.getFullYear()) return `${dm(s)} – ${dm(e)} ${y}`;
   return `${dm(s)} ${s.getFullYear()} – ${dm(e)} ${y}`;
 }
+
+// ---------- Log a festival: a draft that survives "Add an artist" ----------
+
+/**
+ * The festival picker's name and ticked shows, kept in this tab while the
+ * person goes to log an artist, so coming back (saved or not) reopens the
+ * picker as they left it, with the new show ticked.
+ */
+export type FestivalDraft = {
+  /** The page the picker was opened on. */
+  path: string;
+  name: string;
+  picked: string[];
+  /** Set when leaving for Add an artist; the page reopens the picker. */
+  returning: boolean;
+};
+
+const DRAFT_KEY = "concertly:festival-draft";
+
+export function readFestivalDraft(): FestivalDraft | null {
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    if (!d || typeof d.path !== "string" || !Array.isArray(d.picked)) return null;
+    return {
+      path: d.path,
+      name: typeof d.name === "string" ? d.name : "",
+      picked: d.picked.filter((x: unknown): x is string => typeof x === "string"),
+      returning: !!d.returning,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeFestivalDraft(d: FestivalDraft | null) {
+  try {
+    if (d) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Private mode: the picker just starts fresh.
+  }
+}
+
+/** After logging a show from the picker: tick it for when the picker reopens. */
+export function addToFestivalDraft(id: string) {
+  const d = readFestivalDraft();
+  if (d?.returning && !d.picked.includes(id))
+    writeFestivalDraft({ ...d, picked: [...d.picked, id] });
+}

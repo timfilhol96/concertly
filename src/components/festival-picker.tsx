@@ -12,7 +12,13 @@ import {
 import { TicketFrame } from "@/components/ticket";
 import { ctaClass } from "@/components/cta";
 import { attendedOnly, cleanFestival, useSetFestival, type Concert } from "@/lib/concerts";
-import { festivalSlug, festivalNames, formatDateRange } from "@/lib/festivals";
+import {
+  festivalNames,
+  festivalSlug,
+  formatDateRange,
+  readFestivalDraft,
+  writeFestivalDraft,
+} from "@/lib/festivals";
 import { nameKey } from "@/lib/music-match";
 import { cn, plural } from "@/lib/utils";
 
@@ -44,12 +50,22 @@ export function FestivalPicker({
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  // Fresh form each time it opens.
+  // Fresh form each time it opens, unless coming back from Add an artist:
+  // then the name and ticks as they were left (plus the show just logged).
   useEffect(() => {
     if (!open) return;
-    setName(initial?.name ?? "");
+    const draft = readFestivalDraft();
+    const path = window.location.pathname;
     setQ("");
-    setPicked(new Set());
+    if (draft?.returning && draft.path === path) {
+      setName(initial?.name ?? draft.name);
+      setPicked(new Set(draft.picked));
+      writeFestivalDraft({ ...draft, returning: false });
+    } else {
+      setName(initial?.name ?? "");
+      setPicked(new Set());
+      writeFestivalDraft(null);
+    }
   }, [open, initial]);
 
   const names = useMemo(() => festivalNames(concerts), [concerts]);
@@ -133,6 +149,7 @@ export function FestivalPicker({
     try {
       await setFestival.mutateAsync({ ids, festival });
       toast.success(`Grouped ${plural(ids.length, "artist")} under ${festival}`);
+      writeFestivalDraft(null);
       onOpenChange(false);
       if (first)
         nav({
@@ -150,22 +167,25 @@ export function FestivalPicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* On phones the whole ticket scrolls inside the screen, so the Group
-          button is always reachable; from md up the show list scrolls. */}
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-lg gap-0 overflow-y-auto overscroll-contain border-0 bg-transparent p-0 shadow-none sm:rounded-2xl [&>button:last-child]:hidden">
+      {/* A column that never outgrows the screen (svh: the height with the
+          browser's bars showing): name and search on top, the Group button
+          pinned at the bottom, and only the list of shows scrolls between. */}
+      <DialogContent className="flex max-h-[88svh] max-w-lg flex-col gap-0 border-0 bg-transparent p-0 shadow-none sm:rounded-2xl [&>button:last-child]:hidden">
         <TicketFrame
           label={initial ? "Add logged shows" : "Log a festival"}
           meta={picked.size ? `${picked.size} picked` : undefined}
+          className="flex min-h-0 flex-1 flex-col"
+          bodyClassName="flex min-h-0 flex-1 flex-col p-5 sm:p-6"
         >
           <DialogTitle className="font-display text-xl font-semibold leading-tight">
             {initial ? `More shows at ${initial.name}` : "Which festival?"}
           </DialogTitle>
-          <DialogDescription className="mt-1 text-sm text-muted-foreground">
+          <DialogDescription className="mt-1 hidden text-sm text-muted-foreground sm:block">
             Name it, then tick the shows you logged there. Its dates come from the shows you pick.
             Not logged yet? Add the artist instead.
           </DialogDescription>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex-none space-y-3">
             {!initial && (
               <>
                 <input
@@ -196,7 +216,7 @@ export function FestivalPicker({
             </div>
           </div>
 
-          <div className="mt-4 md:max-h-[42vh] md:overflow-y-auto md:pr-1">
+          <div className="-mx-1 mt-4 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain px-1 [-webkit-overflow-scrolling:touch]">
             {candidates.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
                 {searching
@@ -287,11 +307,18 @@ export function FestivalPicker({
             )}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
+          <div className="mt-4 flex flex-none flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
             <Link
               to="/add"
-              search={festival ? { festival } : {}}
-              onClick={() => onOpenChange(false)}
+              search={festival ? { festival, pick: true } : { pick: true }}
+              onClick={() =>
+                writeFestivalDraft({
+                  path: window.location.pathname,
+                  name,
+                  picked: [...picked],
+                  returning: true,
+                })
+              }
               className={ctaClass({ variant: "surface", size: "md" })}
             >
               <Plus className="h-3.5 w-3.5" /> Add an artist

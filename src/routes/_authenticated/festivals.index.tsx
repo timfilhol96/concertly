@@ -17,6 +17,7 @@ import {
   festivalSummary,
   formatDateRange,
   readDismissed,
+  readFestivalDraft,
   writeDismissed,
   type FestivalEdition,
   type FestivalSuggestion,
@@ -63,6 +64,11 @@ function Festivals() {
   }, [editions]);
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Back from Add an artist: reopen Log a festival where it was left.
+  useEffect(() => {
+    const d = readFestivalDraft();
+    if (d?.returning && d.path === window.location.pathname) setPickerOpen(true);
+  }, []);
 
   function dismiss(id: string) {
     const next = new Set(dismissed ?? []);

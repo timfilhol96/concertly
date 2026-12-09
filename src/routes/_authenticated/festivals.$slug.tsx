@@ -5,7 +5,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Crown, ListChecks, Pencil, Plus, Tent } from "lucide-react";
 import { toast } from "sonner";
 import { RatingBadge } from "@/components/rating-badge";
@@ -19,6 +19,7 @@ import {
   findEdition,
   formatDateRange,
   otherEditions,
+  readFestivalDraft,
 } from "@/lib/festivals";
 import { cn, plural } from "@/lib/utils";
 
@@ -50,6 +51,11 @@ function FestivalPage() {
   const setFestival = useSetFestival();
   const [renaming, setRenaming] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Back from Add an artist: reopen the picker where it was left.
+  useEffect(() => {
+    const d = readFestivalDraft();
+    if (d?.returning && d.path === window.location.pathname) setPickerOpen(true);
+  }, []);
   const pickerInitial = useMemo(
     () => (e ? { name: e.name, start: e.start, end: e.end } : undefined),
     [e],
