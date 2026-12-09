@@ -33,6 +33,8 @@ export type WrappedSharePayload = {
   topVenues?: Array<{ name: string; count: number; country?: string | null }>;
   longestHours?: number;
   shortestShow?: { artist: string; hours: number };
+  /** Wrapped colour theme id. The gradient column only accepts the original five themes. */
+  theme?: string;
 };
 
 export type WrappedShare = {
