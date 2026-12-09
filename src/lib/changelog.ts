@@ -12,6 +12,14 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-09",
+    title: "Sharing your Wrapped works again",
+    items: [
+      "Copy link, WhatsApp and Instagram on Wrapped make a share link again, whichever colour your card is.",
+      "The shared page keeps your card's colour, and sharing the same card twice reuses one link.",
+    ],
+  },
+  {
     date: "2026-12-08",
     title: "Prices in any currency",
     items: [

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Download, Instagram, Link as LinkIcon, MessageCircle, Share2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -86,6 +86,9 @@ function Wrapped() {
   const { data: concerts = [], isLoading } = useConcerts();
   const [gradientId, setGradientId] = useState<GradientId>("ticket");
   const gradient = GRADIENTS.find((g) => g.id === gradientId) ?? GRADIENTS[0];
+  // Set while rendering the Share menu: creates the link as soon as the menu opens,
+  // so the clicks below can open WhatsApp / Instagram without losing the tap.
+  const prefetchShare = useRef<() => void>(() => {});
 
   const yearConcerts = useMemo(
     () => concerts.filter((c) => new Date(c.date).getFullYear() === YEAR),
@@ -229,7 +232,7 @@ function Wrapped() {
           }
         />
         <div className="flex flex-wrap items-center gap-2">
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={(open) => open && prefetchShare.current()}>
             <DropdownMenuTrigger className={ctaClass({ size: "sm" })}>
               <Share2 className="h-3.5 w-3.5" /> Share
             </DropdownMenuTrigger>
@@ -314,6 +317,7 @@ function Wrapped() {
                   const id = await createWrappedShare(sharePayload, gradientId);
                   return `${origin}/w?id=${id}&card=1`;
                 };
+                prefetchShare.current = () => void getShareUrl().catch(() => {});
                 return (
                   <>
                     <DropdownMenuItem
@@ -344,13 +348,14 @@ function Wrapped() {
                           return;
                         }
                         const ok = await copyText(`${text} ${shareUrl}`);
-                        if (ok) toast.success("Copied, paste into your Instagram story or DM");
-                        else
-                          toast.message("Copy this link", {
+                        if (ok) {
+                          toast.success("Copied, paste into your Instagram story or DM");
+                          window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+                        } else
+                          toast.message("Copy this link, then paste it on Instagram", {
                             description: shareUrl,
                             duration: 15000,
                           });
-                        window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
                       }}
                     >
                       <Instagram className="mr-2 h-4 w-4 text-pink-500" /> Instagram

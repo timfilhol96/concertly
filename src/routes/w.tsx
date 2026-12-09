@@ -64,7 +64,7 @@ function SharedWrapped() {
   const { d, g, card } = Route.useSearch();
   const share = Route.useLoaderData();
   const p: SharePayload | null = share?.payload ?? decode(d);
-  const gradient = getWrappedTheme(share?.gradient ?? g);
+  const gradient = getWrappedTheme(share?.payload?.theme ?? share?.gradient ?? g);
   const cardOnly = String(card) === "1" || String(card) === "true";
 
   if (!p) {
