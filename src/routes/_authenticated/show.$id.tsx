@@ -50,6 +50,7 @@ import { SpotifyAccessNote } from "@/components/spotify-access-note";
 import { SPOTIFY_ACCESS_EMAIL } from "@/lib/site";
 import { RatingBadge } from "@/components/rating-badge";
 import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
+import { ArtistCountry } from "@/components/artist-country-picker";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
@@ -77,9 +78,10 @@ function ShowDetail() {
   const { data: detail, isLoading: detailLoading } = useConcertDetail(id);
   const setlist = detail?.setlist ?? [];
   const openerSetlists = detail?.openerSetlists ?? [];
-  const { originOf } = useArtistOrigins(
+  const { originOf, isOverride } = useArtistOrigins(
     concert ? [concert.artist] : [],
     concert?.genre ? { [concert.artist]: concert.genre } : undefined,
+    concert?.artistImageUrl ? { [concert.artist]: concert.artistImageUrl } : undefined,
   );
   const origin = concert ? originOf(concert.artist) : null;
 
@@ -217,14 +219,11 @@ function ShowDetail() {
               <Fact
                 label="Artist from"
                 value={
-                  origin ? (
-                    <span title={countryName(origin)}>
-                      <span aria-hidden="true">{flagEmoji(origin)}</span>{" "}
-                      {countryName(origin, true)}
-                    </span>
-                  ) : (
-                    "–"
-                  )
+                  <ArtistCountry
+                    artist={concert.artist}
+                    code={origin}
+                    isOverride={isOverride(concert.artist)}
+                  />
                 }
               />
               <Fact

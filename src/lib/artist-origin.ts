@@ -1,14 +1,17 @@
 // Client side of artist origins: which country each artist comes from.
 // Answers are kept in localStorage so they're instant on the next visit, and
 // artists not known yet are looked up a few at a time (MusicBrainz is slow).
+// A country the person set themselves (artist_origin_overrides) always wins.
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { getArtistOrigins } from "@/lib/artist-origin.functions";
 import { nameKey } from "@/lib/music-match";
 
-// v2: answers from before the Wikidata fallback and genre matching are dropped.
-const STORE_KEY = "concertly-artist-origins-v2";
+// v3: answers from before the Spotify-ID matching are dropped.
+const STORE_KEY = "concertly-artist-origins-v3";
+const OVERRIDES_KEY = ["artist-origin-overrides"] as const;
 
 type Origins = Record<string, string | null>;
 
@@ -30,8 +33,68 @@ function saveStore(o: Origins) {
   }
 }
 
-/** Country codes for these artists, filled in as they're looked up. */
-export function useArtistOrigins(artists: string[], genres?: Record<string, string>) {
+/** Countries this person set themselves: nameKey(artist) -> code. */
+export function useOriginOverrides() {
+  return useQuery({
+    queryKey: OVERRIDES_KEY,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Record<string, string>> => {
+      const { data, error } = await supabase
+        .from("artist_origin_overrides")
+        .select("artist_key, country_code");
+      // Table missing or offline: no overrides, the lookups still show.
+      if (error) return {};
+      return Object.fromEntries((data ?? []).map((r) => [r.artist_key, r.country_code]));
+    },
+  });
+}
+
+/** Set (code) or clear (null) the country this person gives an artist. */
+export function useSetArtistOrigin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ artist, code }: { artist: string; code: string | null }) => {
+      const key = nameKey(artist);
+      if (!key) return;
+      if (code) {
+        const { error } = await supabase
+          .from("artist_origin_overrides")
+          .upsert(
+            { artist_key: key, country_code: code, updated_at: new Date().toISOString() },
+            { onConflict: "user_id,artist_key" },
+          );
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("artist_origin_overrides")
+          .delete()
+          .eq("artist_key", key);
+        if (error) throw error;
+      }
+    },
+    onMutate: ({ artist, code }) => {
+      const key = nameKey(artist);
+      qc.setQueryData<Record<string, string>>(OVERRIDES_KEY, (old) => {
+        const next = { ...(old ?? {}) };
+        if (code) next[key] = code;
+        else delete next[key];
+        return next;
+      });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: OVERRIDES_KEY }),
+  });
+}
+
+/**
+ * Country codes for these artists, filled in as they're looked up.
+ * images (artist -> the show's Spotify photo) lets the lookup find the exact
+ * artist instead of a namesake.
+ */
+export function useArtistOrigins(
+  artists: string[],
+  genres?: Record<string, string>,
+  images?: Record<string, string>,
+) {
   const names = useMemo(() => {
     const seen = new Map<string, string>();
     for (const a of artists) {
@@ -51,8 +114,14 @@ export function useArtistOrigins(artists: string[], genres?: Record<string, stri
       const unknown = names.filter((n) => !(nameKey(n) in known));
       if (unknown.length === 0) return { origins: known, pending: 0, stalled: false };
       const hints: Record<string, string> = {};
-      for (const n of unknown) if (genres?.[n]) hints[n] = genres[n];
-      const res = await getArtistOrigins({ data: { artists: unknown, genres: hints } });
+      const photos: Record<string, string> = {};
+      for (const n of unknown) {
+        if (genres?.[n]) hints[n] = genres[n];
+        if (images?.[n]) photos[n] = images[n];
+      }
+      const res = await getArtistOrigins({
+        data: { artists: unknown, genres: hints, images: photos },
+      });
       Object.assign(known, res.origins);
       saveStore(known);
       return { origins: known, pending: res.pending, stalled: res.pending === unknown.length };
@@ -66,13 +135,32 @@ export function useArtistOrigins(artists: string[], genres?: Record<string, stri
     },
   });
 
+  const { data: overrides = {} } = useOriginOverrides();
   const origins = q.data?.origins ?? {};
   return {
     origins,
     pending: q.data?.pending ?? 0,
     loading: q.isLoading,
-    originOf: (artist: string): string | null => origins[nameKey(artist)] ?? null,
+    originOf: (artist: string): string | null => {
+      const k = nameKey(artist);
+      return overrides[k] ?? origins[k] ?? null;
+    },
+    /** True when this person set the country themselves. */
+    isOverride: (artist: string): boolean => nameKey(artist) in overrides,
   };
+}
+
+let allCountries: Array<{ code: string; name: string }> | null = null;
+/** Every country with a flag, sorted by name, for pickers. */
+export function countryOptions(): Array<{ code: string; name: string }> {
+  if (!allCountries) {
+    countryCode("x"); // builds nameToCode
+    allCountries = [...new Set(nameToCode?.values() ?? [])]
+      .filter((c) => !/^(EU|EZ|UN|QO|XA|XB|ZZ)$/.test(c))
+      .map((code) => ({ code, name: countryName(code) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return allCountries;
 }
 
 /** "GB" -> "🇬🇧" */
