@@ -405,6 +405,24 @@ export const lookupArtistImageFn = createServerFn({ method: "POST" })
     return { url: image };
   });
 
+const ArtistDetailsInput = z.object({
+  artists: z.array(z.string().min(1).max(200)).min(1).max(8),
+});
+
+// Picture and genre for a few artists at once, for shows saved without them
+// (CSV imports). Served from the artist cache when possible.
+export const lookupArtistDetailsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ArtistDetailsInput.parse(input))
+  .handler(
+    async ({ data }): Promise<{ artist: string; image: string | null; genre: string | null }[]> => {
+      const { lookupArtistByName } = await import("./spotify-catalog.server");
+      return Promise.all(
+        data.artists.map(async (artist) => ({ artist, ...(await lookupArtistByName(artist)) })),
+      );
+    },
+  );
+
 const ArtistByIdInput = z.object({ id: z.string().min(1).max(64) });
 
 // Image and genre for an artist picked in the autocomplete, when the search
