@@ -625,22 +625,21 @@ function FestivalsSection({
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div className="grid grid-cols-2 gap-3 self-start">
             <StatTile label="Festivals" value={String(summary.editions)} />
-            <StatTile
-              label="Festival sets"
-              value={String(summary.sets)}
-              sub={plural(summary.artists, "artist")}
-            />
+            <StatTile label="Artists seen" value={String(summary.artists)} />
           </div>
           <ul className="space-y-3">
             {top.map((e) => {
               const label = (
-                <span className="truncate">
-                  {e.name} <span className="text-muted-foreground">{e.year}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {e.country && <CountryFlag name={e.country} className="w-auto text-xl" />}
+                  <span className="truncate">
+                    {e.name} <span className="text-muted-foreground">{e.year}</span>
+                  </span>
                 </span>
               );
               return (
                 <li key={e.slug}>
-                  <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
                     {linkable ? (
                       <Link
                         to="/festivals/$slug"
@@ -652,9 +651,7 @@ function FestivalsSection({
                     ) : (
                       <span className="flex min-w-0">{label}</span>
                     )}
-                    <span className="flex-none font-mono text-xs text-muted-foreground">
-                      {plural(e.attended.length, "set")}
-                    </span>
+                    <ArtistFaces sets={e.attended} label={plural(e.attended.length, "set")} />
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                     <div
@@ -672,6 +669,55 @@ function FestivalsSection({
         </div>
       </ChartCard>
     </div>
+  );
+}
+
+// The artists of a festival as overlapping circles, most loved first; past
+// six, a "+N" circle. Artists without a photo get their initials.
+function ArtistFaces({ sets, label }: { sets: Concert[]; label: string }) {
+  const seen = new Set<string>();
+  const artists = [...sets]
+    .sort((a, b) => b.rating - a.rating)
+    .filter((s) => {
+      const k = s.artist.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  const shown = artists.slice(0, 6);
+  const more = artists.length - shown.length;
+  const circle =
+    "grid h-7 w-7 flex-none place-items-center overflow-hidden rounded-full border-2 border-background bg-surface-3 text-[10px] font-semibold text-muted-foreground";
+  return (
+    <span className="flex flex-none -space-x-2" aria-label={label} title={label}>
+      {shown.map((s) =>
+        s.artistImageUrl ? (
+          <img
+            key={s.id}
+            src={s.artistImageUrl}
+            alt=""
+            title={s.artist}
+            loading="lazy"
+            className={circle + " object-cover"}
+          />
+        ) : (
+          <span key={s.id} className={circle} title={s.artist} aria-hidden="true">
+            {s.artist
+              .split(/\s+/)
+              .map((w) => w[0])
+              .filter(Boolean)
+              .slice(0, 2)
+              .join("")
+              .toUpperCase()}
+          </span>
+        ),
+      )}
+      {more > 0 && (
+        <span className={circle} aria-hidden="true">
+          +{more}
+        </span>
+      )}
+    </span>
   );
 }
 

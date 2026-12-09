@@ -7,6 +7,8 @@ import { EmptyTicket, TicketFrame } from "@/components/ticket";
 import { RatingBadge } from "@/components/rating-badge";
 import { StatTile } from "@/components/stat-tile";
 import { ctaClass } from "@/components/cta";
+import { CountryFlag } from "@/components/country-flag";
+import { countryCode } from "@/lib/artist-origin";
 import { useConcerts, useSetFestival, type Concert } from "@/lib/concerts";
 import {
   festivalEditions,
@@ -106,11 +108,7 @@ function Festivals() {
                     : undefined
                 }
               />
-              <StatTile
-                label="Sets seen"
-                value={String(summary.sets)}
-                sub={plural(summary.artists, "artist")}
-              />
+              <StatTile label="Artists seen" value={String(summary.artists)} />
               <StatTile
                 label="Most visited"
                 value={summary.mostVisited ? `${summary.mostVisited.years}×` : "–"}
@@ -207,7 +205,11 @@ function EditionRow({ e }: { e: FestivalEdition }) {
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex items-center gap-2 truncate font-display text-base font-semibold md:text-lg">
-            <Tent className="h-4 w-4 flex-none text-brand" aria-hidden="true" />
+            {e.country && countryCode(e.country) ? (
+              <CountryFlag name={e.country} className="w-auto flex-none text-lg" />
+            ) : (
+              <Tent className="h-4 w-4 flex-none text-brand" aria-hidden="true" />
+            )}
             <span className="truncate">{e.name}</span>
             {e.upcoming && (
               <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-foreground">
