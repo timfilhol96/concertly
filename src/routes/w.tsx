@@ -125,6 +125,17 @@ function SharedWrapped() {
       />
 
 
+      {cardOnly && (
+        <div className="mt-6 flex w-full max-w-3xl flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
+          <p className="text-sm text-muted-foreground">
+            Made with Concertly: log every show you go to and get your own Wrapped.
+          </p>
+          <Link to="/" className={ctaClass({ size: "md" }, "shrink-0")}>
+            Try Concertly
+          </Link>
+        </div>
+      )}
+
       {cardOnly ? null : (
         <>
           {hasOnes && (
