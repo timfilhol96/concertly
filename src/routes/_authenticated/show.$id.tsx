@@ -1,4 +1,10 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  createFileRoute,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -70,6 +76,8 @@ export const Route = createFileRoute("/_authenticated/show/$id")({
 function ShowDetail() {
   const { id } = Route.useParams();
   const nav = useNavigate();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const { data: concerts, isLoading } = useConcerts();
   const del = useDeleteConcert();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -168,12 +176,24 @@ function ShowDetail() {
 
   return (
     <main className="mx-auto max-w-[1080px] px-6 py-8 md:py-12">
-      <Link
-        to="/diary"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Diary
-      </Link>
+      {canGoBack ? (
+        // Back through history, so the diary (or wherever the show was
+        // opened from) comes back scrolled to where it was left.
+        <button
+          type="button"
+          onClick={() => router.history.back()}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+        </button>
+      ) : (
+        <Link
+          to="/diary"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Diary
+        </Link>
+      )}
 
       <header className="mt-6">
         <div
@@ -228,7 +248,11 @@ function ShowDetail() {
               />
               <Fact
                 label="Price"
-                value={concert.ticketPrice != null ? formatPrice(concert.ticketPrice, priceCurrency(concert)) : "–"}
+                value={
+                  concert.ticketPrice != null
+                    ? formatPrice(concert.ticketPrice, priceCurrency(concert))
+                    : "–"
+                }
               />
               <Fact
                 label="Seen them"

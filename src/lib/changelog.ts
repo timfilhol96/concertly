@@ -15,6 +15,14 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Fixes",
+    items: [
+      "Back on a show now returns you to where you were in your diary (or wherever you opened it from), instead of the top.",
+      "Artist suggestions on the Wishlist are no longer hidden behind the Add ticket.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "A wishlist for artists",
     items: [
       "The new Wishlist tab keeps the artists you want to see live, no particular show needed. Add a note to remember why.",
