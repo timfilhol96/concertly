@@ -1,6 +1,9 @@
 import { formatDuration, plural } from "@/lib/utils";
 import type { WrappedTheme } from "@/lib/wrapped-themes";
 import { ratingColor } from "@/lib/rating-color";
+import { SITE_URL } from "@/lib/site";
+
+const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
 const COUNTRY_FLAGS: Record<string, string> = {
   "United States": "🇺🇸",
@@ -247,7 +250,13 @@ export function WrappedStatCard({
               background: `repeating-linear-gradient(90deg, ${ink} 0 2px, transparent 2px 4px, ${ink} 4px 7px, transparent 7px 9px, ${ink} 9px 10px, transparent 10px 13px)`,
             }}
           />
-          <span className="text-lg font-bold">concertly.app</span>
+          <a
+            href={`${SITE_URL}/`}
+            className="text-right leading-tight underline decoration-2 underline-offset-4 hover:opacity-80 md:text-center"
+          >
+            <span className="block text-base">Get your own at</span>
+            <span className="block text-sm font-bold break-all">{SITE_HOST}</span>
+          </a>
         </div>
       </div>
     </section>
