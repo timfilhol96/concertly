@@ -1,3 +1,4 @@
+import { venueLabel } from "@/lib/concerts";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { Concert } from "@/lib/concerts";
@@ -68,7 +69,7 @@ export function Memories({ concerts, className }: { concerts: Concert[]; classNa
                   <span className="font-hand text-lg leading-tight">{when}</span>
                   <span className="truncate font-display text-base font-semibold">{c.artist}</span>
                   <span className="truncate text-xs opacity-75">
-                    {[c.venue, c.city].filter(Boolean).join(" · ")}
+                    {[venueLabel(c), c.city].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {c.rating > 0 && <RatingBadge rating={c.rating} />}

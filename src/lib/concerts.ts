@@ -226,6 +226,14 @@ export function isSupportNote(notes: string | null | undefined): boolean {
   return /^support act for [^\n]+$/i.test((notes ?? "").trim());
 }
 
+/**
+ * Where a show happened, as shown to people: the festival's name for a
+ * festival set ("Rock en Seine"), otherwise the venue.
+ */
+export function venueLabel(c: { venue: string; festival?: string | null }): string {
+  return c.festival?.trim() || c.venue;
+}
+
 /** Trimmed and capped like the column's check; blank means no festival. */
 export function cleanFestival(v: string | null | undefined): string | null {
   const t = (v ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -515,6 +523,8 @@ export function getStats(list: Concert[]) {
 
 export function rankBy(list: Concert[], key: NameField, limit = 5): RankedItem[] {
   list = attendedOnly(list);
+  // A festival counts as the place it happened, not the field it was in.
+  if (key === "venue") list = list.map((c) => (c.festival ? { ...c, venue: venueLabel(c) } : c));
   const nameOf = canonicalizer(list, key);
   const counts = new Map<string, number>();
   for (const c of list) {

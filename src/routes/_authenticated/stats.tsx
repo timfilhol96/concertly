@@ -18,6 +18,7 @@ import {
   showsByYear,
   uniqueShows,
   useConcerts,
+  venueLabel,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay, spendStats } from "@/lib/badges";
 import { ArrowUpRight, ChevronDown, Ticket } from "lucide-react";
@@ -150,7 +151,11 @@ function Insights() {
   const countryOf = (field: "city" | "venue", name: string) =>
     mostCommon(
       showsInYear
-        .filter((c) => (c[field] ?? "").trim().toLowerCase() === name.trim().toLowerCase())
+        .filter(
+          (c) =>
+            (field === "venue" ? venueLabel(c) : (c[field] ?? "")).trim().toLowerCase() ===
+            name.trim().toLowerCase(),
+        )
         .map((c) => c.country ?? ""),
     );
   const streak = monthlyStreak(shows);
@@ -1343,7 +1348,7 @@ function YearSections({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{c.artist}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {c.venue} · {formatDate(c.date, { day: "numeric", month: "short" })}
+                      {venueLabel(c)} · {formatDate(c.date, { day: "numeric", month: "short" })}
                     </span>
                   </span>
                   <RatingBadge rating={c.rating} />
@@ -1762,7 +1767,7 @@ function Highlights({
               {best.artist}
             </span>
             <span className="mt-1 block truncate text-sm opacity-80">
-              {best.venue} · {formatDate(best.date, { day: "numeric", month: "short" })}
+              {venueLabel(best)} · {formatDate(best.date, { day: "numeric", month: "short" })}
             </span>
             <span className="mt-4 inline-flex h-9 items-center rounded-full bg-[var(--grad-ink)] px-3 font-display text-lg font-semibold text-white">
               {best.rating.toFixed(1)}
@@ -2155,7 +2160,7 @@ function OnThisDay({ concerts }: { concerts: Concert[] }) {
                 </span>
                 <span className="min-w-0 truncate font-semibold">{c.artist}</span>
                 <span className="truncate text-sm text-muted-foreground">
-                  {[c.venue, c.city].filter(Boolean).join(", ")}
+                  {[venueLabel(c), c.city].filter(Boolean).join(", ")}
                 </span>
               </Link>
             </li>

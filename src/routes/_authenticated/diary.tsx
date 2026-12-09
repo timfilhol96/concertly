@@ -39,6 +39,7 @@ import {
 
 import {
   uniqueShows,
+  venueLabel,
   useConcerts,
   useUpdateSetlist,
   useDeleteConcert,
@@ -893,7 +894,7 @@ function ComingUp({
                   {c.artist}
                 </Link>
                 <span className="truncate text-xs opacity-75">
-                  {[c.venue, c.city].filter(Boolean).join(" · ")}
+                  {[venueLabel(c), c.city].filter(Boolean).join(" · ")}
                 </span>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <span className="ticket-label font-bold">{whenLabel(c)}</span>
@@ -985,19 +986,8 @@ function DiaryRow({
             <span className="font-hand text-[15px] text-foreground/85">{why}</span>
           ) : (
             <>
-              <span className="md:hidden">
-                {[date, c.festival ?? c.venue].filter(Boolean).join(" · ")}
-              </span>
-              <span className="hidden md:inline">
-                {c.festival ? (
-                  <span className="inline-flex items-center gap-1 align-middle">
-                    <Tent className="h-3 w-3 text-brand" aria-hidden="true" />
-                    {c.festival}
-                  </span>
-                ) : (
-                  (c.tour ?? "")
-                )}
-              </span>
+              <span className="md:hidden">{[date, venueLabel(c)].filter(Boolean).join(" · ")}</span>
+              <span className="hidden md:inline">{c.tour ?? ""}</span>
             </>
           )}
           {friends.length > 0 && (
@@ -1009,7 +999,14 @@ function DiaryRow({
         </span>
       </span>
       <span className="hidden truncate text-sm text-muted-foreground md:block">
-        {[c.venue, c.city].filter(Boolean).join(" · ")}
+        {c.festival ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Tent className="h-3.5 w-3.5 flex-none text-brand" aria-hidden="true" />
+            {[c.festival, c.city].filter(Boolean).join(" · ")}
+          </span>
+        ) : (
+          [c.venue, c.city].filter(Boolean).join(" · ")
+        )}
       </span>
       <span className="flex items-center justify-end gap-4 text-[13px] text-muted-foreground">
         <span

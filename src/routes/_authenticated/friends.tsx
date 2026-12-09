@@ -43,6 +43,7 @@ import {
   useAvatarUrl,
   useConcerts,
   useProfile,
+  venueLabel,
 } from "@/lib/concerts";
 import {
   coAttendanceKey,
@@ -298,7 +299,7 @@ function FriendsPage() {
                           </span>
                           <span className="block truncate text-[13px] text-muted-foreground">
                             <span className="md:hidden">{date} · </span>
-                            {[c.venue, c.city].filter(Boolean).join(" · ")}
+                            {[venueLabel(c), c.city].filter(Boolean).join(" · ")}
                           </span>
                           <span className="mt-1 flex items-center gap-1.5 md:hidden">
                             <FriendStack friends={fs} />

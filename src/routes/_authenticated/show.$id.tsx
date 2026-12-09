@@ -34,7 +34,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { useAvatarUrl, useConcertDetail, useConcerts, useDeleteConcert } from "@/lib/concerts";
+import {
+  useAvatarUrl,
+  useConcertDetail,
+  useConcerts,
+  useDeleteConcert,
+  venueLabel,
+} from "@/lib/concerts";
 import { nameKey, samePlace } from "@/lib/music-match";
 import {
   useFriendConcerts,
@@ -205,7 +211,8 @@ function ShowDetail() {
     })
     .replace(/,/g, "")
     .toUpperCase();
-  const place = [concert.venue, concert.city].filter(Boolean).join(", ");
+  // A festival set happened "at Rock en Seine": the festival is its place.
+  const place = [venueLabel(concert), concert.city].filter(Boolean).join(", ");
   // Openers with a setlist get their own block under the main setlist.
   const openersWithSetlist = new Set(openerSetlists.map((o) => o.artist.toLowerCase()));
   const bareOpeners = mergedOpeners.filter((o) => !openersWithSetlist.has(o.toLowerCase()));
@@ -258,25 +265,25 @@ function ShowDetail() {
               {concert.artist}
             </h1>
             <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
-              {[concert.tour, place].filter(Boolean).join(" · ")}
-            </p>
-            {concert.festival &&
-              (readOnly ? (
-                <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold">
-                  <Tent className="h-4 w-4" aria-hidden="true" />
-                  {concert.festival} {concert.date.slice(0, 4)}
-                </p>
-              ) : (
+              {concert.tour ? `${concert.tour} · ` : ""}
+              {concert.festival && !readOnly ? (
                 <Link
                   to="/festivals/$slug"
                   params={{ slug: editionSlugOf(concert)! }}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-current/70 px-3 py-1 text-sm font-semibold hover:bg-black/10"
+                  className="inline-flex items-center gap-1.5 underline decoration-current/40 underline-offset-4 hover:decoration-current"
                 >
-                  <Tent className="h-4 w-4" aria-hidden="true" />
-                  {concert.festival} {concert.date.slice(0, 4)}
-                  <span aria-hidden="true">→</span>
+                  <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
+                  {place}
                 </Link>
-              ))}
+              ) : (
+                <>
+                  {concert.festival && (
+                    <Tent className="mr-1.5 inline h-4 w-4 align-[-2px]" aria-hidden="true" />
+                  )}
+                  {place}
+                </>
+              )}
+            </p>
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">
               <Fact
@@ -557,7 +564,7 @@ function ShowDetail() {
                       className="flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-brand"
                     >
                       <span className="min-w-0 truncate">
-                        {[c.venue, c.city].filter(Boolean).join(", ")}
+                        {[venueLabel(c), c.city].filter(Boolean).join(", ")}
                       </span>
                       <span className="flex-none font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                         {new Date(`${c.date}T00:00:00`)

@@ -20,6 +20,7 @@ import {
   useConcerts,
   useProfile,
   type Concert,
+  venueLabel,
 } from "@/lib/concerts";
 import { copyText } from "@/lib/clipboard";
 import { cn, formatDuration, plural } from "@/lib/utils";
@@ -278,7 +279,7 @@ function Wrapped() {
                     ? {
                         artist: firstShow.artist,
                         date: firstShow.date,
-                        venue: firstShow.venue,
+                        venue: venueLabel(firstShow),
                         city: firstShow.city,
                       }
                     : undefined,
@@ -286,7 +287,7 @@ function Wrapped() {
                     ? {
                         artist: lastShow.artist,
                         date: lastShow.date,
-                        venue: lastShow.venue,
+                        venue: venueLabel(lastShow),
                         city: lastShow.city,
                       }
                     : undefined,
@@ -296,7 +297,7 @@ function Wrapped() {
                     ? {
                         artist: topRated.artist,
                         rating: topRated.rating,
-                        venue: topRated.venue,
+                        venue: venueLabel(topRated),
                         city: topRated.city,
                       }
                     : undefined,
@@ -350,7 +351,11 @@ function Wrapped() {
                         const ok = await copyText(`${text} ${shareUrl}`);
                         if (ok) {
                           toast.success("Copied, paste into your Instagram story or DM");
-                          window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+                          window.open(
+                            "https://www.instagram.com/",
+                            "_blank",
+                            "noopener,noreferrer",
+                          );
                         } else
                           toast.message("Copy this link, then paste it on Instagram", {
                             description: shareUrl,
@@ -675,7 +680,7 @@ function MilestoneStub({ label, concert }: { label: string; concert: Concert | u
           </span>
           <span className="block truncate text-[13px] text-muted-foreground">
             <span className="md:hidden">{date} · </span>
-            {[concert.venue, concert.city].filter(Boolean).join(" · ")}
+            {[venueLabel(concert), concert.city].filter(Boolean).join(" · ")}
           </span>
         </span>
         <RatingBadge rating={concert.rating} />
