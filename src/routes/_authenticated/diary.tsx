@@ -1,4 +1,10 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  createFileRoute,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -51,6 +57,7 @@ import { samePlace } from "@/lib/music-match";
 import { RatingBadge } from "@/components/rating-badge";
 import { EmptyTicket, TicketFrame } from "@/components/ticket";
 import { Memories } from "@/components/memories";
+import { YearJump, yearAnchor } from "@/components/year-jump";
 import { matchShow, searchTerms, useSetlistIndex } from "@/lib/show-search";
 
 type Search = {
@@ -103,6 +110,8 @@ type Prompt = VenuePrompt;
 
 function Shows() {
   const nav = useNavigate();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const { month, genre, year, weekday, friendId, withFriends } = Route.useSearch();
   const { data: friendData } = useFriendships();
   const friendProfile = friendId ? friendData?.profiles?.[friendId] : undefined;
@@ -419,14 +428,23 @@ function Shows() {
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 py-10 md:px-6 md:py-12">
-      {friendProfile && (
-        <Link
-          to="/friends"
-          className="mb-4 inline-block text-xs font-semibold text-muted-foreground hover:text-foreground"
-        >
-          ← Friends
-        </Link>
-      )}
+      {friendProfile &&
+        (canGoBack ? (
+          <button
+            type="button"
+            onClick={() => router.history.back()}
+            className="mb-4 inline-block text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            ← Back
+          </button>
+        ) : (
+          <Link
+            to="/friends"
+            className="mb-4 inline-block text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            ← Friends
+          </Link>
+        ))}
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div>
           <PageTitle title={pageTitle} description={summary} />
@@ -618,8 +636,14 @@ function Shows() {
         />
       ) : (
         <div className="space-y-12">
+          {sort === "date" && groups.length >= 3 && <YearJump years={groups.map((g) => g.key)} />}
           {groups.map((g) => (
-            <section key={g.key} aria-label={g.title ?? "Shows"}>
+            <section
+              key={g.key}
+              id={g.title ? yearAnchor(g.key) : undefined}
+              aria-label={g.title ?? "Shows"}
+              className="scroll-mt-32"
+            >
               {g.title && (
                 <div className="flex items-baseline justify-between gap-4 border-b border-foreground/15 pb-3">
                   <h2 className="font-display text-2xl font-semibold">{g.title}</h2>
@@ -981,13 +1005,10 @@ function DiaryRow({
     "grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 py-3 md:grid-cols-[76px_48px_minmax(0,1fr)_minmax(0,0.8fr)_7rem] md:gap-4";
   return (
     <li className="ticket-torn stub-past group flex items-center gap-1 rounded-r-xl pl-4 pr-2">
-      {readOnly ? (
-        <div className={grid}>{body}</div>
-      ) : (
-        <Link to="/show/$id" params={{ id: c.id }} className={cn(grid, "rounded-lg")}>
-          {body}
-        </Link>
-      )}
+      {/* A friend's rows open their ticket too, read-only. */}
+      <Link to="/show/$id" params={{ id: c.id }} className={cn(grid, "rounded-lg")}>
+        {body}
+      </Link>
       {!readOnly && (
         <DropdownMenu>
           <DropdownMenuTrigger

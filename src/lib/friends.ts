@@ -225,7 +225,8 @@ export function useFriendsAtShow(
       args?.venue?.toLowerCase(),
       args?.city?.toLowerCase(),
     ],
-    queryFn: async (): Promise<FriendProfile[]> => {
+    // Each friend comes with the id of their own ticket for this night.
+    queryFn: async (): Promise<(FriendProfile & { concertId: string })[]> => {
       if (!args) return [];
       const user = await getCurrentUser();
       const me = user?.id;
@@ -243,18 +244,19 @@ export function useFriendsAtShow(
 
       const { data: rows, error } = await supabase
         .from("concerts")
-        .select("user_id, venue, city")
+        .select("id, user_id, venue, city")
         .in("user_id", friendIds)
         .eq("date", args.date);
       if (error) throw error;
 
-      const matchedIds = new Set<string>();
+      const showOf = new Map<string, string>();
       for (const r of rows ?? []) {
         // Same date already; tolerate spelling differences in venue/city.
         if (samePlace(r.venue ?? "", args.venue) && samePlace(r.city ?? "", args.city)) {
-          matchedIds.add(r.user_id as string);
+          if (!showOf.has(r.user_id as string)) showOf.set(r.user_id as string, r.id);
         }
       }
+      const matchedIds = new Set(showOf.keys());
       if (matchedIds.size === 0) return [];
 
       const { data: profRows } = await supabase
@@ -262,7 +264,10 @@ export function useFriendsAtShow(
         .select("id, username, display_name, avatar_url")
         .in("id", [...matchedIds]);
 
-      return ((profRows ?? []) as ProfileRow[]).map(rowToFriendProfile);
+      return ((profRows ?? []) as ProfileRow[]).map((p) => ({
+        ...rowToFriendProfile(p),
+        concertId: showOf.get(p.id)!,
+      }));
     },
   });
 }

@@ -1,4 +1,10 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  createFileRoute,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
@@ -101,6 +107,8 @@ const CURRENT_YEAR = new Date().getFullYear();
 type YearSel = number | "all";
 
 function Insights() {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const { friendId } = Route.useSearch();
   const { data: friendData, isLoading: friendsLoading } = useFriendships();
   const friendProfile = friendId ? friendData?.profiles?.[friendId] : undefined;
@@ -214,15 +222,24 @@ function Insights() {
 
   return (
     <main className="mx-auto max-w-[1180px] px-6 py-10 md:py-14">
-      {friendProfile && (
-        <Link
-          to="/diary"
-          search={{ friendId: friendId! }}
-          className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← {friendProfile.displayName.split(" ")[0]}'s diary
-        </Link>
-      )}
+      {friendProfile &&
+        (canGoBack ? (
+          <button
+            type="button"
+            onClick={() => router.history.back()}
+            className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← Back
+          </button>
+        ) : (
+          <Link
+            to="/diary"
+            search={{ friendId: friendId! }}
+            className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← {friendProfile.displayName.split(" ")[0]}'s diary
+          </Link>
+        ))}
       <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <PageTitle title={headerTitle} description={headerSub} />
         <YearSwitch years={years} value={year} onChange={setYear} />

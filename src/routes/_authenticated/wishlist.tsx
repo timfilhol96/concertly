@@ -343,8 +343,9 @@ function WishCard({
                 <li key={s.friend.userId} className="flex items-center gap-2.5">
                   <FriendAvatar friend={s.friend} />
                   <Link
-                    to="/diary"
-                    search={{ friendId: s.friend.userId }}
+                    to="/show/$id"
+                    params={{ id: s.shows[0].id }}
+                    title={`Open ${s.friend.displayName}'s ticket`}
                     className="min-w-0 flex-1 truncate hover:underline"
                   >
                     <span className="font-semibold">

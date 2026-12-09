@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -73,6 +73,11 @@ export const Route = createFileRoute("/_authenticated/add")({
 
 function AddShow() {
   const nav = useNavigate();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  // Leaving the form (cancel, back, or after an edit) returns to the page it
+  // was opened from, at the same scroll position; opened directly, the diary.
+  const leave = () => (canGoBack ? router.history.back() : nav({ to: "/diary", replace: true }));
   const { id } = Route.useSearch();
   const { data: concerts } = useConcerts();
   // The full row (with setlists): the shared list query leaves them out.
@@ -448,10 +453,11 @@ function AddShow() {
         toast.success("Added to your diary", {
           description: "Add photos or videos here whenever you like.",
         });
-        nav({ to: "/show/$id", params: { id: row.id } });
+        // Replace the form, so Back from the new ticket skips it.
+        nav({ to: "/show/$id", params: { id: row.id }, replace: true });
         return;
       }
-      nav({ to: "/diary" });
+      leave();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save the show");
     }
@@ -496,7 +502,7 @@ function AddShow() {
     try {
       await del.mutateAsync(existing.id);
       toast.success("Show deleted");
-      nav({ to: "/diary" });
+      nav({ to: "/diary", replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete");
     }
@@ -1123,9 +1129,7 @@ function AddShow() {
         <WizardHeader
           step={step}
           onBack={() =>
-            step === "artist"
-              ? nav({ to: "/diary" })
-              : setStep(step === "details" ? "gig" : "artist")
+            step === "artist" ? leave() : setStep(step === "details" ? "gig" : "artist")
           }
         />
         {step === "artist" && (
@@ -1271,7 +1275,7 @@ function AddShow() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => nav({ to: "/diary" })}
+              onClick={leave}
               className="rounded-lg px-5 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               Cancel
@@ -1397,7 +1401,7 @@ function WizardHeader({ step, onBack }: { step: WizardStep; onBack: () => void }
           className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {n === 1 ? "Diary" : "Back"}
+          Back
         </button>
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
           Step {n} of 3
