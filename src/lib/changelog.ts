@@ -15,6 +15,30 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "A wishlist for artists",
+    items: [
+      "The new Wishlist tab keeps the artists you want to see live, no particular show needed. Add a note to remember why.",
+      "Each artist says which friends have already seen them, where, and how they rated it, and which friends want to see them too.",
+      "When you log a show of an artist on your wishlist, it turns into a wish come true, ready to tick off.",
+    ],
+  },
+  {
+    date: "2026-12-09",
+    title: "On this day, and a smarter search",
+    items: [
+      "Your diary opens with the shows you saw on this date in earlier years, or that week when nothing lines up exactly.",
+      "Diary search now finds songs from your setlists, words in your notes, openers, countries, genres, years and friends who were there. When a show matched on a song or a note, its row shows it.",
+    ],
+  },
+  {
+    date: "2026-12-09",
+    title: "Delete your account yourself",
+    items: [
+      "Delete your account from the bottom of your profile. Your shows, photos and videos, friendships, Spotify link and shared Wrapped cards go with it, straight away.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Ask for features",
     items: [
       "Got an idea for Concertly? The bottom of What's new now has a link to open an issue on GitHub and tell us what you'd like it to do.",

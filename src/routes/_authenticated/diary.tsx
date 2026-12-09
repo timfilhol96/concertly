@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   BarChart3,
@@ -50,6 +50,8 @@ import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
 import { RatingBadge } from "@/components/rating-badge";
 import { EmptyTicket, TicketFrame } from "@/components/ticket";
+import { Memories } from "@/components/memories";
+import { matchShow, searchTerms, useSetlistIndex } from "@/lib/show-search";
 
 type Search = {
   month?: string;
@@ -128,6 +130,9 @@ function Shows() {
 
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"date" | "rating">("date");
+  const deferredQ = useDeferredValue(q);
+  const terms = useMemo(() => searchTerms(deferredQ), [deferredQ]);
+  const { data: setlistIndex } = useSetlistIndex(friendId, terms.length > 0);
   const withFriendsSet = useMemo<Set<string>>(
     () => new Set((withFriends ?? []) as string[]),
     [withFriends],
@@ -152,10 +157,19 @@ function Shows() {
         .sort((a, b) => (a.date < b.date ? -1 : 1)),
     [concerts],
   );
-  const list = useMemo(() => {
-    let filtered = attendedConcerts.filter((c) =>
-      [c.artist, c.venue, c.city, c.tour ?? ""].join(" ").toLowerCase().includes(q.toLowerCase()),
-    );
+  const { list, whyById } = useMemo(() => {
+    const whyById = new Map<string, string>();
+    let filtered = attendedConcerts.filter((c) => {
+      if (terms.length === 0) return true;
+      const friends = readOnly
+        ? []
+        : (coAttendance?.byKey[coAttendanceKey(c.date, c.venue, c.city)] ?? []).flatMap((a) =>
+            [a.username, a.displayName].filter((x): x is string => !!x),
+          );
+      const hit = matchShow(c, terms, { setlist: setlistIndex?.[c.id], friends });
+      if (hit?.why) whyById.set(c.id, hit.why);
+      return !!hit;
+    });
     if (month) filtered = filtered.filter((c) => c.date.startsWith(month));
     if (year && !month) filtered = filtered.filter((c) => c.date.startsWith(year));
     if (genre) {
@@ -175,10 +189,23 @@ function Shows() {
         return true;
       });
     }
-    return filtered.sort((a, b) =>
+    const list = filtered.sort((a, b) =>
       sort === "date" ? (a.date < b.date ? 1 : -1) : b.rating - a.rating,
     );
-  }, [q, sort, attendedConcerts, month, genre, year, weekday, withFriendsSet, coAttendance]);
+    return { list, whyById };
+  }, [
+    terms,
+    setlistIndex,
+    readOnly,
+    sort,
+    attendedConcerts,
+    month,
+    genre,
+    year,
+    weekday,
+    withFriendsSet,
+    coAttendance,
+  ]);
   // Grouping clusters venue spellings, so compute the counts once per change
   // rather than on every render.
   const listCount = useMemo(() => uniqueShows(list).length, [list]);
@@ -419,7 +446,7 @@ function Shows() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Artist, venue, city"
+              placeholder="Artist, song, venue, notes"
               aria-label="Search your shows"
               className="h-9 w-full rounded-lg border border-hairline bg-transparent pl-9 pr-3 text-sm outline-none focus:border-foreground/30"
             />
@@ -521,6 +548,8 @@ function Shows() {
         </div>
       )}
 
+      {!readOnly && !filtered && !q && <Memories concerts={concerts} className="mb-12" />}
+
       {!readOnly && !filtered && upcomingConcerts.length > 0 && (
         <ComingUp
           items={upcomingConcerts}
@@ -606,6 +635,7 @@ function Shows() {
                     concert={c}
                     readOnly={readOnly}
                     showYear={!g.title}
+                    why={whyById.get(c.id)}
                     friends={
                       !readOnly && coAttendance
                         ? (coAttendance.byKey[coAttendanceKey(c.date, c.venue, c.city)] ?? [])
@@ -861,6 +891,7 @@ function DiaryRow({
   concert: c,
   readOnly,
   showYear,
+  why,
   friends,
   refreshing,
   onRefresh,
@@ -869,6 +900,8 @@ function DiaryRow({
   concert: Concert;
   readOnly: boolean;
   showYear: boolean;
+  /** What a search matched that the row doesn't print (a song, a note…). */
+  why?: string;
   friends: { userId: string; username: string | null; displayName: string }[];
   refreshing: boolean;
   onRefresh: () => void;
@@ -907,8 +940,14 @@ function DiaryRow({
           {c.artist}
         </span>
         <span className="truncate text-[13px] text-muted-foreground">
-          <span className="md:hidden">{[date, c.venue].filter(Boolean).join(" · ")}</span>
-          <span className="hidden md:inline">{c.tour ?? ""}</span>
+          {why ? (
+            <span className="font-hand text-[15px] text-foreground/85">{why}</span>
+          ) : (
+            <>
+              <span className="md:hidden">{[date, c.venue].filter(Boolean).join(" · ")}</span>
+              <span className="hidden md:inline">{c.tour ?? ""}</span>
+            </>
+          )}
           {friends.length > 0 && (
             <span className="ml-1 inline-flex items-center gap-1 align-middle">
               <Users className="h-3 w-3" aria-hidden="true" />

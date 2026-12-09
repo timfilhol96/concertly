@@ -96,6 +96,33 @@ export function onThisDay(list: Concert[], today = new Date()): Concert[] {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+export type Memories = { kind: "day" | "week"; shows: Concert[] };
+
+/**
+ * Shows from today's date in earlier years; failing that, from the week
+ * around it (three days either side). Null when there are neither.
+ */
+export function memoriesFor(list: Concert[], today = new Date()): Memories | null {
+  const exact = onThisDay(list, today);
+  if (exact.length > 0) return { kind: "day", shows: exact };
+  const yyyy = today.getFullYear();
+  const DAY = 86_400_000;
+  const week = attendedOnly(list)
+    .filter((c) => {
+      const d = new Date(`${c.date}T00:00:00`);
+      if (d.getFullYear() >= yyyy) return false;
+      // The same calendar day in the show's year, and in the years either
+      // side, so late December and early January still meet.
+      for (const y of [d.getFullYear() - 1, d.getFullYear(), d.getFullYear() + 1]) {
+        const anniversary = new Date(y, today.getMonth(), today.getDate());
+        if (Math.abs(d.getTime() - anniversary.getTime()) <= 3 * DAY) return true;
+      }
+      return false;
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  return week.length > 0 ? { kind: "week", shows: week } : null;
+}
+
 // ---------- Spend analytics ----------
 
 export type SpendStats = {
