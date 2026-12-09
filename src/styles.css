@@ -618,3 +618,15 @@ body::before {
   background: transparent;
   color: var(--muted-foreground);
 }
+
+/* iOS zooms the whole page in when a field with text under 16px gets focus,
+   and stays zoomed: dialogs then spill off the right edge and their buttons
+   under the browser's toolbar. Fields on touch screens use 16px text.
+   (Unlayered, so it wins over the text-sm utility on the field.) */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
