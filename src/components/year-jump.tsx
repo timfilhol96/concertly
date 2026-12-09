@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-// A sticky strip of years under the nav, for long diaries: tap a year to
+// A sticky year switcher under the nav, for long diaries: tap a year to
 // jump to it; the year being read is highlighted as you scroll. Each year's
 // section needs id={yearAnchor(year)}.
 
@@ -28,24 +35,28 @@ export function YearJump({ years }: { years: string[] }) {
     return () => io.disconnect();
   }, [years]);
 
-  // Keep the highlighted chip in view in the strip itself.
-  useEffect(() => {
-    const chip = stripRef.current?.querySelector<HTMLElement>(`[data-year="${active}"]`);
-    chip?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [active]);
-
   function jump(y: string) {
     setActive(y);
     document.getElementById(yearAnchor(y))?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // Same switcher as Stats: the latest years get a tab, earlier ones go in
+  // an "Older" menu, so it stays the same width however many years there are.
+  const RECENT = 3;
+  const recent = years.slice(0, RECENT);
+  const older = years.slice(RECENT);
+  const olderActive = older.includes(active);
 
   return (
     <nav
       aria-label="Jump to a year"
       className="sticky top-16 z-30 -mx-4 mb-8 border-b border-hairline bg-background/90 px-4 py-2.5 backdrop-blur-md md:-mx-6 md:px-6"
     >
-      <div ref={stripRef} className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-        {years.map((y) => (
+      <div
+        ref={stripRef}
+        className="inline-flex rounded-lg border border-hairline bg-background p-0.5 text-[13px] font-semibold"
+      >
+        {recent.map((y) => (
           <button
             key={y}
             type="button"
@@ -53,15 +64,42 @@ export function YearJump({ years }: { years: string[] }) {
             onClick={() => jump(y)}
             aria-current={y === active ? "true" : undefined}
             className={cn(
-              "h-8 flex-none rounded-full px-3.5 font-mono text-xs tracking-wider transition-colors",
+              "whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
               y === active
-                ? "bg-brand font-bold text-brand-foreground"
-                : "border border-hairline text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+                ? "bg-brand text-brand-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {y}
           </button>
         ))}
+        {older.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-current={olderActive ? "true" : undefined}
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                olderActive
+                  ? "bg-brand text-brand-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {olderActive ? active : "Older"}
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 w-32 overflow-y-auto">
+              {older.map((y) => (
+                <DropdownMenuItem
+                  key={y}
+                  onSelect={() => jump(y)}
+                  className={cn("font-semibold", y === active && "text-brand")}
+                >
+                  {y}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </nav>
   );
