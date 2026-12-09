@@ -13,6 +13,13 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Wrapped links preview as your card",
+    items: [
+      "Sharing your Wrapped link on WhatsApp, Instagram or anywhere with link previews now shows your ticket card, in your colour, instead of the Concertly home page.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Sharing your Wrapped works again",
     items: [
       "Copy link, WhatsApp and Instagram on Wrapped make a share link again, whichever colour your card is.",

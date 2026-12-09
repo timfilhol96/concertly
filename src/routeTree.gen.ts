@@ -34,6 +34,7 @@ import { Route as BlogBestConcertTrackersRouteImport } from './routes/blog/best-
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AuthenticatedFriendIdRouteImport } from './routes/_authenticated/friend.$id'
 import { Route as AuthenticatedShowIdRouteImport } from './routes/_authenticated/show.$id'
+import { Route as ApiPublicWrappedOgRouteImport } from './routes/api/public/wrapped-og'
 import { Route as ApiPublicSpotifyCallbackRouteImport } from './routes/api/public/spotify/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -161,6 +162,11 @@ const AuthenticatedShowIdRoute = AuthenticatedShowIdRouteImport.update({
   path: '/show/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicWrappedOgRoute = ApiPublicWrappedOgRouteImport.update({
+  id: '/api/public/wrapped-og',
+  path: '/api/public/wrapped-og',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSpotifyCallbackRoute =
   ApiPublicSpotifyCallbackRouteImport.update({
     id: '/api/public/spotify/callback',
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/oauth/consent': typeof OauthConsentRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
+  '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/oauth/consent': typeof OauthConsentRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
+  '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRoutesById {
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/friend/$id': typeof AuthenticatedFriendIdRoute
   '/_authenticated/show/$id': typeof AuthenticatedShowIdRoute
+  '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRouteTypes {
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/friend/$id'
     | '/show/$id'
+    | '/api/public/wrapped-og'
     | '/api/public/spotify/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/friend/$id'
     | '/show/$id'
+    | '/api/public/wrapped-og'
     | '/api/public/spotify/callback'
   id:
     | '__root__'
@@ -333,6 +344,7 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/_authenticated/friend/$id'
     | '/_authenticated/show/$id'
+    | '/api/public/wrapped-og'
     | '/api/public/spotify/callback'
   fileRoutesById: FileRoutesById
 }
@@ -351,6 +363,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   BlogBestConcertTrackersRoute: typeof BlogBestConcertTrackersRoute
   OauthConsentRoute: typeof OauthConsentRoute
+  ApiPublicWrappedOgRoute: typeof ApiPublicWrappedOgRoute
   ApiPublicSpotifyCallbackRoute: typeof ApiPublicSpotifyCallbackRoute
 }
 
@@ -531,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShowIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/wrapped-og': {
+      id: '/api/public/wrapped-og'
+      path: '/api/public/wrapped-og'
+      fullPath: '/api/public/wrapped-og'
+      preLoaderRoute: typeof ApiPublicWrappedOgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/spotify/callback': {
       id: '/api/public/spotify/callback'
       path: '/api/public/spotify/callback'
@@ -588,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   BlogBestConcertTrackersRoute: BlogBestConcertTrackersRoute,
   OauthConsentRoute: OauthConsentRoute,
+  ApiPublicWrappedOgRoute: ApiPublicWrappedOgRoute,
   ApiPublicSpotifyCallbackRoute: ApiPublicSpotifyCallbackRoute,
 }
 export const routeTree = rootRouteImport
