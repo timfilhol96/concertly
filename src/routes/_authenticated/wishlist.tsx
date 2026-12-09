@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, Eye, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Eye, MoreHorizontal, Pencil, Plus, Ticket, Trash2, Users } from "lucide-react";
 import { PageTitle } from "@/components/page-title";
 import { EmptyTicket, TicketFrame } from "@/components/ticket";
 import { ArtistAutocomplete } from "@/components/artist-autocomplete";
@@ -56,29 +56,54 @@ function Wishlist() {
   const keys = useMemo(() => (items ?? []).map((i) => i.artistKey), [items]);
   const { data: friendInfo } = useWishlistFriends(keys, friendData?.profiles ?? {}, friendIds);
 
-  // Your own attended shows by artist, to tick off artists you've now seen.
-  const mine = useMemo(() => {
-    const by = new Map<string, Concert[]>();
-    for (const c of concerts ?? []) {
-      if ((c.status ?? "attended") !== "attended") continue;
-      const k = nameKey(c.artist);
-      const list = by.get(k);
-      if (list) list.push(c);
-      else by.set(k, [c]);
+  // Artists you've seen live (headliner or opener), latest show first, and
+  // artists you have tickets for. The wishlist only holds artists you
+  // haven't seen: logging a show ticks them off (lib/concerts.ts), and any
+  // seen another way (an import, an older show) are dropped here.
+  const { seenByMe, upcoming } = useMemo(() => {
+    const seenByMe = new Map<string, Concert>();
+    const upcoming = new Map<string, Concert>();
+    const sorted = [...(concerts ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+    for (const c of sorted) {
+      const attended = (c.status ?? "attended") === "attended";
+      for (const name of [c.artist, ...(c.openers ?? [])]) {
+        const k = nameKey(name);
+        if (attended) {
+          if (!seenByMe.has(k)) seenByMe.set(k, c);
+        } else if (c.status === "upcoming") upcoming.set(k, c); // soonest wins (sorted desc)
+      }
     }
-    for (const list of by.values()) list.sort((a, b) => (a.date < b.date ? 1 : -1));
-    return by;
+    return { seenByMe, upcoming };
   }, [concerts]);
 
-  const seenByFriends = (items ?? []).filter((i) => friendInfo?.seen[i.artistKey]?.length).length;
+  const remove = useRemoveFromWishlist();
+  const stale = useMemo(
+    () => (concerts ? (items ?? []).filter((i) => seenByMe.has(i.artistKey)) : []),
+    [items, concerts, seenByMe],
+  );
+  const handled = useRef(new Set<string>());
+  useEffect(() => {
+    const todo = stale.filter((i) => !handled.current.has(i.id));
+    if (todo.length === 0) return;
+    for (const i of todo) {
+      handled.current.add(i.id);
+      remove.mutate(i.id);
+    }
+    toast.success(
+      `Ticked ${todo.map((i) => i.artist).join(" and ")} off your wishlist: you've seen them live`,
+    );
+  }, [stale, remove]);
+  const wanted = (items ?? []).filter((i) => !seenByMe.has(i.artistKey));
+
+  const seenByFriends = wanted.filter((i) => friendInfo?.seen[i.artistKey]?.length).length;
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 py-10 md:px-6 md:py-12">
       <PageTitle
         title="Wishlist"
         description={
-          items && items.length > 0
-            ? `${plural(items.length, "artist")} you want to see live${
+          wanted.length > 0
+            ? `${plural(wanted.length, "artist")} you want to see live${
                 seenByFriends > 0 ? `, ${seenByFriends} already seen by a friend` : ""
               }.`
             : "Artists you want to see live, no tickets needed yet."
@@ -86,7 +111,7 @@ function Wishlist() {
         className="mb-8"
       />
 
-      <AddArtist existing={keys} />
+      <AddArtist existing={keys} seen={seenByMe} />
 
       {isLoading ? (
         <div
@@ -97,7 +122,7 @@ function Wishlist() {
             <div key={i} className="h-40 animate-pulse rounded-2xl bg-surface-2" />
           ))}
         </div>
-      ) : !items || items.length === 0 ? (
+      ) : wanted.length === 0 ? (
         <EmptyTicket
           className="mt-12"
           title="Who's next?"
@@ -105,11 +130,11 @@ function Wishlist() {
         />
       ) : (
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+          {wanted.map((item) => (
             <WishCard
               key={item.id}
               item={item}
-              yourShows={mine.get(item.artistKey) ?? []}
+              tickets={upcoming.get(item.artistKey)}
               seen={friendInfo?.seen[item.artistKey] ?? []}
               alsoWant={friendInfo?.alsoWant[item.artistKey] ?? []}
             />
@@ -120,7 +145,7 @@ function Wishlist() {
   );
 }
 
-function AddArtist({ existing }: { existing: string[] }) {
+function AddArtist({ existing, seen }: { existing: string[]; seen: Map<string, Concert> }) {
   const [name, setName] = useState("");
   const add = useAddToWishlist();
   const search = useArtistSearch();
@@ -128,6 +153,14 @@ function AddArtist({ existing }: { existing: string[] }) {
   async function addArtist(a: { name: string; image?: string | null; genre?: string | null }) {
     const key = nameKey(a.name);
     if (!key) return;
+    const saw = seen.get(key);
+    if (saw) {
+      toast.error(`You've already seen ${a.name} live`, {
+        description: `${saw.venue ? `${saw.venue}, ` : ""}${saw.city}, ${monthYear(saw.date)}. The wishlist is for artists you haven't seen yet.`,
+      });
+      setName("");
+      return;
+    }
     if (existing.includes(key)) {
       toast(`${a.name} is already on your wishlist`);
       setName("");
@@ -185,12 +218,13 @@ function AddArtist({ existing }: { existing: string[] }) {
 
 function WishCard({
   item,
-  yourShows,
+  tickets,
   seen,
   alsoWant,
 }: {
   item: WishlistItem;
-  yourShows: Concert[];
+  /** Your upcoming show of this artist, if you have tickets. */
+  tickets?: Concert;
   seen: FriendSighting[];
   alsoWant: FriendProfile[];
 }) {
@@ -198,10 +232,6 @@ function WishCard({
   const updateNote = useUpdateWishlistNote();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(item.note ?? "");
-  // Seen since it went on the list: it's a wish come true.
-  const added = item.createdAt.slice(0, 10);
-  const since = yourShows.find((c) => c.date >= added);
-  const before = !since ? yourShows[0] : undefined;
 
   async function saveNote() {
     setEditing(false);
@@ -216,7 +246,7 @@ function WishCard({
   async function onRemove() {
     try {
       await remove.mutateAsync(item.id);
-      toast.success(since ? `Ticked off ${item.artist}` : `Removed ${item.artist}`);
+      toast.success(`Removed ${item.artist}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't remove it");
     }
@@ -226,7 +256,7 @@ function WishCard({
     <li
       className={cn(
         "ticket-notched relative flex flex-col overflow-hidden rounded-2xl",
-        since ? "ticket-stock" : "border-2 border-dashed border-brand/50 bg-brand/5",
+        tickets ? "ticket-stock" : "border-2 border-dashed border-brand/50 bg-brand/5",
       )}
       style={{ "--notch-at": "112px", "--notch": "9px" } as React.CSSProperties}
     >
@@ -247,8 +277,8 @@ function WishCard({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className={cn("ticket-label", since ? "opacity-75" : "text-brand")}>
-            {since ? "Wish come true" : "Want to see"}
+          <p className={cn("ticket-label", tickets ? "opacity-75" : "text-brand")}>
+            {tickets ? "Tickets in hand" : "Want to see"}
           </p>
           <h2 className="truncate font-display text-xl font-semibold leading-tight">
             {item.artist}
@@ -306,31 +336,22 @@ function WishCard({
           )
         )}
 
-        {since && (
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              to="/show/$id"
-              params={{ id: since.id }}
-              className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:underline"
-            >
-              <Check className="h-4 w-4 flex-none" />
-              <span className="truncate">
-                You saw them · {since.city}, {monthYear(since.date)}
-              </span>
-            </Link>
-            <button
-              type="button"
-              onClick={onRemove}
-              className="flex-none text-xs font-semibold underline-offset-2 opacity-75 hover:underline hover:opacity-100"
-            >
-              Tick off
-            </button>
-          </div>
-        )}
-        {before && (
-          <p className="text-xs text-muted-foreground">
-            You last saw them in {before.city}, {monthYear(before.date)}.
-          </p>
+        {tickets && (
+          <Link
+            to="/show/$id"
+            params={{ id: tickets.id }}
+            className="inline-flex min-w-0 items-center gap-1.5 font-semibold hover:underline"
+          >
+            <Ticket className="h-4 w-4 flex-none" />
+            <span className="truncate">
+              {new Date(`${tickets.date}T00:00:00`).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}{" "}
+              · {tickets.venue || tickets.city}
+            </span>
+          </Link>
         )}
 
         {seen.length > 0 ? (
@@ -368,8 +389,7 @@ function WishCard({
             )}
           </div>
         ) : (
-          !since &&
-          !before && <p className="text-xs opacity-60">None of your friends has seen them yet.</p>
+          <p className="text-xs opacity-60">None of your friends has seen them yet.</p>
         )}
 
         {alsoWant.length > 0 && (

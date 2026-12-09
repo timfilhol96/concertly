@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUser } from "@/lib/current-user";
+import { toast } from "sonner";
 import { useSignedStorageUrl } from "@/lib/signed-url";
 import { clusterNames, nameKey, samePlace } from "@/lib/music-match";
 
@@ -158,10 +159,7 @@ export function useProfile() {
       return {
         userId: user.id,
         email: user.email ?? "",
-        displayName:
-          (data?.display_name as string | null) ??
-          user.email?.split("@")[0] ??
-          "You",
+        displayName: (data?.display_name as string | null) ?? user.email?.split("@")[0] ?? "You",
         avatarPath: (data?.avatar_url as string | null) ?? null,
         username: (data?.username as string | null) ?? null,
       };
@@ -178,7 +176,10 @@ export function useAvatarUrl(avatarPath: string | null | undefined) {
 }
 
 // Existing call sites treat status/lat/lng as optional; default status = attended.
-export type NewConcert = Omit<Concert, "id" | "status" | "latitude" | "longitude" | "mediaPaths"> & {
+export type NewConcert = Omit<
+  Concert,
+  "id" | "status" | "latitude" | "longitude" | "mediaPaths"
+> & {
   status?: ConcertStatus;
   latitude?: number | null;
   longitude?: number | null;
@@ -253,6 +254,39 @@ function toUpdate(c: NewConcert): Partial<Omit<InsertPayload, "user_id">> {
   return out;
 }
 
+/**
+ * Seeing an artist live takes them off your wishlist (the wishlist only holds
+ * artists you haven't seen). Called after a show is logged or edited, for
+ * the headliner and openers of an attended show. Never fails the save: the
+ * Wishlist page also drops seen artists when it loads.
+ */
+async function tickOffWishlist(c: Pick<Concert, "artist" | "openers" | "status">) {
+  if ((c.status ?? "attended") !== "attended") return [];
+  const keys = [c.artist, ...(c.openers ?? [])].map(nameKey).filter(Boolean);
+  if (keys.length === 0) return [];
+  try {
+    const user = await getCurrentUser();
+    if (!user) return [];
+    const { data } = await supabase
+      .from("artist_wishlist")
+      .delete()
+      .eq("user_id", user.id)
+      .in("artist_key", keys)
+      .select("artist");
+    return (data ?? []).map((r) => r.artist);
+  } catch {
+    return [];
+  }
+}
+
+function afterSave(qc: ReturnType<typeof useQueryClient>, ticked: string[]) {
+  qc.invalidateQueries({ queryKey: ["concerts"] });
+  if (ticked.length > 0) {
+    qc.invalidateQueries({ queryKey: ["wishlist"] });
+    toast.success(`Ticked ${ticked.join(" and ")} off your wishlist`);
+  }
+}
+
 export function useAddConcert() {
   const qc = useQueryClient();
   return useMutation({
@@ -265,9 +299,10 @@ export function useAddConcert() {
         .select()
         .single();
       if (error) throw error;
-      return fromRow(data as Row);
+      const row = fromRow(data as Row);
+      return Object.assign(row, { ticked: await tickOffWishlist(row) });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
+    onSuccess: (r) => afterSave(qc, r.ticked),
   });
 }
 
@@ -282,9 +317,10 @@ export function useUpdateConcert() {
         .select()
         .single();
       if (error) throw error;
-      return fromRow(data as Row);
+      const row = fromRow(data as Row);
+      return Object.assign(row, { ticked: await tickOffWishlist(row) });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
+    onSuccess: (r) => afterSave(qc, r.ticked),
   });
 }
 
@@ -390,11 +426,7 @@ export function getStats(list: Concert[]) {
   return { total, uniqueArtists, uniqueCities, uniqueCountries, hoursLive, avgRating, totalSpend };
 }
 
-export function rankBy(
-  list: Concert[],
-  key: NameField,
-  limit = 5,
-): RankedItem[] {
+export function rankBy(list: Concert[], key: NameField, limit = 5): RankedItem[] {
   list = attendedOnly(list);
   const nameOf = canonicalizer(list, key);
   const counts = new Map<string, number>();
@@ -520,12 +552,9 @@ export function monthlyStreak(list: Concert[]): {
   const monthsWithShows = new Set<string>();
   for (const c of list) {
     const d = new Date(c.date);
-    monthsWithShows.add(
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-    );
+    monthsWithShows.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   }
-  const key = (y: number, m: number) =>
-    `${y}-${String(m + 1).padStart(2, "0")}`;
+  const key = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, "0")}`;
   // longest run
   const sorted = [...monthsWithShows].sort();
   let longest = 0;
@@ -537,8 +566,7 @@ export function monthlyStreak(list: Concert[]): {
     const m = ms - 1;
     if (
       prev &&
-      ((prev.m === 11 && y === prev.y + 1 && m === 0) ||
-        (y === prev.y && m === prev.m + 1))
+      ((prev.m === 11 && y === prev.y + 1 && m === 0) || (y === prev.y && m === prev.m + 1))
     ) {
       run++;
     } else {
