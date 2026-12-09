@@ -8,6 +8,7 @@ import { getWrappedTheme } from "@/lib/wrapped-themes";
 import { WrappedStatCard } from "@/components/wrapped-card";
 import { ctaClass } from "@/components/cta";
 import { VoidTicket } from "@/components/ticket";
+import { SITE_URL } from "@/lib/site";
 
 const searchSchema = z.object({
   d: z.coerce.string().optional(),
@@ -40,7 +41,8 @@ export const Route = createFileRoute("/w")({
     return id ? getPublicWrappedShare({ data: { id } }) : null;
   },
   head: ({ match, loaderData }) => {
-    const p = loaderData?.payload ?? decode((match.search as { d?: string }).d);
+    const { d, id } = match.search as WrappedSearch;
+    const p = loaderData?.payload ?? decode(d);
     const title = p
       ? `${p.user ?? "A fan"}'s ${p.year} Wrapped · ${plural(p.shows, "show")}`
       : "Concertly Wrapped";
@@ -54,6 +56,17 @@ export const Route = createFileRoute("/w")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        ...(id && loaderData?.payload
+          ? [
+              { property: "og:url", content: `${SITE_URL}/w?id=${id}&card=1` },
+              { property: "og:image", content: `${SITE_URL}/api/public/wrapped-og?id=${id}` },
+              { property: "og:image:width", content: "1200" },
+              { property: "og:image:height", content: "630" },
+              { property: "og:image:alt", content: title },
+              { name: "twitter:card", content: "summary_large_image" },
+              { name: "twitter:image", content: `${SITE_URL}/api/public/wrapped-og?id=${id}` },
+            ]
+          : []),
       ],
     };
   },

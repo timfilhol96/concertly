@@ -10,6 +10,8 @@ import { nitro } from "nitro/vite";
 // Override with NITRO_PRESET if needed (e.g. NITRO_PRESET=vercel to test).
 export default defineConfig(({ command }) => ({
   server: { host: "::", port: 8080 },
+  // The Wrapped link-preview renderer inlines resvg's wasm (?inline).
+  assetsInclude: ["**/*.wasm"],
   resolve: {
     alias: { "@": `${process.cwd()}/src` },
     dedupe: [
