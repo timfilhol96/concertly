@@ -8,9 +8,18 @@ export type Release = {
   date: string;
   title: string;
   items: string[];
+  /** The GitHub issue it came from, if someone asked for it. */
+  issue?: number;
 };
 
 export const CHANGELOG: Release[] = [
+  {
+    date: "2026-12-09",
+    title: "Ask for features",
+    items: [
+      "Got an idea for Concertly? The bottom of What's new now has a link to open an issue on GitHub and tell us what you'd like it to do.",
+    ],
+  },
   {
     date: "2026-12-09",
     title: "Artist countries you can trust",
