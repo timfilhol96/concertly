@@ -22,7 +22,7 @@ export const CHANGELOG: Release[] = [
       "Festival shows name the festival next to the venue wherever a show's place appears: your diary, highlights, memories, Wrapped and more.",
       "At a festival nobody is an opening act: festival shows drop \"Support act for…\" notes and openers, and list the other artists you saw that day instead.",
       "The new Festivals page (from your Diary) lists every festival you've been to, year by year, with how many, your most visited one and your best weekend.",
-      "Log a festival from the Festivals page: name it, pick its dates, then tick the shows you already logged there (whatever venue they're under) or add the artists you saw. A festival's page can pull in more logged shows the same way.",
+      "Log a festival from the Festivals page: name it, then tick the shows you already logged there (search them by artist, venue, city or year, whatever venue they're under) or add the artists you saw. Its dates come from the shows you pick. A festival's page can pull in more logged shows the same way.",
       "Festivals you already logged as separate shows are also spotted for you: name one and its artists are grouped in a tap.",
       "Logging another artist at the same place that weekend offers the festival for you, and festival artists no longer trip the duplicate warning.",
       "Stats has a Festivals section, and the festival comes along in CSV import and export.",

@@ -12,7 +12,7 @@ import {
 import { TicketFrame } from "@/components/ticket";
 import { ctaClass } from "@/components/cta";
 import { attendedOnly, cleanFestival, useSetFestival, type Concert } from "@/lib/concerts";
-import { festivalSlug, festivalNames } from "@/lib/festivals";
+import { festivalSlug, festivalNames, formatDateRange } from "@/lib/festivals";
 import { nameKey } from "@/lib/music-match";
 import { cn, plural } from "@/lib/utils";
 
@@ -41,18 +41,13 @@ export function FestivalPicker({
   const nav = useNavigate();
   const setFestival = useSetFestival();
   const [name, setName] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  // Fresh form each time it opens. A festival's page looks a day either side,
-  // for the warm-up and the hangover.
+  // Fresh form each time it opens.
   useEffect(() => {
     if (!open) return;
     setName(initial?.name ?? "");
-    setStart(initial ? shiftDate(initial.start, -1) : "");
-    setEnd(initial ? shiftDate(initial.end, 1) : "");
     setQ("");
     setPicked(new Set());
   }, [open, initial]);
@@ -61,25 +56,50 @@ export function FestivalPicker({
   const inThisFestival = (c: Concert) =>
     !!initial && !!c.festival && nameKey(c.festival) === nameKey(initial.name);
 
-  // Attended shows in the date range (or matching the search when no dates
-  // are set yet), oldest first, so a weekend reads in order.
+  const attended = useMemo(() => attendedOnly(concerts), [concerts]);
+  const pickedShows = useMemo(
+    () => attended.filter((c) => picked.has(c.id)).sort((a, b) => a.date.localeCompare(b.date)),
+    [attended, picked],
+  );
+  // The festival's dates come from the shows you pick.
+  const range = useMemo(() => {
+    if (initial) {
+      const all = [...pickedShows.map((c) => c.date), initial.start, initial.end].sort();
+      return { start: all[0], end: all[all.length - 1] };
+    }
+    if (pickedShows.length === 0) return null;
+    return { start: pickedShows[0].date, end: pickedShows[pickedShows.length - 1].date };
+  }, [initial, pickedShows]);
+
+  // What the list offers: a search across every show you logged; otherwise
+  // the shows around the ones picked (three days either side, for the rest of
+  // the weekend); otherwise your latest shows.
+  const searching = q.trim().length > 0;
   const candidates = useMemo(() => {
-    const terms = q.trim().toLowerCase();
-    const from = start || (end ? end : "");
-    const to = end || start;
-    return attendedOnly(concerts)
-      .filter((c) => {
-        if (from && to && (c.date < from || c.date > to)) return false;
-        if (!from && !terms) return false;
-        if (!terms) return true;
-        return [c.artist, c.venue, c.city, c.festival ?? "", c.date.slice(0, 4)]
+    const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let list: Concert[];
+    if (terms.length) {
+      list = attended.filter((c) => {
+        const text = [c.artist, c.venue, c.city, c.festival ?? "", c.date.slice(0, 4)]
           .join(" ")
-          .toLowerCase()
-          .includes(terms);
-      })
-      .sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist))
-      .slice(0, 200);
-  }, [concerts, start, end, q]);
+          .toLowerCase();
+        return terms.every((t) => text.includes(t));
+      });
+    } else if (range) {
+      const from = shiftDate(range.start, -3);
+      const to = shiftDate(range.end, 3);
+      list = attended.filter((c) => (c.date >= from && c.date <= to) || picked.has(c.id));
+    } else {
+      list = [...attended].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
+    }
+    return list
+      .sort((a, b) =>
+        terms.length || !range
+          ? b.date.localeCompare(a.date) || a.artist.localeCompare(b.artist)
+          : a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist),
+      )
+      .slice(0, 150);
+  }, [attended, q, range, picked]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, Concert[]>();
@@ -125,10 +145,6 @@ export function FestivalPicker({
     }
   }
 
-  // iOS gives date inputs a fixed intrinsic width that overflows a half-width
-  // column: let them shrink, and keep the value left-aligned.
-  const dateCls =
-    "mt-1 min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:text-left";
   const inputCls =
     "h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm outline-none focus:border-brand";
 
@@ -145,8 +161,8 @@ export function FestivalPicker({
             {initial ? `More shows at ${initial.name}` : "Which festival?"}
           </DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">
-            Tick the shows you already logged there, whatever venue they're under. Not logged yet?
-            Add the artist instead.
+            Name it, then tick the shows you logged there. Its dates come from the shows you pick.
+            Not logged yet? Add the artist instead.
           </DialogDescription>
 
           <div className="mt-4 space-y-3">
@@ -168,37 +184,13 @@ export function FestivalPicker({
                 </datalist>
               </>
             )}
-            <div className="grid grid-cols-2 gap-2">
-              <label className="min-w-0 text-xs text-muted-foreground">
-                From
-                <input
-                  type="date"
-                  value={start}
-                  onChange={(e) => {
-                    setStart(e.target.value);
-                    if (!end || end < e.target.value) setEnd(e.target.value);
-                  }}
-                  className={cn(inputCls, dateCls)}
-                />
-              </label>
-              <label className="min-w-0 text-xs text-muted-foreground">
-                To
-                <input
-                  type="date"
-                  value={end}
-                  min={start || undefined}
-                  onChange={(e) => setEnd(e.target.value)}
-                  className={cn(inputCls, dateCls)}
-                />
-              </label>
-            </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Filter by artist, venue or city"
-                aria-label="Filter shows"
+                placeholder="Search your shows: artist, venue, city, year"
+                aria-label="Search your shows"
                 className={cn(inputCls, "pl-9")}
               />
             </div>
@@ -207,22 +199,38 @@ export function FestivalPicker({
           <div className="mt-4 md:max-h-[42vh] md:overflow-y-auto md:pr-1">
             {candidates.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                {start || q.trim()
-                  ? "No logged shows match. Widen the dates, or add the artist instead."
-                  : "Pick the festival's dates to see the shows you logged then."}
+                {searching
+                  ? "No logged shows match. Try another word, or add the artist instead."
+                  : "No shows logged yet. Add the artist instead."}
               </p>
             ) : (
               <>
-                <div className="mb-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPicked(allPicked ? new Set() : new Set(selectable.map((c) => c.id)))
-                    }
-                    className="text-xs font-semibold text-muted-foreground hover:text-foreground"
-                  >
-                    {allPicked ? "Untick all" : "Tick all"}
-                  </button>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="min-w-0 text-xs text-muted-foreground">
+                    {searching
+                      ? plural(candidates.length, "match", "matches")
+                      : range
+                        ? `Dates: ${formatDateRange(range.start, range.end)}. Showing the days around it.`
+                        : "Your latest shows. Search to find older ones."}
+                  </p>
+                  {range && !searching && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPicked((prev) => {
+                          const next = new Set(prev);
+                          for (const c of selectable) {
+                            if (allPicked) next.delete(c.id);
+                            else next.add(c.id);
+                          }
+                          return next;
+                        })
+                      }
+                      className="flex-none text-xs font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      {allPicked ? "Untick all" : "Tick all"}
+                    </button>
+                  )}
                 </div>
                 {byDay.map(([date, list]) => (
                   <div key={date} className="mb-3">
