@@ -19,6 +19,7 @@ export const CHANGELOG: Release[] = [
     items: [
       "Shows have a Festival field. Artists you saw at the same festival in the same year end up on one page, day by day, with your average rating, songs heard and artist of the weekend.",
       "Tap the crown next to an artist on a festival's page to mark who headlined. You can pick more than one.",
+      "At a festival nobody is an opening act: festival shows drop \"Support act for…\" notes and openers, and list the other artists you saw that day instead.",
       "The new Festivals page (from your Diary) lists every festival you've been to, year by year, with how many, your most visited one and your best weekend.",
       "Festivals you already logged as separate shows are spotted for you: name one and its artists are grouped in a tap.",
       "Logging another artist at the same place that weekend offers the festival for you, and festival artists no longer trip the duplicate warning.",

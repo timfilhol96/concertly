@@ -119,6 +119,9 @@ function AddShow() {
   const [coPerformers, setCoPerformers] = useState<CoPerformer[] | null>(null);
   const [selectedCo, setSelectedCo] = useState<Set<string>>(new Set());
   const [headliner, setHeadliner] = useState<string>("");
+  // At a festival several artists can headline, and nobody is a support act:
+  // the artists ticked as headliners (lowercased names).
+  const [festHeadliners, setFestHeadliners] = useState<Set<string>>(new Set());
   const [loggingCo, setLoggingCo] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // setlist.fm listed the show somewhere other than what the user typed.
@@ -484,6 +487,12 @@ function AddShow() {
       artist: form.artist.trim(),
       tour: form.tour.trim() || null,
       festival: cleanFestival(form.festival),
+      // Only set at a festival, from the other-artists panel; edits leave
+      // it to the festival page.
+      headliner:
+        !isEdit && cleanFestival(form.festival)
+          ? festHeadliners.has(form.artist.trim().toLowerCase())
+          : undefined,
       openers,
       date: form.date,
       venue: form.venue.trim(),
@@ -552,6 +561,7 @@ function AddShow() {
       const imageMap = new Map(images);
 
       const headlinerName = headliner.trim();
+      const atFestival = !!cleanFestival(form.festival);
       const allArtistsInGroup = [form.artist.trim(), ...targets.map((t) => t.artist)];
 
       for (const c of targets) {
@@ -565,14 +575,15 @@ function AddShow() {
           artist: c.artist,
           tour: c.tour,
           festival: cleanFestival(form.festival),
-          openers: openersForRow && openersForRow.length ? openersForRow : null,
+          headliner: atFestival && festHeadliners.has(c.artist.toLowerCase()),
+          openers: atFestival ? null : openersForRow && openersForRow.length ? openersForRow : null,
           date: form.date,
           venue: c.venue || form.venue,
           city: c.city ?? form.city,
           country: c.country ?? (form.country || null),
           rating,
           genre: form.genre.trim() || null,
-          notes: supportNote,
+          notes: atFestival ? null : supportNote,
           ticketPrice: null,
           songsSeen: c.songs.length || null,
           setlist: c.songs.length ? c.songs : null,
@@ -584,7 +595,11 @@ function AddShow() {
 
       // If user picked a co-performer as the headliner, the main form's artist
       // is actually a support act - reflect that in the main form before submit.
-      if (headlinerName && headlinerName.toLowerCase() !== form.artist.trim().toLowerCase()) {
+      if (
+        !atFestival &&
+        headlinerName &&
+        headlinerName.toLowerCase() !== form.artist.trim().toLowerCase()
+      ) {
         setForm((f) => ({
           ...f,
           notes: f.notes?.trim() ? f.notes : `Support act for ${headlinerName}`,
@@ -781,6 +796,7 @@ function AddShow() {
       </Field>
     </>
   );
+  const atFestivalNow = !!cleanFestival(form.festival);
   // A festival you already logged at this place within a few days: offer it.
   const festivalHint =
     !form.festival.trim() && concerts
@@ -826,7 +842,7 @@ function AddShow() {
             From setlist.fm
           </p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {openers?.map((o) => (
+            {(atFestivalNow ? [] : (openers ?? [])).map((o) => (
               <span key={o} className="rounded-lg border border-hairline px-3 py-1 text-xs">
                 opener · {o}
               </span>
@@ -878,6 +894,15 @@ function AddShow() {
       )}
     </>
   );
+  function toggleFestHeadliner(name: string) {
+    const k = name.toLowerCase();
+    setFestHeadliners((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
+  }
   const coPanel = (
     <>
       {coPerformers && coPerformers.length > 0 && (
@@ -890,8 +915,9 @@ function AddShow() {
                 performed at {form.venue} on this date
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Log them as separate shows. Pick which artist headlined and the rest will be marked
-                as support.
+                {atFestivalNow
+                  ? "Log them too, all under this festival. Tick who headlined, if anyone."
+                  : "Log them as separate shows. Pick which artist headlined and the rest will be marked as support."}
               </p>
             </div>
             <button
@@ -915,20 +941,29 @@ function AddShow() {
                 <p className="text-sm font-semibold">{form.artist || "(main entry)"}</p>
                 <p className="text-xs text-muted-foreground">From the form above</p>
               </div>
-              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
-                <input
-                  type="radio"
-                  name="co-headliner"
-                  checked={headliner.toLowerCase() === form.artist.trim().toLowerCase()}
-                  onChange={() => setHeadliner(form.artist.trim())}
-                  className="h-3.5 w-3.5 accent-brand"
+              {atFestivalNow ? (
+                <FestHeadlinerToggle
+                  on={festHeadliners.has(form.artist.trim().toLowerCase())}
+                  onToggle={() => toggleFestHeadliner(form.artist.trim())}
                 />
-                <Crown className="h-3.5 w-3.5" /> Headliner
-              </label>
+              ) : (
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
+                  <input
+                    type="radio"
+                    name="co-headliner"
+                    checked={headliner.toLowerCase() === form.artist.trim().toLowerCase()}
+                    onChange={() => setHeadliner(form.artist.trim())}
+                    className="h-3.5 w-3.5 accent-brand"
+                  />
+                  <Crown className="h-3.5 w-3.5" /> Headliner
+                </label>
+              )}
             </div>
             {coPerformers.map((c) => {
               const checked = selectedCo.has(c.artist);
-              const isHeadliner = headliner.toLowerCase() === c.artist.toLowerCase();
+              const isHeadliner = atFestivalNow
+                ? festHeadliners.has(c.artist.toLowerCase())
+                : headliner.toLowerCase() === c.artist.toLowerCase();
               return (
                 <div
                   key={`${c.artist}-${c.venue}`}
@@ -955,17 +990,25 @@ function AddShow() {
                         .join(" · ") || "Setlist available"}
                     </p>
                   </div>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
-                    <input
-                      type="radio"
-                      name="co-headliner"
-                      checked={isHeadliner}
-                      onChange={() => setHeadliner(c.artist)}
+                  {atFestivalNow ? (
+                    <FestHeadlinerToggle
+                      on={isHeadliner}
                       disabled={!checked}
-                      className="h-3.5 w-3.5 accent-brand"
+                      onToggle={() => toggleFestHeadliner(c.artist)}
                     />
-                    <Crown className="h-3.5 w-3.5" /> Headliner
-                  </label>
+                  ) : (
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
+                      <input
+                        type="radio"
+                        name="co-headliner"
+                        checked={isHeadliner}
+                        onChange={() => setHeadliner(c.artist)}
+                        disabled={!checked}
+                        className="h-3.5 w-3.5 accent-brand"
+                      />
+                      <Crown className="h-3.5 w-3.5" /> Headliner
+                    </label>
+                  )}
                 </div>
               );
             })}
@@ -1250,7 +1293,7 @@ function AddShow() {
                 city={form.city}
                 tour={form.tour || null}
                 songs={songsSeen}
-                openers={openers}
+                openers={atFestivalNow ? null : openers}
                 status={status}
                 onChange={() => setStep("gig")}
               />
@@ -1350,6 +1393,32 @@ function AddShow() {
 
 const inputCls =
   "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand";
+
+/** At a festival: a crown that ticks an artist as one of the headliners. */
+function FestHeadlinerToggle({
+  on,
+  disabled,
+  onToggle,
+}: {
+  on: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={on}
+      className={cn(
+        "flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-40",
+        on ? "text-brand" : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      <Crown className="h-3.5 w-3.5" fill={on ? "currentColor" : "none"} /> Headliner
+    </button>
+  );
+}
 
 function Field({
   icon: Icon,

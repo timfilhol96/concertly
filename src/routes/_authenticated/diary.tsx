@@ -342,7 +342,13 @@ function Shows() {
         songsSeen: res.songsSeen,
         openerSetlists: res.openerSetlists.length > 0 ? res.openerSetlists : undefined,
         tour: c.tour ? undefined : res.tour,
-        openers: c.openers?.length ? undefined : res.openers.length ? res.openers : undefined,
+        // Festival sets have no opening acts.
+        openers:
+          c.festival || c.openers?.length
+            ? undefined
+            : res.openers.length
+              ? res.openers
+              : undefined,
       });
       return { status: "updated" };
     } catch {

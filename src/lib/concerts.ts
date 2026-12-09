@@ -198,6 +198,7 @@ type InsertPayload = {
   artist: string;
   tour: string | null;
   festival?: string | null;
+  headliner?: boolean;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -217,6 +218,14 @@ type InsertPayload = {
   longitude: number | null;
 };
 
+/**
+ * The note logged with a support act ("Support act for Royal Blood"). At a
+ * festival nobody opens for anybody, so festival sets drop it.
+ */
+export function isSupportNote(notes: string | null | undefined): boolean {
+  return /^support act for [^\n]+$/i.test((notes ?? "").trim());
+}
+
 /** Trimmed and capped like the column's check; blank means no festival. */
 export function cleanFestival(v: string | null | undefined): string | null {
   const t = (v ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -224,19 +233,23 @@ export function cleanFestival(v: string | null | undefined): string | null {
 }
 
 function toInsert(c: NewConcert, userId: string): InsertPayload {
+  const festival = cleanFestival(c.festival);
   return {
     user_id: userId,
     artist: c.artist,
     tour: c.tour,
-    festival: cleanFestival(c.festival),
-    openers: c.openers,
+    festival,
+    headliner: c.headliner ?? false,
+    // Opening acts are for regular shows only: a festival set has none, and
+    // isn't anyone's support act.
+    openers: festival ? null : c.openers,
     date: c.date,
     venue: c.venue,
     city: c.city,
     country: c.country,
     rating: c.rating,
     genre: c.genre,
-    notes: c.notes,
+    notes: festival && isSupportNote(c.notes) ? null : c.notes,
     ticket_price: c.ticketPrice,
     ticket_currency: c.ticketPrice == null ? null : c.ticketCurrency,
     songs_seen: c.songsSeen,
@@ -265,6 +278,7 @@ function toUpdate(c: NewConcert): Partial<Omit<InsertPayload, "user_id">> {
     // Callers that don't know about festivals (setlist refresh, "mark
     // attended") leave it out, so a stored festival is kept.
     festival: c.festival === undefined ? undefined : cleanFestival(c.festival),
+    headliner: c.headliner,
   };
   const out: Partial<Omit<InsertPayload, "user_id">> = { ...full };
   for (const [k, v] of Object.entries(optional)) {
@@ -385,6 +399,22 @@ export function useSetFestival() {
         .eq("user_id", user.id)
         .in("id", ids);
       if (error) throw error;
+      if (!cleanFestival(festival)) return;
+      // At a festival nobody is a support act: drop those notes and openers.
+      const { error: notesError } = await supabase
+        .from("concerts")
+        .update({ notes: null })
+        .eq("user_id", user.id)
+        .in("id", ids)
+        .filter("notes", "imatch", "^support act for [^\\n]+$");
+      if (notesError) throw notesError;
+      const { error: openersError } = await supabase
+        .from("concerts")
+        .update({ openers: null })
+        .eq("user_id", user.id)
+        .in("id", ids)
+        .not("openers", "is", null);
+      if (openersError) throw openersError;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
   });
@@ -462,9 +492,9 @@ export function uniqueShows(list: Concert[]): Concert[] {
   }
   const out: Concert[] = [];
   for (const rows of groups.values()) {
-    const headliner = rows.find(
-      (r) => !(r.notes ?? "").trim().toLowerCase().startsWith("support act for"),
-    );
+    const headliner =
+      rows.find((r) => r.headliner) ??
+      rows.find((r) => !(r.notes ?? "").trim().toLowerCase().startsWith("support act for"));
     out.push(headliner ?? rows[0]);
   }
   return out;
