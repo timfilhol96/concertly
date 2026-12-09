@@ -125,12 +125,18 @@ export function FestivalPicker({
     }
   }
 
+  // iOS gives date inputs a fixed intrinsic width that overflows a half-width
+  // column: let them shrink, and keep the value left-aligned.
+  const dateCls =
+    "mt-1 min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:text-left";
   const inputCls =
     "h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm outline-none focus:border-brand";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg gap-0 border-0 bg-transparent p-0 shadow-none sm:rounded-2xl [&>button:last-child]:hidden">
+      {/* On phones the whole ticket scrolls inside the screen, so the Group
+          button is always reachable; from md up the show list scrolls. */}
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-lg gap-0 overflow-y-auto overscroll-contain border-0 bg-transparent p-0 shadow-none sm:rounded-2xl [&>button:last-child]:hidden">
         <TicketFrame
           label={initial ? "Add logged shows" : "Log a festival"}
           meta={picked.size ? `${picked.size} picked` : undefined}
@@ -163,7 +169,7 @@ export function FestivalPicker({
               </>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <label className="text-xs text-muted-foreground">
+              <label className="min-w-0 text-xs text-muted-foreground">
                 From
                 <input
                   type="date"
@@ -172,17 +178,17 @@ export function FestivalPicker({
                     setStart(e.target.value);
                     if (!end || end < e.target.value) setEnd(e.target.value);
                   }}
-                  className={cn(inputCls, "mt-1")}
+                  className={cn(inputCls, dateCls)}
                 />
               </label>
-              <label className="text-xs text-muted-foreground">
+              <label className="min-w-0 text-xs text-muted-foreground">
                 To
                 <input
                   type="date"
                   value={end}
                   min={start || undefined}
                   onChange={(e) => setEnd(e.target.value)}
-                  className={cn(inputCls, "mt-1")}
+                  className={cn(inputCls, dateCls)}
                 />
               </label>
             </div>
@@ -198,7 +204,7 @@ export function FestivalPicker({
             </div>
           </div>
 
-          <div className="mt-4 max-h-[42vh] overflow-y-auto pr-1">
+          <div className="mt-4 md:max-h-[42vh] md:overflow-y-auto md:pr-1">
             {candidates.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
                 {start || q.trim()
@@ -273,7 +279,7 @@ export function FestivalPicker({
             )}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
             <Link
               to="/add"
               search={festival ? { festival } : {}}
