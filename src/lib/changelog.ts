@@ -13,6 +13,15 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Artist countries you can trust",
+    items: [
+      "Where an artist is from is now matched to the exact artist you logged (through their Spotify profile), so bands that share a name with someone else stop getting the wrong flag.",
+      "When it can't tell for sure, Concertly leaves the country blank instead of guessing.",
+      "Add or fix an artist's country yourself: tap \"Artist from\" on a show, or \"add them\" under Artists from in Stats. Your picks show as flags everywhere and only you see them.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Wrapped links preview as your card",
     items: [
       "Sharing your Wrapped link on WhatsApp, Instagram or anywhere with link previews now shows your ticket card, in your colour, instead of the Concertly home page.",

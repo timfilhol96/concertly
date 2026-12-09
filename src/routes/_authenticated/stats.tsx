@@ -48,6 +48,7 @@ import { RatingBadge } from "@/components/rating-badge";
 import { groupGenres, type GenreFamilyItem } from "@/lib/genre-family";
 import { countryCode, countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { CountryFlag } from "@/components/country-flag";
+import { MissingCountriesDialog } from "@/components/artist-country-picker";
 import { ratingColor } from "@/lib/rating-color";
 import { EmptyTicket } from "@/components/ticket";
 
@@ -583,19 +584,25 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
     for (const c of concerts) if (c.genre && !g[c.artist]) g[c.artist] = c.genre;
     return g;
   }, [concerts]);
-  const { originOf, pending, loading } = useArtistOrigins(artists, genres);
+  const images = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const c of concerts) if (c.artistImageUrl && !m[c.artist]) m[c.artist] = c.artistImageUrl;
+    return m;
+  }, [concerts]);
+  const { originOf, pending, loading } = useArtistOrigins(artists, genres, images);
+  const [fixOpen, setFixOpen] = useState(false);
   if (artists.length === 0) return null;
 
   const byCountry = new Map<string, Set<string>>();
   const seenArtists = new Set<string>();
-  let unknown = 0;
+  const missing: string[] = [];
   for (const a of artists) {
     const k = a.toLowerCase();
     if (seenArtists.has(k)) continue;
     seenArtists.add(k);
     const code = originOf(a);
     if (!code) {
-      unknown++;
+      missing.push(a);
       continue;
     }
     const set = byCountry.get(code) ?? new Set<string>();
@@ -606,7 +613,18 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
     .map(([code, set]) => ({ code, artists: [...set] }))
     .sort((a, b) => b.artists.length - a.artists.length || a.code.localeCompare(b.code));
   const max = ranked[0]?.artists.length || 1;
+  const unknown = missing.length;
   const known = seenArtists.size - unknown;
+  missing.sort((a, b) => a.localeCompare(b));
+  const fixButton = !pending && unknown > 0 && (
+    <button
+      type="button"
+      onClick={() => setFixOpen(true)}
+      className="font-semibold text-brand underline decoration-dotted underline-offset-4 hover:opacity-80"
+    >
+      {plural(unknown, "artist")} without a country: add them
+    </button>
+  );
 
   return (
     <div>
@@ -618,7 +636,8 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
           <p className="text-sm text-muted-foreground">
             {pending || loading
               ? "Looking up where your artists are from…"
-              : "No countries of origin found for these artists yet."}
+              : "No countries of origin found for these artists yet."}{" "}
+            {fixButton}
           </p>
         ) : (
           <>
@@ -650,16 +669,16 @@ function ArtistOrigins({ concerts, scopeLabel }: { concerts: Concert[]; scopeLab
               ))}
             </ul>
             <p className="mt-4 text-[11px] text-muted-foreground">
-              Country of origin from MusicBrainz.
+              Country of origin from MusicBrainz and Wikidata, or set by you.
               {ranked.length > 6
                 ? ` Plus ${plural(ranked.length - 6, "more country", "more countries")}.`
                 : ""}
-              {pending ? ` Looking up ${plural(pending, "more artist")}…` : ""}
-              {!pending && unknown ? ` ${plural(unknown, "artist")} without a country.` : ""}
+              {pending ? ` Looking up ${plural(pending, "more artist")}…` : ""} {fixButton}
             </p>
           </>
         )}
       </ChartCard>
+      <MissingCountriesDialog open={fixOpen} onOpenChange={setFixOpen} artists={missing} />
     </div>
   );
 }

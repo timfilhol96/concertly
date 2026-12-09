@@ -14,12 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      artist_origin_overrides: {
+        Row: {
+          artist_key: string
+          country_code: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          artist_key: string
+          country_code: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          artist_key?: string
+          country_code?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       artist_origins: {
         Row: {
           artist_key: string
           artist_name: string
           country_code: string | null
           looked_up_at: string
+          lookup_version: number
           mbid: string | null
         }
         Insert: {
@@ -27,6 +49,7 @@ export type Database = {
           artist_name: string
           country_code?: string | null
           looked_up_at?: string
+          lookup_version?: number
           mbid?: string | null
         }
         Update: {
@@ -34,6 +57,7 @@ export type Database = {
           artist_name?: string
           country_code?: string | null
           looked_up_at?: string
+          lookup_version?: number
           mbid?: string | null
         }
         Relationships: []
