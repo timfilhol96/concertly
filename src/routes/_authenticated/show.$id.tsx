@@ -33,7 +33,12 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useAvatarUrl, useConcertDetail, useConcerts, useDeleteConcert } from "@/lib/concerts";
 import { nameKey, samePlace } from "@/lib/music-match";
-import { useFriendsAtShow, type FriendProfile } from "@/lib/friends";
+import {
+  useFriendConcerts,
+  useFriendsAtShow,
+  useFriendships,
+  type FriendProfile,
+} from "@/lib/friends";
 import {
   createSpotifyPlaylist,
   getSpotifyStatus,
@@ -78,12 +83,28 @@ function ShowDetail() {
   const nav = useNavigate();
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const { data: concerts, isLoading } = useConcerts();
+  const { data: concerts, isLoading: ownLoading } = useConcerts();
   const del = useDeleteConcert();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const concert = concerts?.find((c) => c.id === id);
+  const own = concerts?.find((c) => c.id === id);
   // Setlists aren't in the list query; load this show's full row for them.
+  // It is also how a friend's show loads: RLS lets friends read each other's.
   const { data: detail, isLoading: detailLoading } = useConcertDetail(id);
+  const concert = own ?? detail ?? undefined;
+  // A friend's ticket: read-only, with their other shows for "Other times".
+  const ownerId = !own && detail?.userId ? detail.userId : null;
+  const readOnly = !!ownerId;
+  const { data: friendData } = useFriendships();
+  const owner = ownerId ? friendData?.profiles?.[ownerId] : undefined;
+  const ownerName = owner?.displayName ?? "Your friend";
+  const { data: ownerShows } = useFriendConcerts(ownerId);
+  const shows = readOnly ? (ownerShows ?? []) : (concerts ?? []);
+  const isLoading = ownLoading || (!own && detailLoading);
+  // On a friend's ticket: your own ticket for the same night, if you were there.
+  const yours =
+    readOnly && concert
+      ? concerts?.find((c) => c.date === concert.date && samePlace(c.venue, concert.venue))
+      : undefined;
   const setlist = detail?.setlist ?? [];
   const openerSetlists = detail?.openerSetlists ?? [];
   const { originOf, isOverride } = useArtistOrigins(
@@ -100,7 +121,7 @@ function ShowDetail() {
     if (!concert) return [] as string[];
     const stored = concert.openers ?? [];
     const supportNote = `support act for ${concert.artist.toLowerCase()}`;
-    const implicit = (concerts ?? [])
+    const implicit = shows
       .filter(
         (c) =>
           c.id !== concert.id &&
@@ -146,13 +167,13 @@ function ShowDetail() {
       await del.mutateAsync(concert.id);
       setConfirmDelete(false);
       toast.success("Show deleted");
-      nav({ to: "/diary" });
+      nav({ to: "/diary", replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete");
     }
   }
 
-  const sameArtist = (concerts ?? []).filter((c) => nameKey(c.artist) === nameKey(concert.artist));
+  const sameArtist = shows.filter((c) => nameKey(c.artist) === nameKey(concert.artist));
   const attendedBefore = sameArtist.filter(
     (c) => (c.status ?? "attended") === "attended" && c.date <= concert.date,
   ).length;
@@ -193,6 +214,10 @@ function ShowDetail() {
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Diary
         </Link>
+      )}
+
+      {readOnly && ownerId && (
+        <OwnerBanner ownerId={ownerId} owner={owner} name={ownerName} yours={yours?.id} />
       )}
 
       <header className="mt-6">
@@ -239,11 +264,22 @@ function ShowDetail() {
               <Fact
                 label="Artist from"
                 value={
-                  <ArtistCountry
-                    artist={concert.artist}
-                    code={origin}
-                    isOverride={isOverride(concert.artist)}
-                  />
+                  readOnly ? (
+                    origin ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden="true">{flagEmoji(origin)}</span>
+                        {countryName(origin, true)}
+                      </span>
+                    ) : (
+                      "–"
+                    )
+                  ) : (
+                    <ArtistCountry
+                      artist={concert.artist}
+                      code={origin}
+                      isOverride={isOverride(concert.artist)}
+                    />
+                  )
                 }
               />
               <Fact
@@ -299,7 +335,7 @@ function ShowDetail() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className={cn("mt-5 flex flex-wrap items-center gap-2", readOnly && "hidden")}>
           <Link to="/add" search={{ id: concert.id }} className={ctaClass({ variant: "surface" })}>
             <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
           </Link>
@@ -371,9 +407,11 @@ function ShowDetail() {
               </div>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
-                {isAttended
-                  ? "No setlist for this show yet. Refresh it from the diary once setlist.fm has it."
-                  : "The setlist appears here once the show has happened and setlist.fm has it."}
+                {readOnly
+                  ? "No setlist for this show yet."
+                  : isAttended
+                    ? "No setlist for this show yet. Refresh it from the diary once setlist.fm has it."
+                    : "The setlist appears here once the show has happened and setlist.fm has it."}
               </p>
             )}
 
@@ -414,7 +452,7 @@ function ShowDetail() {
 
           {concert.notes && (
             <section>
-              <Eyebrow>Your notes</Eyebrow>
+              <Eyebrow>{readOnly ? `${ownerName}'s notes` : "Your notes"}</Eyebrow>
               <div className="paper paper-ruled mt-6 max-w-prose rotate-[0.5deg] rounded-sm py-[1.1rem] pl-14 pr-6">
                 <p className="font-hand whitespace-pre-wrap text-2xl leading-[2rem]">
                   {concert.notes}
@@ -423,11 +461,16 @@ function ShowDetail() {
             </section>
           )}
 
-          <MediaSection concertId={concert.id} />
+          <MediaSection concertId={concert.id} ownerId={ownerId} readOnly={readOnly} />
         </article>
 
         <aside className="space-y-10">
-          <FriendsAtShow date={concert.date} venue={concert.venue} city={concert.city} />
+          <FriendsAtShow
+            date={concert.date}
+            venue={concert.venue}
+            city={concert.city}
+            except={ownerId}
+          />
 
           {bareOpeners.length ? (
             <section>
@@ -484,6 +527,51 @@ function ShowDetail() {
   );
 }
 
+/** "Maya's ticket": whose show this is, with a way to their diary and to your own ticket. */
+function OwnerBanner({
+  ownerId,
+  owner,
+  name,
+  yours,
+}: {
+  ownerId: string;
+  owner?: FriendProfile;
+  name: string;
+  yours?: string;
+}) {
+  const url = useAvatarUrl(owner?.avatarPath);
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Link
+        to="/diary"
+        search={{ friendId: ownerId }}
+        className="inline-flex items-center gap-2.5 rounded-full border border-hairline py-1 pl-1 pr-3.5 text-sm hover:bg-surface-2"
+      >
+        <span className="grid h-7 w-7 flex-none place-items-center overflow-hidden rounded-full bg-surface-2 text-[11px] font-bold">
+          {url ? (
+            <img src={url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            name.slice(0, 1).toUpperCase()
+          )}
+        </span>
+        <span>
+          <span className="font-semibold">{name}'s ticket</span>
+          <span className="text-muted-foreground"> · see their diary</span>
+        </span>
+      </Link>
+      {yours && (
+        <Link
+          to="/show/$id"
+          params={{ id: yours }}
+          className="text-sm font-semibold text-brand hover:underline"
+        >
+          You were there too → your ticket
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -511,15 +599,27 @@ function formatPrice(n: number, currency: string): string {
   return formatMoney(n, currency, Number.isInteger(n) ? 0 : 2);
 }
 
-function FriendsAtShow({ date, venue, city }: { date: string; venue: string; city: string }) {
-  const { data: friends = [], isLoading } = useFriendsAtShow({ date, venue, city });
+function FriendsAtShow({
+  date,
+  venue,
+  city,
+  except,
+}: {
+  date: string;
+  venue: string;
+  city: string;
+  /** On a friend's ticket, leave that friend out of the list. */
+  except?: string | null;
+}) {
+  const { data: all = [], isLoading } = useFriendsAtShow({ date, venue, city });
+  const friends = all.filter((f) => f.userId !== except);
   if (isLoading || friends.length === 0) return null;
   return (
     <section>
       <Eyebrow>With you</Eyebrow>
       <ul className="mt-3 space-y-1">
         {friends.map((f) => (
-          <FriendRow key={f.userId} friend={f} />
+          <FriendRow key={f.userId} friend={f} concertId={f.concertId} />
         ))}
       </ul>
       <p className="mt-2 text-[13px] text-muted-foreground">
@@ -529,7 +629,7 @@ function FriendsAtShow({ date, venue, city }: { date: string; venue: string; cit
   );
 }
 
-function FriendRow({ friend }: { friend: FriendProfile }) {
+function FriendRow({ friend, concertId }: { friend: FriendProfile; concertId?: string }) {
   const url = useAvatarUrl(friend.avatarPath);
   const initials = (friend.displayName || friend.username || "U")
     .split(/\s+/)
@@ -541,8 +641,10 @@ function FriendRow({ friend }: { friend: FriendProfile }) {
   return (
     <li>
       <Link
-        to="/diary"
-        search={{ friendId: friend.userId }}
+        // Their ticket for this night: their notes, photos and rating.
+        to={concertId ? "/show/$id" : "/diary"}
+        params={concertId ? { id: concertId } : undefined}
+        search={concertId ? undefined : { friendId: friend.userId }}
         className="flex items-center gap-2.5 rounded-xl -mx-1 px-1 py-1 hover:bg-surface-2"
       >
         <div className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full border border-hairline bg-surface-2 text-[11px] font-bold">
@@ -965,8 +1067,16 @@ function TrackSearch({
   );
 }
 
-function MediaSection({ concertId }: { concertId: string }) {
-  const { data: media = [], isLoading } = useConcertMedia(concertId);
+function MediaSection({
+  concertId,
+  ownerId,
+  readOnly = false,
+}: {
+  concertId: string;
+  ownerId?: string | null;
+  readOnly?: boolean;
+}) {
+  const { data: media = [], isLoading } = useConcertMedia(concertId, ownerId ?? undefined);
   const upload = useUploadConcertMedia(concertId);
   const inputRef = useRef<HTMLInputElement>(null);
   const [lightbox, setLightbox] = useState<ConcertMediaItem | null>(null);
@@ -997,6 +1107,7 @@ function MediaSection({ concertId }: { concertId: string }) {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={upload.isPending}
+          hidden={readOnly}
           className={ctaClass({ size: "sm", variant: "surface" })}
         >
           <ImagePlus className="h-3.5 w-3.5" />
@@ -1016,7 +1127,9 @@ function MediaSection({ concertId }: { concertId: string }) {
         <div className="mt-6 h-24 animate-pulse rounded-xl bg-surface-2" />
       ) : media.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          No photos or videos yet. Add memories from the show.
+          {readOnly
+            ? "No photos or videos."
+            : "No photos or videos yet. Add memories from the show."}
         </p>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 px-1 sm:grid-cols-3">
@@ -1026,6 +1139,7 @@ function MediaSection({ concertId }: { concertId: string }) {
               item={m}
               index={i}
               concertId={concertId}
+              readOnly={readOnly}
               onOpen={() => setLightbox(m)}
             />
           ))}
@@ -1050,11 +1164,13 @@ function MediaThumb({
   item,
   index,
   concertId,
+  readOnly,
   onOpen,
 }: {
   item: ConcertMediaItem;
   index: number;
   concertId: string;
+  readOnly: boolean;
   onOpen: () => void;
 }) {
   const url = useSignedMediaUrl(item.path);
@@ -1111,19 +1227,21 @@ function MediaThumb({
       <p className="font-hand truncate px-1 pb-2 pt-1.5 text-center text-lg leading-none opacity-80">
         {item.kind === "image" ? `#${index + 1}` : `▶ video #${index + 1}`}
       </p>
-      <IconTip label="Delete">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setConfirmDelete(true);
-          }}
-          aria-label="Delete file"
-          className="absolute right-3 top-3 z-[2] grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive focus-visible:opacity-100 group-hover:opacity-100"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-      </IconTip>
+      {!readOnly && (
+        <IconTip label="Delete">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmDelete(true);
+            }}
+            aria-label="Delete file"
+            className="absolute right-3 top-3 z-[2] grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-destructive focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </IconTip>
+      )}
       <ConfirmDialog
         open={confirmDelete}
         title={`Delete this ${item.kind === "image" ? "photo" : "video"}?`}

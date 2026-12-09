@@ -15,6 +15,15 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Friends' tickets and quicker diaries",
+    items: [
+      "Tap a friend's show (in their diary, on your Wishlist, in their stats, or under With you) to open their ticket: setlist, notes, photos and videos, read-only. If you were there too, it links to your own ticket.",
+      "Long diaries get a strip of years that stays at the top as you scroll. Tap a year to jump straight to it.",
+      "Back buttons now take you to where you were: from a show, a friend's diary or stats, and when you cancel or finish editing a show.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Fixes",
     items: [
       "Back on a show now returns you to where you were in your diary (or wherever you opened it from), instead of the top.",

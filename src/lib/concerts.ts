@@ -35,6 +35,8 @@ export type Concert = {
   latitude: number | null;
   longitude: number | null;
   mediaPaths: string[];
+  /** Whose show it is. Only loaded by useConcertDetail. */
+  userId?: string;
 };
 
 type Row = {
@@ -59,6 +61,7 @@ type Row = {
   latitude?: number | null;
   longitude?: number | null;
   media_paths?: string[] | null;
+  user_id?: string;
 };
 
 function fromRow(r: Row): Concert {
@@ -91,6 +94,7 @@ function fromRow(r: Row): Concert {
     latitude: r.latitude == null ? null : Number(r.latitude),
     longitude: r.longitude == null ? null : Number(r.longitude),
     mediaPaths: r.media_paths ?? [],
+    userId: r.user_id,
   };
 }
 
