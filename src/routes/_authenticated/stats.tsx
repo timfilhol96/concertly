@@ -18,6 +18,7 @@ import {
   showsByYear,
   uniqueShows,
   useConcerts,
+  venueLabel,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay, spendStats } from "@/lib/badges";
 import { ArrowUpRight, ChevronDown, Ticket } from "lucide-react";
@@ -40,6 +41,8 @@ import { useFriendConcerts, useFriendships } from "@/lib/friends";
 import { plural } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
+import { StatTile } from "@/components/stat-tile";
+import { festivalEditions, festivalSummary } from "@/lib/festivals";
 import { PageSkeleton } from "@/components/page-skeleton";
 import {
   longestComebacks,
@@ -579,8 +582,144 @@ function Insights() {
         </ChartCard>
       </div>
 
+      <FestivalsSection concerts={concertsInYear} scopeLabel={scopeLabel} linkable={!friendId} />
+
       <SpendSection concerts={concerts} />
     </main>
+  );
+}
+
+// Festivals in the selected year (or all time): how many, the sets seen
+// there, and each festival with a link to its page (your own stats only).
+function FestivalsSection({
+  concerts,
+  scopeLabel,
+  linkable,
+}: {
+  concerts: Concert[];
+  scopeLabel: string;
+  linkable: boolean;
+}) {
+  const editions = useMemo(() => festivalEditions(attendedOnly(concerts)), [concerts]);
+  if (editions.length === 0) return null;
+  const summary = festivalSummary(editions);
+  const top = [...editions]
+    .sort((a, b) => b.artists - a.artists || b.start.localeCompare(a.start))
+    .slice(0, 6);
+  const max = top[0]?.artists || 1;
+  return (
+    <div className="mt-12">
+      <ChartCard
+        title="Festivals"
+        subtitle={scopeLabel}
+        right={
+          linkable ? (
+            <Link
+              to="/festivals"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              All festivals →
+            </Link>
+          ) : undefined
+        }
+      >
+        <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className="grid grid-cols-2 gap-3 self-start">
+            <StatTile label="Festivals" value={String(summary.editions)} />
+            <StatTile label="Artists seen" value={String(summary.artists)} />
+          </div>
+          <ul className="space-y-3">
+            {top.map((e) => {
+              const label = (
+                <span className="flex min-w-0 items-center gap-2">
+                  {e.country && <CountryFlag name={e.country} className="w-auto text-xl" />}
+                  <span className="truncate">
+                    {e.name} <span className="text-muted-foreground">{e.year}</span>
+                  </span>
+                </span>
+              );
+              return (
+                <li key={e.slug}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                    {linkable ? (
+                      <Link
+                        to="/festivals/$slug"
+                        params={{ slug: e.slug }}
+                        className="flex min-w-0 hover:underline"
+                      >
+                        {label}
+                      </Link>
+                    ) : (
+                      <span className="flex min-w-0">{label}</span>
+                    )}
+                    <ArtistFaces sets={e.attended} label={plural(e.artists, "artist")} />
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(e.artists / max) * 100}%`,
+                        background: RANK_GRADIENTS.venues,
+                      }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </ChartCard>
+    </div>
+  );
+}
+
+// The artists of a festival as overlapping circles, headliners then most
+// loved first; past
+// six, a "+N" circle. Artists without a photo get their initials.
+function ArtistFaces({ sets, label }: { sets: Concert[]; label: string }) {
+  const seen = new Set<string>();
+  const artists = [...sets]
+    .sort((a, b) => Number(!!b.headliner) - Number(!!a.headliner) || b.rating - a.rating)
+    .filter((s) => {
+      const k = s.artist.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  const shown = artists.slice(0, 6);
+  const more = artists.length - shown.length;
+  const circle =
+    "grid h-7 w-7 flex-none place-items-center overflow-hidden rounded-full border-2 border-background bg-surface-3 text-[10px] font-semibold text-muted-foreground";
+  return (
+    <span className="flex flex-none -space-x-2" aria-label={label} title={label}>
+      {shown.map((s) =>
+        s.artistImageUrl ? (
+          <img
+            key={s.id}
+            src={s.artistImageUrl}
+            alt=""
+            title={s.artist}
+            loading="lazy"
+            className={circle + " object-cover"}
+          />
+        ) : (
+          <span key={s.id} className={circle} title={s.artist} aria-hidden="true">
+            {s.artist
+              .split(/\s+/)
+              .map((w) => w[0])
+              .filter(Boolean)
+              .slice(0, 2)
+              .join("")
+              .toUpperCase()}
+          </span>
+        ),
+      )}
+      {more > 0 && (
+        <span className={circle} aria-hidden="true">
+          +{more}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -1168,15 +1307,17 @@ function YearSections({
           value={`${y.newArtistPct}%`}
           sub={`${plural(y.newArtists, "artist")} you'd never seen before`}
         />
-        <StatTile
-          label="New places"
-          value={String(y.newCities.length)}
-          sub={
-            y.newCities.length
-              ? `${y.newCities.slice(0, 3).join(", ")}${y.newCities.length > 3 ? "…" : ""}`
-              : `${plural(y.newVenues, "new venue")}`
-          }
-        />
+        {y.newCities.length > 0 ? (
+          <StatTile
+            label="New places"
+            value={String(y.newCities.length)}
+            sub={`${y.newCities.slice(0, 3).join(", ")}${y.newCities.length > 3 ? "…" : ""}`}
+          />
+        ) : (
+          // No new city this year: a 0 next to "10 new venues" read as a
+          // contradiction, so the venues get the tile.
+          <StatTile label="New venues" value={String(y.newVenues)} />
+        )}
         <StatTile
           label="Avg rating"
           value={y.avgRating != null ? y.avgRating.toFixed(1) : "-"}
@@ -1203,7 +1344,7 @@ function YearSections({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{c.artist}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {c.venue} · {formatDate(c.date, { day: "numeric", month: "short" })}
+                      {venueLabel(c)} · {formatDate(c.date, { day: "numeric", month: "short" })}
                     </span>
                   </span>
                   <RatingBadge rating={c.rating} />
@@ -1622,7 +1763,7 @@ function Highlights({
               {best.artist}
             </span>
             <span className="mt-1 block truncate text-sm opacity-80">
-              {best.venue} · {formatDate(best.date, { day: "numeric", month: "short" })}
+              {venueLabel(best)} · {formatDate(best.date, { day: "numeric", month: "short" })}
             </span>
             <span className="mt-4 inline-flex h-9 items-center rounded-full bg-[var(--grad-ink)] px-3 font-display text-lg font-semibold text-white">
               {best.rating.toFixed(1)}
@@ -1878,38 +2019,6 @@ function yearOfIso(iso: string): string {
   return iso.slice(0, 4);
 }
 
-const TILE_ACCENTS = [
-  "var(--grad-sunset)",
-  "var(--grad-aurora)",
-  "var(--grad-neon)",
-  "var(--grad-citrus)",
-];
-
-function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  // A stable accent per label, so a tile keeps its colour across years.
-  const accent =
-    TILE_ACCENTS[[...label].reduce((h, ch) => h + ch.charCodeAt(0), 0) % TILE_ACCENTS.length];
-  return (
-    <div className="relative min-w-0 overflow-hidden rounded-xl border border-hairline p-5">
-      <span
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ background: accent }}
-        aria-hidden="true"
-      />
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <p
-        className="stat-value mt-2 bg-clip-text font-display text-3xl font-semibold leading-tight text-transparent"
-        style={{ backgroundImage: accent }}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
-
 function ArtistAvatar({ url }: { url: string | null }) {
   return url ? (
     <img
@@ -2047,7 +2156,7 @@ function OnThisDay({ concerts }: { concerts: Concert[] }) {
                 </span>
                 <span className="min-w-0 truncate font-semibold">{c.artist}</span>
                 <span className="truncate text-sm text-muted-foreground">
-                  {[c.venue, c.city].filter(Boolean).join(", ")}
+                  {[venueLabel(c), c.city].filter(Boolean).join(", ")}
                 </span>
               </Link>
             </li>

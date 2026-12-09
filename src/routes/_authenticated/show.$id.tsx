@@ -13,6 +13,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Crown,
   ImagePlus,
   ListMusic,
   Music,
@@ -21,6 +22,7 @@ import {
   Play,
   Plus,
   Search,
+  Tent,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,7 +34,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { useAvatarUrl, useConcertDetail, useConcerts, useDeleteConcert } from "@/lib/concerts";
+import {
+  useAvatarUrl,
+  useConcertDetail,
+  useConcerts,
+  useDeleteConcert,
+  venueLabel,
+} from "@/lib/concerts";
 import { nameKey, samePlace } from "@/lib/music-match";
 import {
   useFriendConcerts,
@@ -65,6 +73,7 @@ import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { ArtistCountry } from "@/components/artist-country-picker";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 import { copyText } from "@/lib/clipboard";
+import { editionSlugOf } from "@/lib/festivals";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -119,8 +128,9 @@ function ShowDetail() {
   // Merge stored openers with any same-date/same-venue concerts logged as a
   // support act for this artist (these are stored as their own row, so the
   // headliner row's `openers` column doesn't know about them).
+  // Opening acts are for regular shows: a festival set has none.
   const mergedOpeners = (() => {
-    if (!concert) return [] as string[];
+    if (!concert || concert.festival) return [] as string[];
     const stored = concert.openers ?? [];
     const supportNote = `support act for ${concert.artist.toLowerCase()}`;
     const implicit = shows
@@ -183,6 +193,15 @@ function ShowDetail() {
     .filter((c) => c.id !== concert.id)
     .sort((a, b) => b.date.localeCompare(a.date));
   const isAttended = (concert.status ?? "attended") === "attended";
+  // At a festival: the other artists you saw there that day.
+  const editionSlug = editionSlugOf(concert);
+  const sameDayAtFestival = editionSlug
+    ? shows
+        .filter(
+          (c) => c.id !== concert.id && c.date === concert.date && editionSlugOf(c) === editionSlug,
+        )
+        .sort((a, b) => Number(!!b.headliner) - Number(!!a.headliner) || b.rating - a.rating)
+    : [];
   const dateLabel = d
     .toLocaleDateString("en-GB", {
       weekday: "short",
@@ -245,7 +264,25 @@ function ShowDetail() {
               {concert.artist}
             </h1>
             <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
-              {[concert.tour, place].filter(Boolean).join(" · ")}
+              {concert.tour ? `${concert.tour} · ` : ""}
+              {concert.festival &&
+                (readOnly ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
+                    {concert.festival}
+                  </span>
+                ) : (
+                  <Link
+                    to="/festivals/$slug"
+                    params={{ slug: editionSlugOf(concert)! }}
+                    className="inline-flex items-center gap-1.5 underline decoration-current/40 underline-offset-4 hover:decoration-current"
+                  >
+                    <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
+                    {concert.festival}
+                  </Link>
+                ))}
+              {concert.festival ? " · " : ""}
+              {place}
             </p>
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -420,7 +457,7 @@ function ShowDetail() {
               </p>
             )}
 
-            {openerSetlists.length ? (
+            {openerSetlists.length && !concert.festival ? (
               <div className="mt-6 space-y-2">
                 {openerSetlists.map((o, oi) => (
                   <details key={"opener-" + oi} className="group rounded-xl border border-hairline">
@@ -477,6 +514,31 @@ function ShowDetail() {
             except={ownerId}
           />
 
+          {sameDayAtFestival.length ? (
+            <section>
+              <Eyebrow>Also that day</Eyebrow>
+              <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+                {sameDayAtFestival.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      to="/show/$id"
+                      params={{ id: c.id }}
+                      className="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold hover:text-brand"
+                    >
+                      <span className="min-w-0 truncate">{c.artist}</span>
+                      {c.headliner && (
+                        <Crown
+                          className="h-3.5 w-3.5 flex-none text-brand"
+                          aria-label="Headliner"
+                        />
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {bareOpeners.length ? (
             <section>
               <Eyebrow>Openers</Eyebrow>
@@ -502,7 +564,7 @@ function ShowDetail() {
                       className="flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-brand"
                     >
                       <span className="min-w-0 truncate">
-                        {[c.venue, c.city].filter(Boolean).join(", ")}
+                        {[venueLabel(c), c.city].filter(Boolean).join(", ")}
                       </span>
                       <span className="flex-none font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                         {new Date(`${c.date}T00:00:00`)

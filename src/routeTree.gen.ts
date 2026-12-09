@@ -33,6 +33,8 @@ import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedWrappedRouteImport } from './routes/_authenticated/wrapped'
 import { Route as BlogBestConcertTrackersRouteImport } from './routes/blog/best-concert-trackers'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
+import { Route as AuthenticatedFestivalsIndexRouteImport } from './routes/_authenticated/festivals.index'
+import { Route as AuthenticatedFestivalsSlugRouteImport } from './routes/_authenticated/festivals.$slug'
 import { Route as AuthenticatedFriendIdRouteImport } from './routes/_authenticated/friend.$id'
 import { Route as AuthenticatedShowIdRouteImport } from './routes/_authenticated/show.$id'
 import { Route as ApiPublicWrappedOgRouteImport } from './routes/api/public/wrapped-og'
@@ -158,6 +160,18 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedFestivalsIndexRoute =
+  AuthenticatedFestivalsIndexRouteImport.update({
+    id: '/festivals/',
+    path: '/festivals/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedFestivalsSlugRoute =
+  AuthenticatedFestivalsSlugRouteImport.update({
+    id: '/festivals/$slug',
+    path: '/festivals/$slug',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFriendIdRoute = AuthenticatedFriendIdRouteImport.update({
   id: '/friend/$id',
   path: '/friend/$id',
@@ -204,9 +218,11 @@ export interface FileRoutesByFullPath {
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/festivals/$slug': typeof AuthenticatedFestivalsSlugRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
+  '/festivals/': typeof AuthenticatedFestivalsIndexRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -233,9 +249,11 @@ export interface FileRoutesByTo {
   '/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/festivals/$slug': typeof AuthenticatedFestivalsSlugRoute
   '/friend/$id': typeof AuthenticatedFriendIdRoute
   '/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
+  '/festivals': typeof AuthenticatedFestivalsIndexRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRoutesById {
@@ -264,9 +282,11 @@ export interface FileRoutesById {
   '/_authenticated/wrapped': typeof AuthenticatedWrappedRoute
   '/blog/best-concert-trackers': typeof BlogBestConcertTrackersRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/_authenticated/festivals/$slug': typeof AuthenticatedFestivalsSlugRoute
   '/_authenticated/friend/$id': typeof AuthenticatedFriendIdRoute
   '/_authenticated/show/$id': typeof AuthenticatedShowIdRoute
   '/api/public/wrapped-og': typeof ApiPublicWrappedOgRoute
+  '/_authenticated/festivals/': typeof AuthenticatedFestivalsIndexRoute
   '/api/public/spotify/callback': typeof ApiPublicSpotifyCallbackRoute
 }
 export interface FileRouteTypes {
@@ -295,9 +315,11 @@ export interface FileRouteTypes {
     | '/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
+    | '/festivals/$slug'
     | '/friend/$id'
     | '/show/$id'
     | '/api/public/wrapped-og'
+    | '/festivals/'
     | '/api/public/spotify/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -324,9 +346,11 @@ export interface FileRouteTypes {
     | '/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
+    | '/festivals/$slug'
     | '/friend/$id'
     | '/show/$id'
     | '/api/public/wrapped-og'
+    | '/festivals'
     | '/api/public/spotify/callback'
   id:
     | '__root__'
@@ -354,9 +378,11 @@ export interface FileRouteTypes {
     | '/_authenticated/wrapped'
     | '/blog/best-concert-trackers'
     | '/oauth/consent'
+    | '/_authenticated/festivals/$slug'
     | '/_authenticated/friend/$id'
     | '/_authenticated/show/$id'
     | '/api/public/wrapped-og'
+    | '/_authenticated/festivals/'
     | '/api/public/spotify/callback'
   fileRoutesById: FileRoutesById
 }
@@ -549,6 +575,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/festivals/': {
+      id: '/_authenticated/festivals/'
+      path: '/festivals'
+      fullPath: '/festivals/'
+      preLoaderRoute: typeof AuthenticatedFestivalsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/festivals/$slug': {
+      id: '/_authenticated/festivals/$slug'
+      path: '/festivals/$slug'
+      fullPath: '/festivals/$slug'
+      preLoaderRoute: typeof AuthenticatedFestivalsSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/friend/$id': {
       id: '/_authenticated/friend/$id'
       path: '/friend/$id'
@@ -591,8 +631,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
   AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
   AuthenticatedWrappedRoute: typeof AuthenticatedWrappedRoute
+  AuthenticatedFestivalsSlugRoute: typeof AuthenticatedFestivalsSlugRoute
   AuthenticatedFriendIdRoute: typeof AuthenticatedFriendIdRoute
   AuthenticatedShowIdRoute: typeof AuthenticatedShowIdRoute
+  AuthenticatedFestivalsIndexRoute: typeof AuthenticatedFestivalsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -606,8 +648,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
   AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
   AuthenticatedWrappedRoute: AuthenticatedWrappedRoute,
+  AuthenticatedFestivalsSlugRoute: AuthenticatedFestivalsSlugRoute,
   AuthenticatedFriendIdRoute: AuthenticatedFriendIdRoute,
   AuthenticatedShowIdRoute: AuthenticatedShowIdRoute,
+  AuthenticatedFestivalsIndexRoute: AuthenticatedFestivalsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -22,6 +22,7 @@ import {
   uniqueShows,
   useConcerts,
   useProfile,
+  venueLabel,
 } from "@/lib/concerts";
 import { computeBadges, onThisDay } from "@/lib/badges";
 import { useFriendships } from "@/lib/friends";
@@ -301,7 +302,7 @@ function Dashboard() {
                   <p className="eyebrow text-brand">{plural(yearsAgo, "year")} ago</p>
                   <h3 className="mt-1 truncate font-display text-lg font-semibold">{c.artist}</h3>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {c.venue} · {c.city}
+                    {venueLabel(c)} · {c.city}
                   </p>
                 </Link>
               );
@@ -325,7 +326,7 @@ function Dashboard() {
                   artist={c.artist}
                   tour={c.tour ?? undefined}
                   date={c.date}
-                  venue={c.venue}
+                  venue={venueLabel(c)}
                   city={c.city}
                   rating={c.rating}
                   notes={c.notes ?? undefined}

@@ -15,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Tent,
   Trash2,
   Users,
   X,
@@ -38,6 +39,7 @@ import {
 
 import {
   uniqueShows,
+  venueLabel,
   useConcerts,
   useUpdateSetlist,
   useDeleteConcert,
@@ -341,7 +343,13 @@ function Shows() {
         songsSeen: res.songsSeen,
         openerSetlists: res.openerSetlists.length > 0 ? res.openerSetlists : undefined,
         tour: c.tour ? undefined : res.tour,
-        openers: c.openers?.length ? undefined : res.openers.length ? res.openers : undefined,
+        // Festival sets have no opening acts.
+        openers:
+          c.festival || c.openers?.length
+            ? undefined
+            : res.openers.length
+              ? res.openers
+              : undefined,
       });
       return { status: "updated" };
     } catch {
@@ -502,6 +510,16 @@ function Shows() {
                 <span className="hidden sm:inline">Compare</span>
               </Link>
             </>
+          )}
+          {!readOnly && (
+            <Link
+              to="/festivals"
+              aria-label="Festivals"
+              className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-semibold hover:bg-surface-2"
+            >
+              <Tent className="h-4 w-4 text-brand" />
+              <span className="hidden sm:inline">Festivals</span>
+            </Link>
           )}
           {!readOnly && (
             <Link to="/add" className={ctaClass({}, "hidden flex-none md:inline-flex")}>
@@ -876,7 +894,7 @@ function ComingUp({
                   {c.artist}
                 </Link>
                 <span className="truncate text-xs opacity-75">
-                  {[c.venue, c.city].filter(Boolean).join(" · ")}
+                  {[venueLabel(c), c.city].filter(Boolean).join(" · ")}
                 </span>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <span className="ticket-label font-bold">{whenLabel(c)}</span>
@@ -968,7 +986,7 @@ function DiaryRow({
             <span className="font-hand text-[15px] text-foreground/85">{why}</span>
           ) : (
             <>
-              <span className="md:hidden">{[date, c.venue].filter(Boolean).join(" · ")}</span>
+              <span className="md:hidden">{[date, venueLabel(c)].filter(Boolean).join(" · ")}</span>
               <span className="hidden md:inline">{c.tour ?? ""}</span>
             </>
           )}
@@ -981,7 +999,18 @@ function DiaryRow({
         </span>
       </span>
       <span className="hidden truncate text-sm text-muted-foreground md:block">
-        {[c.venue, c.city].filter(Boolean).join(" · ")}
+        {c.festival ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Tent className="h-3.5 w-3.5 flex-none text-brand" aria-hidden="true" />
+            <span className="truncate">
+              <span className="font-semibold text-foreground/85">{c.festival}</span>
+              {" · "}
+              {[c.venue, c.city].filter(Boolean).join(" · ")}
+            </span>
+          </span>
+        ) : (
+          [c.venue, c.city].filter(Boolean).join(" · ")
+        )}
       </span>
       <span className="flex items-center justify-end gap-4 text-[13px] text-muted-foreground">
         <span

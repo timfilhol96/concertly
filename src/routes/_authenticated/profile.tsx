@@ -389,7 +389,7 @@ function DataSection() {
       </div>
       <p className="mt-3 text-[11px] text-muted-foreground">
         CSV headers: date, artist, tour, venue, city, country, rating, genre, notes, ticket_price,
-        ticket_currency, status, openers (pipe-separated).
+        ticket_currency, status, openers (pipe-separated), festival.
       </p>
     </TicketFrame>
   );

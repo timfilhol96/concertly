@@ -103,7 +103,9 @@ export type Database = {
           country: string | null
           created_at: string
           date: string
+          festival: string | null
           genre: string | null
+          headliner: boolean
           id: string
           latitude: number | null
           longitude: number | null
@@ -128,7 +130,9 @@ export type Database = {
           country?: string | null
           created_at?: string
           date: string
+          festival?: string | null
           genre?: string | null
+          headliner?: boolean
           id?: string
           latitude?: number | null
           longitude?: number | null
@@ -153,7 +157,9 @@ export type Database = {
           country?: string | null
           created_at?: string
           date?: string
+          festival?: string | null
           genre?: string | null
+          headliner?: boolean
           id?: string
           latitude?: number | null
           longitude?: number | null

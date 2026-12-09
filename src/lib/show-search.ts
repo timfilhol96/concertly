@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import type { Concert } from "@/lib/concerts";
 
 // Diary search: every word typed must turn up somewhere in a show (artist,
-// tour, openers, venue, city, country, genre, year, notes, a song in the
+// tour, festival, openers, venue, city, country, genre, year, notes, a song in the
 // setlist, or a friend who was there), ignoring case and accents. When the
 // show matched on something its row doesn't print, `why` says what.
 
@@ -41,6 +41,7 @@ export function matchShow(
     [
       c.artist,
       c.tour ?? "",
+      c.festival ?? "",
       c.venue,
       c.city,
       c.country ?? "",

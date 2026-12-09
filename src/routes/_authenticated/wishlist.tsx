@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAvatarUrl, useConcerts, type Concert } from "@/lib/concerts";
+import { useAvatarUrl, useConcerts, type Concert, venueLabel } from "@/lib/concerts";
 import { useFriendships, type FriendProfile } from "@/lib/friends";
 import { nameKey } from "@/lib/music-match";
 import { useArtistSearch } from "@/hooks/use-artist-search";
@@ -156,7 +156,7 @@ function AddArtist({ existing, seen }: { existing: string[]; seen: Map<string, C
     const saw = seen.get(key);
     if (saw) {
       toast.error(`You've already seen ${a.name} live`, {
-        description: `${saw.venue ? `${saw.venue}, ` : ""}${saw.city}, ${monthYear(saw.date)}. The wishlist is for artists you haven't seen yet.`,
+        description: `${saw.venue ? `${venueLabel(saw)}, ` : ""}${saw.city}, ${monthYear(saw.date)}. The wishlist is for artists you haven't seen yet.`,
       });
       setName("");
       return;
@@ -349,7 +349,7 @@ function WishCard({
                 month: "short",
                 year: "numeric",
               })}{" "}
-              · {tickets.venue || tickets.city}
+              · {venueLabel(tickets) || tickets.city}
             </span>
           </Link>
         )}

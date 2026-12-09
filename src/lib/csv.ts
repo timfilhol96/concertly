@@ -3,6 +3,7 @@ import { priceCurrency } from "@/lib/currency";
 // Purely client-side - no dependency needed.
 
 import type { Concert, ConcertStatus, NewConcert } from "@/lib/concerts";
+import { cleanFestival } from "@/lib/concerts";
 
 const HEADERS = [
   "date",
@@ -18,6 +19,7 @@ const HEADERS = [
   "ticket_currency",
   "status",
   "openers",
+  "festival",
 ] as const;
 
 function escapeCell(v: string | number | null | undefined): string {
@@ -45,6 +47,7 @@ export function concertsToCsv(list: Concert[]): string {
         c.ticketPrice != null ? priceCurrency(c) : "",
         c.status ?? "attended",
         (c.openers ?? []).join("|"),
+        c.festival ?? "",
       ]
         .map(escapeCell)
         .join(","),
@@ -130,6 +133,7 @@ export function csvToConcerts(text: string): ImportResult {
     imported.push({
       artist,
       tour: get("tour") || null,
+      festival: cleanFestival(get("festival")),
       openers: openers && openers.length ? openers : null,
       date,
       venue,
