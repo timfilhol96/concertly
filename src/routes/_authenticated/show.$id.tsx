@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  Copy,
   ImagePlus,
   ListMusic,
   Music,
@@ -63,6 +64,7 @@ import { RatingBadge } from "@/components/rating-badge";
 import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { ArtistCountry } from "@/components/artist-country-picker";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
+import { copyText } from "@/lib/clipboard";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -371,11 +373,14 @@ function ShowDetail() {
                 ) : null}
               </div>
               {setlist.length && !detailLoading ? (
-                <SpotifyPlaylistButton
-                  concertId={concert.id}
-                  artist={concert.artist}
-                  defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <CopySetlistButton text={setlistText(concert.artist, place, d, setlist)} />
+                  <SpotifyPlaylistButton
+                    concertId={concert.id}
+                    artist={concert.artist}
+                    defaultName={`${concert.artist} - ${concert.country || concert.city} - ${d.getFullYear()}`}
+                  />
+                </div>
               ) : null}
             </div>
             {detailLoading ? (
@@ -660,6 +665,33 @@ function FriendRow({ friend, concertId }: { friend: FriendProfile; concertId?: s
         </div>
       </Link>
     </li>
+  );
+}
+
+/** The setlist as plain text: a header line, then one numbered song per line. */
+function setlistText(artist: string, place: string, date: Date, songs: string[]) {
+  const day = date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const header = [artist, place, day].filter(Boolean).join(" · ");
+  return [header, "", ...songs.map((song, i) => `${i + 1}. ${song}`)].join("\n");
+}
+
+function CopySetlistButton({ text }: { text: string }) {
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        const ok = await copyText(text);
+        if (ok) toast.success("Setlist copied to clipboard");
+        else toast.error("Couldn't copy the setlist");
+      }}
+      className="inline-flex h-9 items-center gap-2 rounded-lg border border-hairline px-4 text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+    >
+      <Copy className="h-3.5 w-3.5" /> Copy setlist
+    </button>
   );
 }
 

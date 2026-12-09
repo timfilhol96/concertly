@@ -15,6 +15,13 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Copy a setlist",
+    items: [
+      "Shows with a setlist have a Copy setlist button. It copies the artist, venue and date, then every song on its own numbered line, ready to paste in a message or a notes app.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "A tidier wishlist",
     items: [
       "Logging a show (or marking one attended) takes that artist off your wishlist, openers included.",
