@@ -26,7 +26,12 @@ export type FestivalEdition = {
   sets: Concert[];
   /** Sets you've been to: what the numbers below count. */
   attended: Concert[];
+  /** Artists you marked as headliners, in lineup order. */
+  headliners: Concert[];
+  /** Distinct artists you've seen there (attended sets). */
   artists: number;
+  /** Distinct artists on your lineup, upcoming ones included. */
+  lineup: number;
   avgRating: number | null;
   best: Concert | null;
   songs: number;
@@ -76,7 +81,13 @@ export function festivalEditions(list: Concert[]): FestivalEdition[] {
   const out: FestivalEdition[] = [];
   for (const [k, sets] of groups) {
     const [key, y] = k.split("|");
-    sets.sort((a, b) => a.date.localeCompare(b.date) || b.rating - a.rating);
+    // By day, headliners first, then by your rating.
+    sets.sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        Number(!!b.headliner) - Number(!!a.headliner) ||
+        b.rating - a.rating,
+    );
     const name = mostCommon(sets.map((s) => s.festival!.trim()));
     const year = Number(y);
     const attended = sets.filter((s) => (s.status ?? "attended") === "attended");
@@ -98,7 +109,9 @@ export function festivalEditions(list: Concert[]): FestivalEdition[] {
       country: mostCommon(sets.map((s) => s.country ?? "")) || null,
       sets,
       attended,
+      headliners: sets.filter((s) => s.headliner),
       artists: new Set(attended.map((s) => nameKey(s.artist))).size,
+      lineup: new Set(sets.map((s) => nameKey(s.artist))).size,
       avgRating: attended.length
         ? attended.reduce((s, c) => s + c.rating, 0) / attended.length
         : null,

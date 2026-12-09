@@ -17,6 +17,8 @@ export type Concert = {
   tour: string | null;
   /** The festival this set was part of ("Download Festival"); null for a gig. */
   festival?: string | null;
+  /** Topped the bill (marked on the festival page). */
+  headliner?: boolean;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -47,6 +49,7 @@ type Row = {
   artist: string;
   tour: string | null;
   festival?: string | null;
+  headliner?: boolean | null;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -81,6 +84,7 @@ function fromRow(r: Row): Concert {
     artist: r.artist,
     tour: r.tour,
     festival: r.festival ?? null,
+    headliner: r.headliner ?? false,
     openers: r.openers,
     date: r.date,
     venue: r.venue,
@@ -106,7 +110,7 @@ function fromRow(r: Row): Concert {
 // Every column except the setlist JSON, which is most of each row's size and
 // only needed on the show and edit pages.
 const LIST_COLUMNS =
-  "id, artist, tour, festival, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
+  "id, artist, tour, festival, headliner, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
 
 export function useConcerts() {
   return useQuery({
@@ -380,6 +384,24 @@ export function useSetFestival() {
         .update({ festival: cleanFestival(festival) })
         .eq("user_id", user.id)
         .in("id", ids);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
+  });
+}
+
+// Marks or unmarks one of your shows as a headliner (festival page).
+export function useSetHeadliner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, headliner }: { id: string; headliner: boolean }) => {
+      const user = await getCurrentUser();
+      if (!user) throw new Error("Not signed in");
+      const { error } = await supabase
+        .from("concerts")
+        .update({ headliner })
+        .eq("user_id", user.id)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),

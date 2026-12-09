@@ -603,9 +603,9 @@ function FestivalsSection({
   if (editions.length === 0) return null;
   const summary = festivalSummary(editions);
   const top = [...editions]
-    .sort((a, b) => b.attended.length - a.attended.length || b.start.localeCompare(a.start))
+    .sort((a, b) => b.artists - a.artists || b.start.localeCompare(a.start))
     .slice(0, 6);
-  const max = top[0]?.attended.length || 1;
+  const max = top[0]?.artists || 1;
   return (
     <div className="mt-12">
       <ChartCard
@@ -651,13 +651,13 @@ function FestivalsSection({
                     ) : (
                       <span className="flex min-w-0">{label}</span>
                     )}
-                    <ArtistFaces sets={e.attended} label={plural(e.attended.length, "set")} />
+                    <ArtistFaces sets={e.attended} label={plural(e.artists, "artist")} />
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2">
                     <div
                       className="h-full rounded-full"
                       style={{
-                        width: `${(e.attended.length / max) * 100}%`,
+                        width: `${(e.artists / max) * 100}%`,
                         background: RANK_GRADIENTS.venues,
                       }}
                     />
@@ -672,12 +672,13 @@ function FestivalsSection({
   );
 }
 
-// The artists of a festival as overlapping circles, most loved first; past
+// The artists of a festival as overlapping circles, headliners then most
+// loved first; past
 // six, a "+N" circle. Artists without a photo get their initials.
 function ArtistFaces({ sets, label }: { sets: Concert[]; label: string }) {
   const seen = new Set<string>();
   const artists = [...sets]
-    .sort((a, b) => b.rating - a.rating)
+    .sort((a, b) => Number(!!b.headliner) - Number(!!a.headliner) || b.rating - a.rating)
     .filter((s) => {
       const k = s.artist.toLowerCase();
       if (seen.has(k)) return false;

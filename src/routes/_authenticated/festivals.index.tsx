@@ -71,7 +71,7 @@ function Festivals() {
   const since = editions.length ? editions[editions.length - 1].year : null;
   const description =
     summary.editions > 0
-      ? `${plural(summary.editions, "festival")} and ${plural(summary.sets, "set")} since ${since}.`
+      ? `${plural(summary.editions, "festival")} and ${plural(summary.artists, "artist")} since ${since}.`
       : "The festivals you've been to, and every band you caught at each one.";
 
   return (
@@ -85,7 +85,7 @@ function Festivals() {
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <PageTitle title="Festivals" description={description} />
         <Link to="/add" className={ctaClass({}, "flex-none")}>
-          <Plus className="h-3.5 w-3.5" /> Log a set
+          <Plus className="h-3.5 w-3.5" /> Log a festival artist
         </Link>
       </div>
 
@@ -124,7 +124,7 @@ function Festivals() {
                 sub={
                   summary.bestEdition
                     ? `${summary.bestEdition.name} ${summary.bestEdition.year}`
-                    : "Rate two sets at one festival"
+                    : "Rate two artists at one festival"
                 }
               />
             </div>
@@ -134,7 +134,8 @@ function Festivals() {
             <section className="mb-12" aria-label="Festivals already in your diary">
               <h2 className="font-display text-xl font-semibold">Already in your diary?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                These look like festivals you logged as separate shows. Name one to group its sets.
+                These look like festivals you logged as separate shows. Name one to group its
+                artists.
               </p>
               <div className="mt-5 grid gap-4 md:grid-cols-2">
                 {suggestions.slice(0, 6).map((s) => (
@@ -150,13 +151,13 @@ function Festivals() {
               title="Your first festival goes here"
               body={
                 <>
-                  When you log a set, put the festival's name in the Festival field. Every band you
+                  When you log a show, put the festival's name in the Festival field. Every band you
                   saw that weekend ends up on one page, with its own stats.
                 </>
               }
               action={
                 <Link to="/add" className={ctaClass()}>
-                  <Plus className="h-4 w-4" /> Log a festival set
+                  <Plus className="h-4 w-4" /> Log a festival artist
                 </Link>
               }
             />
@@ -169,8 +170,8 @@ function Festivals() {
                     <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                       {plural(list.length, "festival")} ·{" "}
                       {plural(
-                        list.reduce((s, e) => s + e.sets.length, 0),
-                        "set",
+                        list.reduce((s, e) => s + e.lineup, 0),
+                        "artist",
                       )}
                     </span>
                   </div>
@@ -219,7 +220,7 @@ function EditionRow({ e }: { e: FestivalEdition }) {
           </span>
           <span className="truncate text-[13px] text-muted-foreground">
             <span className="md:hidden">{formatDateRange(e.start, e.end)} · </span>
-            {[e.venue, e.city].filter(Boolean).join(", ")} · {plural(e.sets.length, "set")}
+            {[e.venue, e.city].filter(Boolean).join(", ")} · {plural(e.lineup, "artist")}
             {e.days.length > 1 ? ` over ${e.days.length} days` : ""}
           </span>
         </span>
@@ -253,16 +254,16 @@ function SuggestionCard({ s, onDismiss }: { s: FestivalSuggestion; onDismiss: ()
     if (!festival) return;
     try {
       await setFestival.mutateAsync({ ids: s.rows.map((r) => r.id), festival });
-      toast.success(`Grouped ${plural(s.rows.length, "set")} under ${festival}`);
+      toast.success(`Grouped ${plural(artists.length, "artist")} under ${festival}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't group those sets");
+      toast.error(err instanceof Error ? err.message : "Couldn't group those artists");
     }
   }
 
   return (
     <TicketFrame
       label={formatDateRange(s.start, s.end)}
-      meta={plural(s.rows.length, "set")}
+      meta={plural(artists.length, "artist")}
       bodyClassName="p-5"
     >
       <div className="flex items-start justify-between gap-3">

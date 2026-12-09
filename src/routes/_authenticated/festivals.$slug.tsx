@@ -6,12 +6,12 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Pencil, Plus, Tent } from "lucide-react";
+import { ArrowLeft, Crown, Pencil, Plus, Tent } from "lucide-react";
 import { toast } from "sonner";
 import { RatingBadge } from "@/components/rating-badge";
 import { ctaClass } from "@/components/cta";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
-import { useConcerts, useSetFestival, type Concert } from "@/lib/concerts";
+import { useConcerts, useSetFestival, useSetHeadliner, type Concert } from "@/lib/concerts";
 import {
   festivalEditions,
   festivalSlug,
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/festivals/$slug")({
       { title: "Festival · Concertly" },
       {
         name: "description",
-        content: "Every band you saw at a festival, day by day, with your ratings and setlists.",
+        content: "Every artist you saw at a festival, day by day, with your ratings and setlists.",
       },
     ],
   }),
@@ -98,9 +98,15 @@ function FestivalPage() {
       month: "short",
     }),
     n: i + 1,
+    // Headliners top the day, then your favourites.
     sets: edition.sets
       .filter((s) => s.date === date)
-      .sort((a, b) => b.rating - a.rating || a.artist.localeCompare(b.artist)),
+      .sort(
+        (a, b) =>
+          Number(!!b.headliner) - Number(!!a.headliner) ||
+          b.rating - a.rating ||
+          a.artist.localeCompare(b.artist),
+      ),
   }));
   const faces = edition.sets.filter((s) => s.artistImageUrl).slice(0, 4);
 
@@ -182,9 +188,15 @@ function FestivalPage() {
             <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
               {[edition.venue, edition.city].filter(Boolean).join(", ")}
             </p>
+            {edition.headliners.length > 0 && (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold">
+                <Crown className="h-4 w-4 flex-none" aria-hidden="true" />
+                Headlined by {listNames(edition.headliners.map((h) => h.artist))}
+              </p>
+            )}
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-4">
-              <Fact label="Sets" value={String(edition.sets.length)} />
+              <Fact label="Artists" value={String(edition.lineup)} />
               <Fact
                 label="Your average"
                 value={
@@ -200,7 +212,7 @@ function FestivalPage() {
               />
               <Fact label="Songs heard" value={edition.songs ? String(edition.songs) : "–"} />
               <Fact
-                label="Set of the weekend"
+                label="Artist of the weekend"
                 value={edition.best && edition.attended.length > 1 ? edition.best.artist : "–"}
               />
             </dl>
@@ -243,7 +255,7 @@ function FestivalPage() {
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Link to="/add" search={{ festival: edition.name }} className={ctaClass({ size: "md" })}>
-          <Plus className="h-3.5 w-3.5" /> Add a set
+          <Plus className="h-3.5 w-3.5" /> Add an artist
         </Link>
         {!renaming && (
           <button
@@ -283,12 +295,12 @@ function FestivalPage() {
                 {d.label}
               </h2>
               <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                {plural(d.sets.length, "set")}
+                {plural(new Set(d.sets.map((s) => s.artist.toLowerCase())).size, "artist")}
               </span>
             </div>
             <ul className="mt-3 space-y-2">
               {d.sets.map((s) => (
-                <SetRow key={s.id} c={s} />
+                <ArtistRow key={s.id} c={s} />
               ))}
             </ul>
           </section>
@@ -317,16 +329,40 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function SetRow({ c }: { c: Concert }) {
+/** "A", "A and B", "A, B and C". */
+function listNames(names: string[]): string {
+  const unique = [...new Set(names)];
+  if (unique.length <= 1) return unique[0] ?? "";
+  return `${unique.slice(0, -1).join(", ")} and ${unique[unique.length - 1]}`;
+}
+
+// One artist on the festival's lineup. The crown marks or unmarks them as a
+// headliner, right from the list.
+function ArtistRow({ c }: { c: Concert }) {
   const upcoming = (c.status ?? "attended") !== "attended";
+  const setHeadliner = useSetHeadliner();
+  const headliner = !!c.headliner;
+
+  async function toggle() {
+    try {
+      await setHeadliner.mutateAsync({ id: c.id, headliner: !headliner });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't update the headliner");
+    }
+  }
+
   return (
     <li
-      className={cn("ticket-torn rounded-r-xl pl-4 pr-2", upcoming ? "bg-brand/10" : "stub-past")}
+      className={cn(
+        "ticket-torn group flex items-center gap-1 rounded-r-xl pl-4 pr-2",
+        upcoming ? "bg-brand/10" : "stub-past",
+        headliner && "ring-1 ring-inset ring-brand/50",
+      )}
     >
       <Link
         to="/show/$id"
         params={{ id: c.id }}
-        className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-3 md:gap-4"
+        className="grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-3 md:gap-4"
       >
         {c.artistImageUrl ? (
           <img
@@ -348,7 +384,11 @@ function SetRow({ c }: { c: Concert }) {
             {c.artist}
           </span>
           <span className="truncate text-[13px] text-muted-foreground">
-            {[c.genre, c.songsSeen ? plural(c.songsSeen, "song") : null]
+            {[
+              headliner ? "Headliner" : null,
+              c.genre,
+              c.songsSeen ? plural(c.songsSeen, "song") : null,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -363,6 +403,22 @@ function SetRow({ c }: { c: Concert }) {
           )}
         </span>
       </Link>
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        disabled={setHeadliner.isPending}
+        aria-pressed={headliner}
+        aria-label={headliner ? `${c.artist} headlined. Unmark` : `Mark ${c.artist} as a headliner`}
+        title={headliner ? "Headliner (tap to unmark)" : "Mark as headliner"}
+        className={cn(
+          "grid h-9 w-9 flex-none place-items-center rounded-lg transition-colors disabled:opacity-60",
+          headliner
+            ? "text-brand hover:bg-surface-2"
+            : "text-muted-foreground/60 hover:bg-surface-2 hover:text-foreground",
+        )}
+      >
+        <Crown className="h-4 w-4" fill={headliner ? "currentColor" : "none"} />
+      </button>
     </li>
   );
 }
