@@ -15,6 +15,15 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "A tidier wishlist",
+    items: [
+      "Logging a show (or marking one attended) takes that artist off your wishlist, openers included.",
+      "Artists you've already seen live can't be added to the wishlist.",
+      "Artists you have tickets for show \"Tickets in hand\" with the date.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Friends' tickets and quicker diaries",
     items: [
       "Tap a friend's show (in their diary, on your Wishlist, in their stats, or under With you) to open their ticket: setlist, notes, photos and videos, read-only. If you were there too, it links to your own ticket.",
@@ -36,7 +45,7 @@ export const CHANGELOG: Release[] = [
     items: [
       "The new Wishlist tab keeps the artists you want to see live, no particular show needed. Add a note to remember why.",
       "Each artist says which friends have already seen them, where, and how they rated it, and which friends want to see them too.",
-      "When you log a show of an artist on your wishlist, it turns into a wish come true, ready to tick off.",
+      "When you log a show of an artist on your wishlist, they come off it by themselves.",
     ],
   },
   {
