@@ -211,8 +211,7 @@ function ShowDetail() {
     })
     .replace(/,/g, "")
     .toUpperCase();
-  // A festival set happened "at Rock en Seine": the festival is its place.
-  const place = [venueLabel(concert), concert.city].filter(Boolean).join(", ");
+  const place = [concert.venue, concert.city].filter(Boolean).join(", ");
   // Openers with a setlist get their own block under the main setlist.
   const openersWithSetlist = new Set(openerSetlists.map((o) => o.artist.toLowerCase()));
   const bareOpeners = mergedOpeners.filter((o) => !openersWithSetlist.has(o.toLowerCase()));
@@ -266,23 +265,24 @@ function ShowDetail() {
             </h1>
             <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
               {concert.tour ? `${concert.tour} · ` : ""}
-              {concert.festival && !readOnly ? (
-                <Link
-                  to="/festivals/$slug"
-                  params={{ slug: editionSlugOf(concert)! }}
-                  className="inline-flex items-center gap-1.5 underline decoration-current/40 underline-offset-4 hover:decoration-current"
-                >
-                  <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
-                  {place}
-                </Link>
-              ) : (
-                <>
-                  {concert.festival && (
-                    <Tent className="mr-1.5 inline h-4 w-4 align-[-2px]" aria-hidden="true" />
-                  )}
-                  {place}
-                </>
-              )}
+              {concert.festival &&
+                (readOnly ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
+                    {concert.festival}
+                  </span>
+                ) : (
+                  <Link
+                    to="/festivals/$slug"
+                    params={{ slug: editionSlugOf(concert)! }}
+                    className="inline-flex items-center gap-1.5 underline decoration-current/40 underline-offset-4 hover:decoration-current"
+                  >
+                    <Tent className="h-4 w-4 flex-none" aria-hidden="true" />
+                    {concert.festival}
+                  </Link>
+                ))}
+              {concert.festival ? " · " : ""}
+              {place}
             </p>
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">

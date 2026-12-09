@@ -1002,7 +1002,11 @@ function DiaryRow({
         {c.festival ? (
           <span className="inline-flex items-center gap-1.5">
             <Tent className="h-3.5 w-3.5 flex-none text-brand" aria-hidden="true" />
-            {[c.festival, c.city].filter(Boolean).join(" · ")}
+            <span className="truncate">
+              <span className="font-semibold text-foreground/85">{c.festival}</span>
+              {" · "}
+              {[c.venue, c.city].filter(Boolean).join(" · ")}
+            </span>
           </span>
         ) : (
           [c.venue, c.city].filter(Boolean).join(" · ")

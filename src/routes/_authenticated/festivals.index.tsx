@@ -7,6 +7,7 @@ import { EmptyTicket, TicketFrame } from "@/components/ticket";
 import { RatingBadge } from "@/components/rating-badge";
 import { StatTile } from "@/components/stat-tile";
 import { ctaClass } from "@/components/cta";
+import { FestivalPicker } from "@/components/festival-picker";
 import { CountryFlag } from "@/components/country-flag";
 import { countryCode } from "@/lib/artist-origin";
 import { useConcerts, useSetFestival, type Concert } from "@/lib/concerts";
@@ -61,6 +62,8 @@ function Festivals() {
     return [...m.entries()].sort((a, b) => b[0] - a[0]);
   }, [editions]);
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+
   function dismiss(id: string) {
     const next = new Set(dismissed ?? []);
     next.add(id);
@@ -84,9 +87,13 @@ function Festivals() {
       </Link>
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <PageTitle title="Festivals" description={description} />
-        <Link to="/add" className={ctaClass({}, "flex-none")}>
-          <Plus className="h-3.5 w-3.5" /> Log a festival artist
-        </Link>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className={ctaClass({}, "flex-none")}
+        >
+          <Plus className="h-3.5 w-3.5" /> Log a festival
+        </button>
       </div>
 
       {isLoading ? (
@@ -151,14 +158,14 @@ function Festivals() {
               title="Your first festival goes here"
               body={
                 <>
-                  When you log a show, put the festival's name in the Festival field. Every band you
-                  saw that weekend ends up on one page, with its own stats.
+                  Log a festival, then tick the shows you already logged there or add the artists
+                  you saw. Every artist from that weekend ends up on one page, with its own stats.
                 </>
               }
               action={
-                <Link to="/add" className={ctaClass()}>
-                  <Plus className="h-4 w-4" /> Log a festival artist
-                </Link>
+                <button type="button" onClick={() => setPickerOpen(true)} className={ctaClass()}>
+                  <Plus className="h-4 w-4" /> Log a festival
+                </button>
               }
             />
           ) : (
@@ -186,6 +193,7 @@ function Festivals() {
           )}
         </>
       )}
+      <FestivalPicker open={pickerOpen} onOpenChange={setPickerOpen} concerts={concerts} />
     </main>
   );
 }

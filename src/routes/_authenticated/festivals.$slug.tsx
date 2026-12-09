@@ -6,10 +6,11 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Crown, Pencil, Plus, Tent } from "lucide-react";
+import { ArrowLeft, Crown, ListChecks, Pencil, Plus, Tent } from "lucide-react";
 import { toast } from "sonner";
 import { RatingBadge } from "@/components/rating-badge";
 import { ctaClass } from "@/components/cta";
+import { FestivalPicker } from "@/components/festival-picker";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 import { useConcerts, useSetFestival, useSetHeadliner, type Concert } from "@/lib/concerts";
 import {
@@ -48,6 +49,11 @@ function FestivalPage() {
   const others = e ? otherEditions(editions, e) : [];
   const setFestival = useSetFestival();
   const [renaming, setRenaming] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerInitial = useMemo(
+    () => (e ? { name: e.name, start: e.start, end: e.end } : undefined),
+    [e],
+  );
   const [newName, setNewName] = useState("");
 
   const back = canGoBack ? (
@@ -257,6 +263,13 @@ function FestivalPage() {
         <Link to="/add" search={{ festival: edition.name }} className={ctaClass({ size: "md" })}>
           <Plus className="h-3.5 w-3.5" /> Add an artist
         </Link>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className={ctaClass({ variant: "surface", size: "md" })}
+        >
+          <ListChecks className="h-3.5 w-3.5" /> Add logged shows
+        </button>
         {!renaming && (
           <button
             type="button"
@@ -306,6 +319,12 @@ function FestivalPage() {
           </section>
         ))}
       </div>
+      <FestivalPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        concerts={concerts}
+        initial={pickerInitial}
+      />
     </main>
   );
 }

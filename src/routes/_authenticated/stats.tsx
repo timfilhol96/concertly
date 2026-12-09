@@ -151,11 +151,7 @@ function Insights() {
   const countryOf = (field: "city" | "venue", name: string) =>
     mostCommon(
       showsInYear
-        .filter(
-          (c) =>
-            (field === "venue" ? venueLabel(c) : (c[field] ?? "")).trim().toLowerCase() ===
-            name.trim().toLowerCase(),
-        )
+        .filter((c) => (c[field] ?? "").trim().toLowerCase() === name.trim().toLowerCase())
         .map((c) => c.country ?? ""),
     );
   const streak = monthlyStreak(shows);
