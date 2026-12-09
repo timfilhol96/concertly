@@ -22,6 +22,7 @@ export const CHANGELOG: Release[] = [
       "Festivals you already logged as separate shows are spotted for you: name one and its sets are grouped in a tap.",
       "Logging another set at the same place that weekend offers the festival for you, and festival sets no longer trip the duplicate warning.",
       "Stats has a Festivals section, and the festival comes along in CSV import and export.",
+      "In Stats, a year with no new cities shows how many new venues you went to, instead of a 0 next to them.",
     ],
   },
   {

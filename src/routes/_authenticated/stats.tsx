@@ -1305,15 +1305,17 @@ function YearSections({
           value={`${y.newArtistPct}%`}
           sub={`${plural(y.newArtists, "artist")} you'd never seen before`}
         />
-        <StatTile
-          label="New places"
-          value={String(y.newCities.length)}
-          sub={
-            y.newCities.length
-              ? `${y.newCities.slice(0, 3).join(", ")}${y.newCities.length > 3 ? "…" : ""}`
-              : `${plural(y.newVenues, "new venue")}`
-          }
-        />
+        {y.newCities.length > 0 ? (
+          <StatTile
+            label="New places"
+            value={String(y.newCities.length)}
+            sub={`${y.newCities.slice(0, 3).join(", ")}${y.newCities.length > 3 ? "…" : ""}`}
+          />
+        ) : (
+          // No new city this year: a 0 next to "10 new venues" read as a
+          // contradiction, so the venues get the tile.
+          <StatTile label="New venues" value={String(y.newVenues)} />
+        )}
         <StatTile
           label="Avg rating"
           value={y.avgRating != null ? y.avgRating.toFixed(1) : "-"}
