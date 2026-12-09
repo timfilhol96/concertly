@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   Calendar,
+  Tent,
   ListMusic,
   MapPin,
   Music,
@@ -17,6 +18,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useFriendsAtShow } from "@/lib/friends";
 import { toast } from "sonner";
 import {
+  cleanFestival,
   useAddConcert,
   useConcertDetail,
   useConcerts,
@@ -51,8 +53,9 @@ import { nameKey, samePlace } from "@/lib/music-match";
 import { useArtistSearch } from "@/hooks/use-artist-search";
 import { ArtistAutocomplete } from "@/components/artist-autocomplete";
 import { ratingColor, ratingScaleGradient } from "@/lib/rating-color";
+import { festivalNames, nearbyFestival } from "@/lib/festivals";
 
-type Search = { id?: string };
+type Search = { id?: string; festival?: string };
 
 export const Route = createFileRoute("/_authenticated/add")({
   head: () => ({
@@ -67,6 +70,9 @@ export const Route = createFileRoute("/_authenticated/add")({
   }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     id: typeof s.id === "string" ? s.id : undefined,
+    // "Add a set" on a festival page: the new show starts in that festival.
+    festival:
+      typeof s.festival === "string" && s.festival.trim() ? s.festival.slice(0, 120) : undefined,
   }),
   component: AddShow,
 });
@@ -78,7 +84,7 @@ function AddShow() {
   // Leaving the form (cancel, back, or after an edit) returns to the page it
   // was opened from, at the same scroll position; opened directly, the diary.
   const leave = () => (canGoBack ? router.history.back() : nav({ to: "/diary", replace: true }));
-  const { id } = Route.useSearch();
+  const { id, festival: festivalParam } = Route.useSearch();
   const { data: concerts } = useConcerts();
   // The full row (with setlists): the shared list query leaves them out.
   const { data: existingRow, isLoading: existingLoading } = useConcertDetail(id);
@@ -135,6 +141,7 @@ function AddShow() {
   const [form, setForm] = useState({
     artist: "",
     tour: "",
+    festival: festivalParam ?? "",
     date: new Date().toISOString().slice(0, 10),
     venue: "",
     city: "",
@@ -168,6 +175,7 @@ function AddShow() {
     setForm({
       artist: existing.artist,
       tour: existing.tour ?? "",
+      festival: existing.festival ?? "",
       date: existing.date,
       venue: existing.venue,
       city: existing.city,
@@ -427,12 +435,19 @@ function AddShow() {
     reason: string;
   } | null>(null);
 
-  function findDuplicate(p: { date: string; venue: string; artist: string }): string | null {
+  function findDuplicate(p: {
+    date: string;
+    venue: string;
+    artist: string;
+    festival: string | null;
+  }): string | null {
     if (!concerts || isEdit) return null;
     const a = p.artist.toLowerCase();
-    const sameDateVenue = concerts.find(
-      (c) => c.date === p.date && samePlace(c.venue ?? "", p.venue),
-    );
+    // At a festival, several sets share a day and a venue: only the same
+    // artist twice is a duplicate.
+    const sameDateVenue = p.festival
+      ? undefined
+      : concerts.find((c) => c.date === p.date && samePlace(c.venue ?? "", p.venue));
     if (sameDateVenue)
       return `You already logged a show at ${sameDateVenue.venue} on ${p.date} (${sameDateVenue.artist}).`;
     const sameDateArtist = concerts.find(
@@ -468,6 +483,7 @@ function AddShow() {
     const payload: SavePayload = {
       artist: form.artist.trim(),
       tour: form.tour.trim() || null,
+      festival: cleanFestival(form.festival),
       openers,
       date: form.date,
       venue: form.venue.trim(),
@@ -488,6 +504,7 @@ function AddShow() {
       date: payload.date,
       venue: payload.venue,
       artist: payload.artist,
+      festival: payload.festival ?? null,
     });
     if (dupReason) {
       setDuplicateWarn({ payload, reason: dupReason });
@@ -547,6 +564,7 @@ function AddShow() {
         await add.mutateAsync({
           artist: c.artist,
           tour: c.tour,
+          festival: cleanFestival(form.festival),
           openers: openersForRow && openersForRow.length ? openersForRow : null,
           date: form.date,
           venue: c.venue || form.venue,
@@ -760,6 +778,43 @@ function AddShow() {
           className={inputCls}
           placeholder="e.g. Ten Days Tour"
         />
+      </Field>
+    </>
+  );
+  // A festival you already logged at this place within a few days: offer it.
+  const festivalHint =
+    !form.festival.trim() && concerts
+      ? nearbyFestival(concerts, { date: form.date, venue: form.venue, city: form.city }, samePlace)
+      : null;
+  const festivalBlock = (
+    <>
+      <Field icon={Tent} label="Festival (optional)">
+        <input
+          value={form.festival}
+          onChange={(e) => set("festival", e.target.value)}
+          className={inputCls}
+          maxLength={120}
+          list="festival-names"
+          placeholder="e.g. Primavera Sound"
+        />
+        <datalist id="festival-names">
+          {festivalNames(concerts ?? []).map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+        {festivalHint ? (
+          <button
+            type="button"
+            onClick={() => set("festival", festivalHint)}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand/20"
+          >
+            <Plus className="h-3 w-3" /> Part of {festivalHint}?
+          </button>
+        ) : (
+          <p className="mt-1.5 text-[11px] text-muted-foreground">
+            Sets with the same festival name and year are grouped on your Festivals page.
+          </p>
+        )}
       </Field>
     </>
   );
@@ -1200,6 +1255,7 @@ function AddShow() {
                 onChange={() => setStep("gig")}
               />
             )}
+            {festivalBlock}
             {coPanel}
             {status === "attended" && ratingBlock}
             {notesBlock}
@@ -1256,6 +1312,7 @@ function AddShow() {
         {coPanel}
         {conflictPanel}
         {placeBlock}
+        {festivalBlock}
         {priceBlock}
         {ratingBlock}
         {notesBlock}

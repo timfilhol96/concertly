@@ -16,6 +16,12 @@ export default defineTool({
     status: z.enum(["attended", "upcoming", "wishlist"]).optional().describe("Defaults to attended."),
     rating: z.number().int().min(0).max(5).optional().describe("Rating 0-5."),
     tour: z.string().optional(),
+    festival: z
+      .string()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe("Festival the set was part of, e.g. Primavera Sound. Omit for a regular gig."),
     genre: z.string().optional(),
     ticket_price: z.number().nonnegative().optional(),
     ticket_currency: z

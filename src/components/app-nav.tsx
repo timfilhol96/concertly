@@ -67,10 +67,10 @@ function SchemeToggle() {
 }
 
 // Four sections. Each tab also lights up for the pages that live under it:
-// a show's page is part of the Diary, Wrapped is part of Stats, a friend's
+// a show's page and Festivals are part of the Diary, Wrapped is part of Stats, a friend's
 // page is part of Friends.
 const NAV = [
-  { to: "/diary", label: "Diary", icon: ListMusic, match: ["/diary", "/show/"] },
+  { to: "/diary", label: "Diary", icon: ListMusic, match: ["/diary", "/show/", "/festivals"] },
   { to: "/stats", label: "Stats", icon: BarChart3, match: ["/stats", "/insights", "/wrapped"] },
   { to: "/wishlist", label: "Wishlist", icon: Star, match: ["/wishlist"] },
   { to: "/friends", label: "Friends", icon: Users, match: ["/friends", "/friend/"] },

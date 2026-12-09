@@ -21,6 +21,7 @@ import {
   Play,
   Plus,
   Search,
+  Tent,
   Trash2,
   X,
 } from "lucide-react";
@@ -65,6 +66,7 @@ import { countryName, flagEmoji, useArtistOrigins } from "@/lib/artist-origin";
 import { ArtistCountry } from "@/components/artist-country-picker";
 import { Barcode, Perforation, ticketSerial } from "@/components/ticket";
 import { copyText } from "@/lib/clipboard";
+import { editionSlugOf } from "@/lib/festivals";
 
 export const Route = createFileRoute("/_authenticated/show/$id")({
   head: () => ({
@@ -247,6 +249,23 @@ function ShowDetail() {
             <p className="mt-3 text-base font-medium opacity-80 md:text-lg">
               {[concert.tour, place].filter(Boolean).join(" · ")}
             </p>
+            {concert.festival &&
+              (readOnly ? (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold">
+                  <Tent className="h-4 w-4" aria-hidden="true" />
+                  {concert.festival} {concert.date.slice(0, 4)}
+                </p>
+              ) : (
+                <Link
+                  to="/festivals/$slug"
+                  params={{ slug: editionSlugOf(concert)! }}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-current/70 px-3 py-1 text-sm font-semibold hover:bg-black/10"
+                >
+                  <Tent className="h-4 w-4" aria-hidden="true" />
+                  {concert.festival} {concert.date.slice(0, 4)}
+                  <span aria-hidden="true">→</span>
+                </Link>
+              ))}
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-current/80 pt-4 sm:grid-cols-3 lg:grid-cols-5">
               <Fact

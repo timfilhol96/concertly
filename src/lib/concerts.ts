@@ -15,6 +15,8 @@ export type Concert = {
   id: string;
   artist: string;
   tour: string | null;
+  /** The festival this set was part of ("Download Festival"); null for a gig. */
+  festival?: string | null;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -44,6 +46,7 @@ type Row = {
   id: string;
   artist: string;
   tour: string | null;
+  festival?: string | null;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -77,6 +80,7 @@ function fromRow(r: Row): Concert {
     id: r.id,
     artist: r.artist,
     tour: r.tour,
+    festival: r.festival ?? null,
     openers: r.openers,
     date: r.date,
     venue: r.venue,
@@ -102,7 +106,7 @@ function fromRow(r: Row): Concert {
 // Every column except the setlist JSON, which is most of each row's size and
 // only needed on the show and edit pages.
 const LIST_COLUMNS =
-  "id, artist, tour, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
+  "id, artist, tour, festival, openers, date, venue, city, country, rating, genre, notes, ticket_price, ticket_currency, songs_seen, artist_image_url, status, latitude, longitude, media_paths";
 
 export function useConcerts() {
   return useQuery({
@@ -189,6 +193,7 @@ type InsertPayload = {
   user_id: string;
   artist: string;
   tour: string | null;
+  festival?: string | null;
   openers: string[] | null;
   date: string;
   venue: string;
@@ -208,11 +213,18 @@ type InsertPayload = {
   longitude: number | null;
 };
 
+/** Trimmed and capped like the column's check; blank means no festival. */
+export function cleanFestival(v: string | null | undefined): string | null {
+  const t = (v ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  return t || null;
+}
+
 function toInsert(c: NewConcert, userId: string): InsertPayload {
   return {
     user_id: userId,
     artist: c.artist,
     tour: c.tour,
+    festival: cleanFestival(c.festival),
     openers: c.openers,
     date: c.date,
     venue: c.venue,
@@ -246,6 +258,9 @@ function toUpdate(c: NewConcert): Partial<Omit<InsertPayload, "user_id">> {
     latitude: c.latitude,
     longitude: c.longitude,
     ticket_currency: c.ticketPrice == null ? null : c.ticketCurrency,
+    // Callers that don't know about festivals (setlist refresh, "mark
+    // attended") leave it out, so a stored festival is kept.
+    festival: c.festival === undefined ? undefined : cleanFestival(c.festival),
   };
   const out: Partial<Omit<InsertPayload, "user_id">> = { ...full };
   for (const [k, v] of Object.entries(optional)) {
@@ -345,6 +360,26 @@ export function useUpdateSetlist() {
       if (u.tour !== undefined && u.tour !== null) patch.tour = u.tour;
       if (u.openers !== undefined) patch.openers = u.openers;
       const { error } = await supabase.from("concerts").update(patch).eq("id", u.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),
+  });
+}
+
+// Puts several of your shows under one festival (or takes them out of it
+// with null), e.g. the sets of a weekend logged before festivals existed.
+export function useSetFestival() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, festival }: { ids: string[]; festival: string | null }) => {
+      if (ids.length === 0) return;
+      const user = await getCurrentUser();
+      if (!user) throw new Error("Not signed in");
+      const { error } = await supabase
+        .from("concerts")
+        .update({ festival: cleanFestival(festival) })
+        .eq("user_id", user.id)
+        .in("id", ids);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["concerts"] }),

@@ -40,6 +40,8 @@ import { useFriendConcerts, useFriendships } from "@/lib/friends";
 import { plural } from "@/lib/utils";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
+import { StatTile } from "@/components/stat-tile";
+import { festivalEditions, festivalSummary } from "@/lib/festivals";
 import { PageSkeleton } from "@/components/page-skeleton";
 import {
   longestComebacks,
@@ -579,8 +581,97 @@ function Insights() {
         </ChartCard>
       </div>
 
+      <FestivalsSection concerts={concertsInYear} scopeLabel={scopeLabel} linkable={!friendId} />
+
       <SpendSection concerts={concerts} />
     </main>
+  );
+}
+
+// Festivals in the selected year (or all time): how many, the sets seen
+// there, and each festival with a link to its page (your own stats only).
+function FestivalsSection({
+  concerts,
+  scopeLabel,
+  linkable,
+}: {
+  concerts: Concert[];
+  scopeLabel: string;
+  linkable: boolean;
+}) {
+  const editions = useMemo(() => festivalEditions(attendedOnly(concerts)), [concerts]);
+  if (editions.length === 0) return null;
+  const summary = festivalSummary(editions);
+  const top = [...editions]
+    .sort((a, b) => b.attended.length - a.attended.length || b.start.localeCompare(a.start))
+    .slice(0, 6);
+  const max = top[0]?.attended.length || 1;
+  return (
+    <div className="mt-12">
+      <ChartCard
+        title="Festivals"
+        subtitle={scopeLabel}
+        right={
+          linkable ? (
+            <Link
+              to="/festivals"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              All festivals →
+            </Link>
+          ) : undefined
+        }
+      >
+        <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className="grid grid-cols-2 gap-3 self-start">
+            <StatTile label="Festivals" value={String(summary.editions)} />
+            <StatTile
+              label="Festival sets"
+              value={String(summary.sets)}
+              sub={plural(summary.artists, "artist")}
+            />
+          </div>
+          <ul className="space-y-3">
+            {top.map((e) => {
+              const label = (
+                <span className="truncate">
+                  {e.name} <span className="text-muted-foreground">{e.year}</span>
+                </span>
+              );
+              return (
+                <li key={e.slug}>
+                  <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                    {linkable ? (
+                      <Link
+                        to="/festivals/$slug"
+                        params={{ slug: e.slug }}
+                        className="flex min-w-0 hover:underline"
+                      >
+                        {label}
+                      </Link>
+                    ) : (
+                      <span className="flex min-w-0">{label}</span>
+                    )}
+                    <span className="flex-none font-mono text-xs text-muted-foreground">
+                      {plural(e.attended.length, "set")}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(e.attended.length / max) * 100}%`,
+                        background: RANK_GRADIENTS.venues,
+                      }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </ChartCard>
+    </div>
   );
 }
 
@@ -1876,38 +1967,6 @@ function StreakCalendar({ months }: { months: { key: string; label: string; on: 
 
 function yearOfIso(iso: string): string {
   return iso.slice(0, 4);
-}
-
-const TILE_ACCENTS = [
-  "var(--grad-sunset)",
-  "var(--grad-aurora)",
-  "var(--grad-neon)",
-  "var(--grad-citrus)",
-];
-
-function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  // A stable accent per label, so a tile keeps its colour across years.
-  const accent =
-    TILE_ACCENTS[[...label].reduce((h, ch) => h + ch.charCodeAt(0), 0) % TILE_ACCENTS.length];
-  return (
-    <div className="relative min-w-0 overflow-hidden rounded-xl border border-hairline p-5">
-      <span
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ background: accent }}
-        aria-hidden="true"
-      />
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <p
-        className="stat-value mt-2 bg-clip-text font-display text-3xl font-semibold leading-tight text-transparent"
-        style={{ backgroundImage: accent }}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-1 truncate text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
 }
 
 function ArtistAvatar({ url }: { url: string | null }) {

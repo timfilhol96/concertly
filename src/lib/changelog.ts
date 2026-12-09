@@ -15,6 +15,17 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-09",
+    title: "Festivals",
+    items: [
+      "Shows have a Festival field. Sets with the same festival and year end up on one page: every band you saw, day by day, with your average rating, songs heard and set of the weekend.",
+      "The new Festivals page (from your Diary) lists every festival you've been to, year by year, with how many, your most visited one and your best weekend.",
+      "Festivals you already logged as separate shows are spotted for you: name one and its sets are grouped in a tap.",
+      "Logging another set at the same place that weekend offers the festival for you, and festival sets no longer trip the duplicate warning.",
+      "Stats has a Festivals section, and the festival comes along in CSV import and export.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "Copy a setlist",
     items: [
       "Shows with a setlist have a Copy setlist button. It copies the artist, venue and date, then every song on its own numbered line, ready to paste in a message or a notes app.",

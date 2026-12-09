@@ -15,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Tent,
   Trash2,
   Users,
   X,
@@ -504,6 +505,16 @@ function Shows() {
             </>
           )}
           {!readOnly && (
+            <Link
+              to="/festivals"
+              aria-label="Festivals"
+              className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-semibold hover:bg-surface-2"
+            >
+              <Tent className="h-4 w-4 text-brand" />
+              <span className="hidden sm:inline">Festivals</span>
+            </Link>
+          )}
+          {!readOnly && (
             <Link to="/add" className={ctaClass({}, "hidden flex-none md:inline-flex")}>
               <Plus className="h-3.5 w-3.5" />
               Log a show
@@ -968,8 +979,19 @@ function DiaryRow({
             <span className="font-hand text-[15px] text-foreground/85">{why}</span>
           ) : (
             <>
-              <span className="md:hidden">{[date, c.venue].filter(Boolean).join(" · ")}</span>
-              <span className="hidden md:inline">{c.tour ?? ""}</span>
+              <span className="md:hidden">
+                {[date, c.festival ?? c.venue].filter(Boolean).join(" · ")}
+              </span>
+              <span className="hidden md:inline">
+                {c.festival ? (
+                  <span className="inline-flex items-center gap-1 align-middle">
+                    <Tent className="h-3 w-3 text-brand" aria-hidden="true" />
+                    {c.festival}
+                  </span>
+                ) : (
+                  (c.tour ?? "")
+                )}
+              </span>
             </>
           )}
           {friends.length > 0 && (
