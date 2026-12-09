@@ -14,6 +14,13 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-10",
+    title: "Pictures for imported shows",
+    items: [
+      "Shows you imported from a CSV now get their artist pictures and genres, filled in the next time you open your diary. Anything you already set is left as it is.",
+    ],
+  },
+  {
     date: "2026-12-09",
     title: "Festivals",
     items: [

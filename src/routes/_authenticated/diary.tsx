@@ -53,6 +53,7 @@ import {
   useFriendsCoAttendance,
 } from "@/lib/friends";
 import { lookupSetlist } from "@/lib/setlistfm.functions";
+import { useArtistBackfill } from "@/lib/artist-backfill";
 import { ctaClass } from "@/components/cta";
 import { PageTitle } from "@/components/page-title";
 import { samePlace } from "@/lib/music-match";
@@ -125,6 +126,8 @@ function Shows() {
   const friendConcertsQ = useFriendConcerts(friendId && isFriend ? friendId : null);
   const concerts = (friendId ? friendConcertsQ.data : ownConcertsQ.data) ?? NO_CONCERTS;
   const isLoading = friendId ? friendConcertsQ.isLoading : ownConcertsQ.isLoading;
+  // Imported shows come without artist pictures or genres: fill them in.
+  useArtistBackfill(ownConcertsQ.data, !readOnly);
   const { data: coAttendance } = useFriendsCoAttendance();
   const del = useDeleteConcert();
   const update = useUpdateConcert();
@@ -156,7 +159,8 @@ function Shows() {
   // costs setlist.fm calls and the API key has a daily quota, so shows that
   // already have one are left to the per-show refresh button. songsSeen is set
   // whenever a setlist is pulled, so it stands in for the (unloaded) setlist.
-  // Artist image and genre are set when a show is logged, not here.
+  // Artist image and genre are set when a show is logged, or filled in by
+  // useArtistBackfill for imported shows, not here.
   const incompleteConcerts = useMemo(
     () => attendedConcerts.filter((c) => !c.songsSeen),
     [attendedConcerts],

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAvatarUrl, useAddConcert, useConcerts, useProfile } from "@/lib/concerts";
 import { concertsToCsv, csvToConcerts, downloadCsv } from "@/lib/csv";
+import { useFillMissingArtistDetails } from "@/lib/artist-backfill";
 import { useUpdateUsername, USERNAME_RE } from "@/lib/friends";
 import { disconnectSpotify, getSpotifyAuthUrl, getSpotifyStatus } from "@/lib/spotify.functions";
 import { ctaClass } from "@/components/cta";
@@ -301,6 +302,7 @@ function DeleteAccountSection() {
 function DataSection() {
   const { data: concerts } = useConcerts();
   const add = useAddConcert();
+  const fillArtistDetails = useFillMissingArtistDetails();
   const fileInput = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
 
@@ -337,6 +339,8 @@ function DataSection() {
       toast.success(`Imported ${ok} show${ok === 1 ? "" : "s"}`, {
         description: errors.length ? `${errors.length} skipped` : undefined,
       });
+      // A CSV has no artist pictures or genres: look them up now.
+      if (ok > 0) void fillArtistDetails().catch(() => {});
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Import failed");
     } finally {
