@@ -18,6 +18,7 @@ export const CHANGELOG: Release[] = [
     title: "Pictures for imported shows",
     items: [
       "Shows you imported from a CSV now get their artist pictures and genres, filled in the next time you open your diary. Anything you already set is left as it is.",
+      "A CSV row with no rating is imported at 8, like a show logged by hand.",
     ],
   },
   {

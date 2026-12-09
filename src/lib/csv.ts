@@ -5,6 +5,9 @@ import { priceCurrency } from "@/lib/currency";
 import type { Concert, ConcertStatus, NewConcert } from "@/lib/concerts";
 import { cleanFestival } from "@/lib/concerts";
 
+/** What a show is rated when the CSV leaves the rating blank. */
+export const DEFAULT_RATING = 8;
+
 const HEADERS = [
   "date",
   "artist",
@@ -113,7 +116,7 @@ export function csvToConcerts(text: string): ImportResult {
   }
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r];
-    const get = (k: (typeof HEADERS)[number]) => (idx[k] >= 0 ? row[idx[k]]?.trim() ?? "" : "");
+    const get = (k: (typeof HEADERS)[number]) => (idx[k] >= 0 ? (row[idx[k]]?.trim() ?? "") : "");
     const date = get("date");
     const artist = get("artist");
     const venue = get("venue");
@@ -122,12 +125,19 @@ export function csvToConcerts(text: string): ImportResult {
       errors.push(`Row ${r + 1}: missing required field`);
       continue;
     }
-    const ratingRaw = Number(get("rating"));
-    const rating = Number.isFinite(ratingRaw) ? Math.max(0, Math.min(10, ratingRaw)) : 0;
+    // A blank or unreadable rating gets 8, the same default as the Add form.
+    const ratingCell = get("rating");
+    const ratingRaw = ratingCell === "" ? NaN : Number(ratingCell);
+    const rating = Number.isFinite(ratingRaw)
+      ? Math.max(0, Math.min(10, ratingRaw))
+      : DEFAULT_RATING;
     const priceRaw = get("ticket_price");
     const price = priceRaw === "" ? null : Number(priceRaw);
     const openers = get("openers")
-      ? get("openers").split("|").map((s) => s.trim()).filter(Boolean)
+      ? get("openers")
+          .split("|")
+          .map((s) => s.trim())
+          .filter(Boolean)
       : null;
     const status = (get("status") || "attended") as ConcertStatus;
     imported.push({
