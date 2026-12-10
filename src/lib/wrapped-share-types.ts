@@ -33,6 +33,16 @@ export type WrappedSharePayload = {
   topVenues?: Array<{ name: string; count: number; country?: string | null }>;
   longestHours?: number;
   shortestShow?: { artist: string; hours: number };
+  /** Festivals that year, oldest first. Links shared before festivals came along have none. */
+  festivals?: Array<{
+    name: string;
+    country?: string | null;
+    start: string;
+    end: string;
+    artists: number;
+    headliners: string[];
+    best?: { name: string; rating: number } | null;
+  }>;
   /** Wrapped colour theme id. The gradient column only accepts the original five themes. */
   theme?: string;
 };

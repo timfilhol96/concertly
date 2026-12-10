@@ -128,6 +128,9 @@ export async function renderWrappedOg(p: WrappedSharePayload, gradient: string) 
       : null;
   const diff = p.prevYearShows != null ? p.shows - p.prevYearShows : null;
 
+  // Festival days already count as shows: the stub just says how many festivals.
+  const festivalCount = p.festivals?.length ?? 0;
+
   const facts: Array<[string, string, string]> = [];
   if (home)
     facts.push(["Home venue", clamp(home.name, 22), home.count ? plural(home.count, "visit") : ""]);
@@ -359,6 +362,11 @@ export async function renderWrappedOg(p: WrappedSharePayload, gradient: string) 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <span style={{ fontSize: 30 }}>Shows</span>
             <span style={{ fontFamily: "Marker", fontSize: 96, lineHeight: 1 }}>{p.shows}</span>
+            {festivalCount > 0 && (
+              <span style={{ fontSize: 30, marginTop: 4 }}>
+                {plural(festivalCount, "festival")}
+              </span>
+            )}
           </div>
           <div style={{ display: "flex", height: 120, gap: 3 }}>
             {[2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1].map((w, i) => (

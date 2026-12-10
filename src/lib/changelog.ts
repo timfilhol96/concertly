@@ -15,6 +15,14 @@ export type Release = {
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-10",
+    title: "Festivals on your Wrapped",
+    items: [
+      "Your Wrapped card has a wristband for each festival you went to that year, with its dates, who headlined (or your best-rated artist if you didn't mark a headliner) and how many artists you saw.",
+      "Shared Wrapped links show the wristbands too, and the link preview says how many festivals you went to.",
+    ],
+  },
+  {
+    date: "2026-12-10",
     title: "Pictures for imported shows",
     items: [
       "Shows you imported from a CSV now get their artist pictures and genres, filled in the next time you open your diary. Anything you already set is left as it is.",

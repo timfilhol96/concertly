@@ -134,6 +134,7 @@ function SharedWrapped() {
               : undefined,
           shortest: p.shortestShow,
           topGenres: p.topGenres,
+          festivals: p.festivals,
         }}
       />
 
