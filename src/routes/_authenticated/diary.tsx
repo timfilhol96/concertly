@@ -5,7 +5,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   BarChart3,
@@ -70,6 +70,10 @@ type Search = {
   weekday?: string;
   friendId?: string;
   withFriends?: string[];
+  // Search text and sort order are kept in the URL too, so going back to the
+  // diary from a show brings back the list you were looking at.
+  q?: string;
+  sort?: "rating";
 };
 
 export const Route = createFileRoute("/_authenticated/diary")({
@@ -92,6 +96,8 @@ export const Route = createFileRoute("/_authenticated/diary")({
     withFriends: Array.isArray(s.withFriends)
       ? (s.withFriends.filter((x) => typeof x === "string" && x.length > 0) as string[])
       : undefined,
+    q: typeof s.q === "string" && s.q.trim().length > 0 ? s.q : undefined,
+    sort: s.sort === "rating" ? "rating" : undefined,
   }),
 
   component: Shows,
@@ -115,7 +121,16 @@ function Shows() {
   const nav = useNavigate();
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const { month, genre, year, weekday, friendId, withFriends } = Route.useSearch();
+  const {
+    month,
+    genre,
+    year,
+    weekday,
+    friendId,
+    withFriends,
+    q: qParam,
+    sort: sortParam,
+  } = Route.useSearch();
   const { data: friendData } = useFriendships();
   const friendProfile = friendId ? friendData?.profiles?.[friendId] : undefined;
   const isFriend = friendId
@@ -142,8 +157,36 @@ function Shows() {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [fetching, setFetching] = useState<{ artist: string; step: string } | null>(null);
 
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState<"date" | "rating">("date");
+  // The box updates as you type; the URL follows a moment later (replacing
+  // the history entry, so Back doesn't step through every keystroke).
+  const [q, setQ] = useState(qParam ?? "");
+  useEffect(() => {
+    const next = q.trim().length > 0 ? q : undefined;
+    if (next === qParam) return;
+    const t = setTimeout(
+      () =>
+        nav({
+          from: Route.fullPath,
+          to: "/diary",
+          search: (prev) => ({ ...prev, q: next }),
+          replace: true,
+          resetScroll: false,
+        }),
+      300,
+    );
+    return () => clearTimeout(t);
+    // Only the typed text drives this; qParam catching up must not re-run it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const sort: "date" | "rating" = sortParam ?? "date";
+  const setSort = (v: "date" | "rating") =>
+    nav({
+      from: Route.fullPath,
+      to: "/diary",
+      search: (prev) => ({ ...prev, sort: v === "rating" ? "rating" : undefined }),
+      replace: true,
+      resetScroll: false,
+    });
   const deferredQ = useDeferredValue(q);
   const terms = useMemo(() => searchTerms(deferredQ), [deferredQ]);
   const { data: setlistIndex } = useSetlistIndex(friendId, terms.length > 0);
@@ -267,15 +310,9 @@ function Shows() {
     if (next.has(fid)) next.delete(fid);
     else next.add(fid);
     nav({
+      from: Route.fullPath,
       to: "/diary",
-      search: {
-        month,
-        genre,
-        year,
-        weekday,
-        friendId,
-        withFriends: next.size > 0 ? [...next] : undefined,
-      },
+      search: (prev) => ({ ...prev, withFriends: next.size > 0 ? [...next] : undefined }),
     });
   }
 
@@ -463,7 +500,13 @@ function Shows() {
           {filtered && (
             <button
               type="button"
-              onClick={() => nav({ to: "/diary", search: friendId ? { friendId } : {} })}
+              onClick={() =>
+                nav({
+                  to: "/diary",
+                  // Clears the filters from Stats; your search and sort stay.
+                  search: { friendId, q: qParam, sort: sortParam },
+                })
+              }
               className="mt-3 inline-flex items-center gap-1 rounded-lg border border-hairline px-2.5 py-1 text-xs font-semibold hover:bg-surface-2"
             >
               <X className="h-3 w-3" /> Clear filter

@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -71,8 +71,16 @@ export const Route = createFileRoute("/_authenticated/friends")({
     ],
   }),
   // ?compare=<id> opens Compare with that friend picked (from a friend's diary).
-  validateSearch: (s: Record<string, unknown>): { compare?: string } => ({
+  // ?with=[ids] is who you picked in Compare and ?together=all keeps the full
+  // "Together" list open, so both survive going to a show and coming back.
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { compare?: string; with?: string[]; together?: "all" } => ({
     compare: typeof s.compare === "string" && s.compare ? s.compare : undefined,
+    with: Array.isArray(s.with)
+      ? s.with.filter((x): x is string => typeof x === "string" && x.length > 0)
+      : undefined,
+    together: s.together === "all" ? "all" : undefined,
   }),
   component: FriendsPage,
 });
@@ -87,19 +95,45 @@ function FriendsPage() {
   const removeFriend = useRemoveFriend();
 
   const [usernameInput, setUsernameInput] = useState("");
+  const nav = useNavigate();
+  const { compare, with: withParam, together: togetherParam } = Route.useSearch();
   // null until the person picks: then Compare starts with your most-shared friend.
-  const { compare } = Route.useSearch();
-  const [compareIds, setCompareIds] = useState<string[] | null>(compare ? [compare] : null);
+  const compareIds: string[] | null = withParam ?? (compare ? [compare] : null);
+  // Picking replaces the history entry, so Back still leaves the page in one go.
+  const setCompareIds = (ids: string[]) =>
+    nav({
+      from: Route.fullPath,
+      to: "/friends",
+      search: (prev) => ({ ...prev, compare: undefined, with: ids }),
+      replace: true,
+      resetScroll: false,
+    });
   useEffect(() => {
     if (!compare) return;
-    setCompareIds([compare]);
-    const t = setTimeout(
-      () => document.getElementById("compare")?.scrollIntoView({ behavior: "smooth" }),
-      300,
-    );
+    const t = setTimeout(() => {
+      document.getElementById("compare")?.scrollIntoView({ behavior: "smooth" });
+      // Jump to Compare once only: turn the link into a plain selection, so
+      // coming back to this page later keeps your scroll position.
+      nav({
+        from: Route.fullPath,
+        to: "/friends",
+        search: (prev) => ({ ...prev, compare: undefined, with: prev.with ?? [compare] }),
+        replace: true,
+        resetScroll: false,
+      });
+    }, 300);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compare]);
-  const [showAllTogether, setShowAllTogether] = useState(false);
+  const showAllTogether = togetherParam === "all";
+  const toggleShowAllTogether = () =>
+    nav({
+      from: Route.fullPath,
+      to: "/friends",
+      search: (prev) => ({ ...prev, together: showAllTogether ? undefined : "all" }),
+      replace: true,
+      resetScroll: false,
+    });
   const [removeTarget, setRemoveTarget] = useState<{
     friendshipId: string;
     otherUserId: string;
@@ -322,7 +356,7 @@ function FriendsPage() {
               {together.length > 8 && (
                 <button
                   type="button"
-                  onClick={() => setShowAllTogether((v) => !v)}
+                  onClick={toggleShowAllTogether}
                   className="mt-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
                 >
                   {showAllTogether ? "Show fewer" : `Show all ${together.length}`}

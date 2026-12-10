@@ -61,7 +61,15 @@ import { MissingCountriesDialog } from "@/components/artist-country-picker";
 import { ratingColor } from "@/lib/rating-color";
 import { EmptyTicket } from "@/components/ticket";
 
-type Search = { friendId?: string };
+// The selected year lives in the URL, so going back to Stats from a show (or
+// reloading) lands on the year you were looking at, not the latest one.
+type Search = { friendId?: string; year?: number | "all" };
+
+function parseYear(v: unknown): number | "all" | undefined {
+  if (v === "all") return "all";
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 1900 && n <= 2999 ? n : undefined;
+}
 
 export const Route = createFileRoute("/_authenticated/stats")({
   head: () => ({
@@ -76,6 +84,7 @@ export const Route = createFileRoute("/_authenticated/stats")({
   }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     friendId: typeof s.friendId === "string" && s.friendId.length > 0 ? s.friendId : undefined,
+    year: parseYear(s.year),
   }),
   component: Insights,
 });
@@ -112,7 +121,7 @@ type YearSel = number | "all";
 function Insights() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const { friendId } = Route.useSearch();
+  const { friendId, year: yearParam } = Route.useSearch();
   const { data: friendData, isLoading: friendsLoading } = useFriendships();
   const friendProfile = friendId ? friendData?.profiles?.[friendId] : undefined;
   const isFriend = friendId
@@ -127,7 +136,17 @@ function Insights() {
   // single "show" - counts and streaks reflect shows attended, not artists seen.
   const shows = useMemo(() => uniqueShows(concerts), [concerts]);
   const years = availableYears(shows);
-  const [year, setYear] = useState<YearSel>(years[0] ?? CURRENT_YEAR);
+  const year: YearSel = yearParam ?? years[0] ?? CURRENT_YEAR;
+  // Replace rather than push: the back button should leave Stats, not step
+  // through every year you tapped.
+  const setYear = (y: YearSel) =>
+    nav({
+      from: Route.fullPath,
+      to: "/stats",
+      search: (prev) => ({ ...prev, year: y }),
+      replace: true,
+      resetScroll: false,
+    });
 
   // Filter to the selected year for all year-aware sections.
   const showsInYear = useMemo(
