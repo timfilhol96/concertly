@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  attendedOnly,
   genreBreakdown,
   getStats,
   canonicalizer,
@@ -27,7 +28,12 @@ import { cn, formatDuration, plural } from "@/lib/utils";
 import { RatingBadge } from "@/components/rating-badge";
 import { createWrappedShare } from "@/lib/wrapped-share";
 import type { WrappedSharePayload } from "@/lib/wrapped-share-types";
-import { WrappedStatCard, type WrappedCardData } from "@/components/wrapped-card";
+import {
+  WrappedStatCard,
+  type WrappedCardData,
+  type WrappedFestival,
+} from "@/components/wrapped-card";
+import { festivalEditions } from "@/lib/festivals";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -170,6 +176,27 @@ function Wrapped() {
   const top5Total = top5Genres.reduce((s, g) => s + g.count, 0) || 1;
   const genres = top5Genres.map((g) => ({ ...g, pct: (g.count / top5Total) * 100 }));
 
+  // Festivals you went to this year, in the order you went.
+  const festivals: WrappedFestival[] = festivalEditions(attendedOnly(yearConcerts))
+    .filter((e) => !e.upcoming)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((e) => {
+      const headliners = [
+        ...new Map(
+          e.attended.filter((s) => s.headliner).map((s) => [s.artist.toLowerCase(), s.artist]),
+        ).values(),
+      ];
+      return {
+        name: e.name,
+        country: e.country,
+        start: e.start,
+        end: e.end,
+        artists: e.artists,
+        headliners,
+        best: e.best ? { name: e.best.artist, rating: e.best.rating } : null,
+      };
+    });
+
   const cardData: WrappedCardData = {
     year: YEAR,
     shows: yearShows.length,
@@ -190,6 +217,7 @@ function Wrapped() {
       ? { artist: shortestShow.artist, hours: Math.round((shortestMins / 60) * 10) / 10 }
       : undefined,
     topGenres: genres.map((g) => ({ name: g.name, count: g.count, pct: g.pct })),
+    festivals,
   };
 
   const priorGenres = new Set(priorConcerts.map((c) => c.genre).filter(Boolean));
@@ -311,6 +339,10 @@ function Wrapped() {
                   topVenues: cardData.topVenues,
                   longestHours: cardData.longest?.hours,
                   shortestShow: cardData.shortest,
+                  festivals: festivals.slice(0, 12).map((f) => ({
+                    ...f,
+                    headliners: f.headliners.slice(0, 6),
+                  })),
                 };
                 const origin = typeof window !== "undefined" ? window.location.origin : "";
                 const text = `My ${YEAR} Concertly Wrapped: ${plural(yearShows.length, "show")} · ${plural(artistsThisYear.size, "artist")} · ${plural(venuesThisYear.size, "venue")} · ${plural(citiesThisYear.size, "city", "cities")} · ${formatDuration(hoursLive)} live.`;
@@ -420,6 +452,7 @@ function Wrapped() {
                   newArtists,
                   discoveredGenres,
                   topGenres: genres,
+                  festivals,
                 },
                 shows: yearConcerts,
               };

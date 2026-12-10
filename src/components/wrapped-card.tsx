@@ -80,7 +80,26 @@ export type WrappedCardData = {
   longest?: { artist: string; hours: number };
   shortest?: { artist: string; hours: number };
   topGenres?: Array<{ name: string; count: number; pct: number }>;
+  festivals?: WrappedFestival[];
 };
+
+/** A festival you went to that year, as the card shows it. */
+export type WrappedFestival = {
+  name: string;
+  country?: string | null;
+  /** First and last day you were there (YYYY-MM-DD). */
+  start: string;
+  end: string;
+  /** Distinct artists you saw there. */
+  artists: number;
+  /** Artists you marked as headliners. */
+  headliners: string[];
+  /** Your best-rated artist there, shown when no headliner is marked. */
+  best?: { name: string; rating: number } | null;
+};
+
+/** At most this many wristbands on the card; the rest are a "+N more" line. */
+const MAX_WRISTBANDS = 3;
 
 // The year as a ticket stub, filled in by hand: amber ticket stock (tinted by
 // the chosen theme), marker headline, handwritten fields, polaroids of the
@@ -98,6 +117,7 @@ export function WrappedStatCard({
   const genres = (data.topGenres ?? []).slice(0, 5);
   const showsDiff = data.prevYearShows != null ? data.shows - data.prevYearShows : null;
   const top3 = (data.bestRatedArtists ?? []).slice(0, 3);
+  const festivals = data.festivals ?? [];
   const home = data.topVenues?.[0];
   const ticket = `oklch(0.83 ${Math.min(Math.max(theme.chroma, 0.02), 0.15).toFixed(3)} ${theme.hue})`;
   const ink = "oklch(0.18 0.035 320)";
@@ -151,6 +171,29 @@ export function WrappedStatCard({
                   </li>
                 ))}
               </ol>
+            </div>
+          )}
+
+          {festivals.length > 0 && (
+            <div
+              className="border-t-2 border-dashed px-6 pb-5 pt-4 md:px-8"
+              style={{ borderColor: ink }}
+            >
+              <p className="text-lg leading-none opacity-80">
+                {festivals.length === 1
+                  ? "Festival wristband"
+                  : `${festivals.length} festival wristbands`}
+              </p>
+              <ul className="mt-3 space-y-3">
+                {festivals.slice(0, MAX_WRISTBANDS).map((f, i) => (
+                  <Wristband key={`${f.name}|${f.start}`} festival={f} index={i} ink={ink} />
+                ))}
+              </ul>
+              {festivals.length > MAX_WRISTBANDS && (
+                <p className="mt-2 text-lg leading-none opacity-80">
+                  + {plural(festivals.length - MAX_WRISTBANDS, "more festival")}
+                </p>
+              )}
             </div>
           )}
 
@@ -326,6 +369,90 @@ function HandRating({ rating, ink }: { rating: number; ink: string }) {
       {Number.isInteger(rating) ? rating : rating.toFixed(1)}
       <span className="text-base opacity-70">/10</span>
     </span>
+  );
+}
+
+// Fabric festival wristbands: woven colour, a metal clasp, the festival in
+// marker and the days in pen, with who headlined written underneath.
+const WRISTBAND_FILLS = [
+  "oklch(0.74 0.16 25)",
+  "oklch(0.78 0.12 245)",
+  "oklch(0.84 0.15 145)",
+  "oklch(0.8 0.14 300)",
+];
+const BAND_TILTS = [-0.8, 0.6, -0.4];
+
+/** "14–16 Jun", "30 Jun – 2 Jul", "25 Aug": the card already says which year. */
+function bandDays(start: string, end: string): string {
+  const s = new Date(`${start}T00:00:00`);
+  const e = new Date(`${end}T00:00:00`);
+  const dm = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  if (start === end) return dm(s);
+  if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${dm(e)}`;
+  return `${dm(s)} – ${dm(e)}`;
+}
+
+function Wristband({
+  festival: f,
+  index,
+  ink,
+}: {
+  festival: WrappedFestival;
+  index: number;
+  ink: string;
+}) {
+  const fill = WRISTBAND_FILLS[index % WRISTBAND_FILLS.length];
+  const days = bandDays(f.start, f.end);
+  const shown = f.headliners.slice(0, 3);
+  const moreHeadliners = f.headliners.length - shown.length;
+  return (
+    <li className="min-w-0">
+      <div
+        className="relative flex min-h-11 items-center gap-3 rounded-[10px] border-2 py-1.5 pl-11 pr-4 shadow-[0_6px_12px_-8px_rgba(0,0,0,0.6)]"
+        style={{
+          borderColor: ink,
+          // The weave: fine horizontal threads over the band's colour.
+          background: `repeating-linear-gradient(0deg, rgba(0,0,0,0.07) 0 2px, transparent 2px 4px), ${fill}`,
+          transform: `rotate(${BAND_TILTS[index % BAND_TILTS.length]}deg)`,
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute left-3 top-1/2 h-7 w-5 -translate-y-1/2 rounded-[3px] border-2"
+          style={{
+            borderColor: ink,
+            background: "linear-gradient(135deg, #f4f4f4, #9a9a9a 55%, #d8d8d8)",
+          }}
+        />
+        <span className="font-marker line-clamp-2 min-w-0 flex-1 text-lg leading-tight [overflow-wrap:anywhere] sm:text-xl">
+          {f.country && <span className="mr-1.5">{countryFlag(f.country)}</span>}
+          {f.name}
+        </span>
+        {/* Phones have no room on the band: the days go underneath. */}
+        <span className="hidden flex-none text-lg font-bold leading-none sm:block">{days}</span>
+      </div>
+      <div className="mt-1.5 flex flex-col pl-2 text-lg leading-tight [overflow-wrap:anywhere] sm:flex-row sm:flex-wrap sm:gap-x-1.5">
+        {shown.length > 0 ? (
+          <p>
+            <span className="opacity-70">
+              {shown.length + moreHeadliners === 1 ? "Headliner" : "Headliners"}:
+            </span>{" "}
+            <span className="font-bold">{shown.join(", ")}</span>
+            {moreHeadliners > 0 && ` +${moreHeadliners}`}
+          </p>
+        ) : f.best ? (
+          <p>
+            <span className="opacity-70">Best:</span>{" "}
+            <span className="font-bold">{f.best.name}</span>
+          </p>
+        ) : null}
+        <p className="opacity-70">
+          <span className="sm:hidden">{days} · </span>
+          {(shown.length > 0 || f.best) && <span className="hidden sm:inline">· </span>}
+          {plural(f.artists, "artist")}
+        </p>
+      </div>
+    </li>
   );
 }
 
