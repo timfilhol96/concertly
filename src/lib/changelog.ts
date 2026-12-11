@@ -18,7 +18,7 @@ export const CHANGELOG: Release[] = [
     title: "Your best streak of the year",
     items: [
       "Monthly streak on Stats now shows your best run of the selected year, with the months it started and ended, and the calendar shows that year's twelve months.",
-      "A run that carries over the new year counts in full: shows in Nov, Dec and Jan make a 3-month streak for both years.",
+      "With All years selected, a run that carries over the new year counts in full: shows in Nov, Dec and Jan make a 3-month streak.",
     ],
   },
   {

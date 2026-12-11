@@ -1656,25 +1656,21 @@ function monthLabel(key: string): string {
 
 /**
  * The longest run of consecutive months with a show, latest first on ties.
- * With a year, only runs that touch that year count, but a run keeps its full
- * length across the new year: Nov 2025, Dec 2025, Jan 2026 is a 3-month run
- * for both 2025 and 2026.
+ * With a year, only that year's months count (a run stops at the new year);
+ * without one, runs carry on across years.
  */
 function longestRun(
   shows: Concert[],
   year?: number,
 ): { length: number; start: string; end: string } | null {
-  const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))].sort();
+  const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))]
+    .filter((k) => year === undefined || k.startsWith(`${year}-`))
+    .sort();
   const index = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
-  const touches = (start: string, end: string) =>
-    year === undefined || (Number(start.slice(0, 4)) <= year && Number(end.slice(0, 4)) >= year);
   let best: { length: number; start: string; end: string } | null = null;
   let start = 0;
   for (let i = 0; i < months.length; i++) {
     if (i > 0 && index(months[i]) !== index(months[i - 1]) + 1) start = i;
-    // Judge a run once it is complete, so its length counts every month.
-    const ends = i === months.length - 1 || index(months[i + 1]) !== index(months[i]) + 1;
-    if (!ends || !touches(months[start], months[i])) continue;
     const length = i - start + 1;
     if (!best || length >= best.length) best = { length, start: months[start], end: months[i] };
   }
@@ -1762,8 +1758,8 @@ function Highlights({
 
   // The streak calendar: the selected year's twelve months, or with All years
   // the twelve months ending with your longest run ever. The number is the
-  // best run of the year (or ever); a run that crosses the new year keeps its
-  // full length.
+  // best run within that calendar year, or with All years the best run ever,
+  // across years.
   const allTime = byMonth === null;
   const year = allTime ? undefined : Number(scopeLabel);
   const run = longestRun(allShows, year);
