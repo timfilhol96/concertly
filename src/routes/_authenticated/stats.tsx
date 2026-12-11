@@ -271,7 +271,6 @@ function Insights() {
         shows={showsInYear}
         byMonth={year === "all" ? null : byMonth}
         allShows={shows}
-        streak={streak}
         scopeLabel={scopeLabel}
       />
 
@@ -1655,14 +1654,27 @@ function monthLabel(key: string): string {
   return `${MONTH_NAMES[Number(key.slice(5, 7)) - 1].slice(0, 3)} ${key.slice(0, 4)}`;
 }
 
-/** The longest run of consecutive months with a show, latest first on ties. */
-function longestRun(shows: Concert[]): { length: number; start: string; end: string } | null {
+/**
+ * The longest run of consecutive months with a show, latest first on ties.
+ * With a year, only runs that touch that year count, but a run keeps its full
+ * length across the new year: Nov 2025, Dec 2025, Jan 2026 is a 3-month run
+ * for both 2025 and 2026.
+ */
+function longestRun(
+  shows: Concert[],
+  year?: number,
+): { length: number; start: string; end: string } | null {
   const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))].sort();
   const index = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
+  const touches = (start: string, end: string) =>
+    year === undefined || (Number(start.slice(0, 4)) <= year && Number(end.slice(0, 4)) >= year);
   let best: { length: number; start: string; end: string } | null = null;
   let start = 0;
   for (let i = 0; i < months.length; i++) {
     if (i > 0 && index(months[i]) !== index(months[i - 1]) + 1) start = i;
+    // Judge a run once it is complete, so its length counts every month.
+    const ends = i === months.length - 1 || index(months[i + 1]) !== index(months[i]) + 1;
+    if (!ends || !touches(months[start], months[i])) continue;
     const length = i - start + 1;
     if (!best || length >= best.length) best = { length, start: months[start], end: months[i] };
   }
@@ -1675,14 +1687,12 @@ function Highlights({
   shows,
   byMonth,
   allShows,
-  streak,
   scopeLabel,
 }: {
   concerts: Concert[];
   shows: Concert[];
   byMonth: { label: string; count: number }[] | null;
   allShows: Concert[];
-  streak: { current: number; longest: number };
   scopeLabel: string;
 }) {
   if (shows.length === 0) return null;
@@ -1750,15 +1760,23 @@ function Highlights({
     }
   }
 
-  // The streak calendar: the last twelve months, or with All years the twelve
-  // months ending with your longest run ever.
+  // The streak calendar: the selected year's twelve months, or with All years
+  // the twelve months ending with your longest run ever. The number is the
+  // best run of the year (or ever); a run that crosses the new year keeps its
+  // full length.
   const allTime = byMonth === null;
-  const run = longestRun(allShows);
+  const year = allTime ? undefined : Number(scopeLabel);
+  const run = longestRun(allShows, year);
   const now = new Date();
-  const calEnd =
-    allTime && run
+  const calEnd = allTime
+    ? run
       ? new Date(Number(run.end.slice(0, 4)), Number(run.end.slice(5, 7)) - 1, 1)
-      : now;
+      : now
+    : new Date(year!, 11, 1);
+  // Still going: the run reaches this month or last month (like the streak).
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+  const ongoing =
+    !!run && thisMonth - (Number(run.end.slice(0, 4)) * 12 + Number(run.end.slice(5, 7)) - 1) <= 1;
   const showMonths = new Set(allShows.map((s) => s.date.slice(0, 7)));
   const lastYear = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(calEnd.getFullYear(), calEnd.getMonth() - 11 + i, 1);
@@ -1848,10 +1866,10 @@ function Highlights({
           label="Monthly streak"
           visual={<StreakCalendar months={lastYear} />}
         >
-          {allTime && run ? (
+          {run && (
             <>
               <span className="block truncate font-display text-2xl font-semibold">
-                Best run ever
+                {ongoing ? "On a roll" : allTime ? "Best run ever" : "Best run"}
               </span>
               <span className="mt-4 block font-display text-4xl font-semibold leading-none">
                 {run.length}
@@ -1862,18 +1880,6 @@ function Highlights({
               <span className="mt-2 block truncate text-xs opacity-75">
                 {monthLabel(run.start)}
                 {run.length > 1 ? ` to ${monthLabel(run.end)}` : ""}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="block truncate font-display text-2xl font-semibold">
-                {streak.current ? "On a roll" : "Best run"}
-              </span>
-              <span className="mt-4 block font-display text-4xl font-semibold leading-none">
-                {streak.current || streak.longest}
-                <span className="ml-1.5 text-sm font-normal opacity-80">
-                  {(streak.current || streak.longest) === 1 ? "month" : "months in a row"}
-                </span>
               </span>
             </>
           )}
@@ -2012,7 +2018,7 @@ function MonthBars({ months, highlight }: { months: number[]; highlight: number 
   );
 }
 
-// The last twelve months: a filled square for each month with a show.
+// Twelve months, a filled square for each month with a show.
 function StreakCalendar({ months }: { months: { key: string; label: string; on: boolean }[] }) {
   return (
     <span className="grid flex-1 grid-cols-4 grid-rows-3 gap-1.5" aria-hidden="true">
